@@ -308,15 +308,9 @@ npm run check
 
 ## 支持项目
 
-如果 HomeSense 对你有帮助，欢迎[请作者喝杯咖啡](docs/SUPPORT.md)，支持项目持续开发、测试和维护。赞赏完全自愿，金额随心，不影响正常使用。
-
-<details>
-<summary>微信赞赏码</summary>
+如果 HomeSense 对你有帮助，欢迎[请作者喝杯咖啡](docs/SUPPORT.md)，支持持续开发与维护。赞赏自愿，金额随心。
 
 <p align="center">
-  <img src="docs/images/wechat-appreciation.png" width="280" alt="blueteen 的微信赞赏码" />
+  <img src="docs/images/wechat-appreciation.png" width="240" alt="blueteen 的微信赞赏码" />
 </p>
 
-推荐 10 元，也欢迎任意金额。赞赏不对应定制开发或一对一服务承诺。
-
-</details>
