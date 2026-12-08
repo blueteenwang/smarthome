@@ -1,0 +1,4 @@
+const test=require('node:test'),assert=require('node:assert/strict'),G=require('../home-layout-model');
+const sample=()=>{const layout=G.schematic([{id:'fixture-room',name:'演示客厅'}]);layout.rooms[0].decor={kind:'living',floor:'stone',reconstruction:{items:[{kind:'sofa',name:'照片参考沙发',x:0,z:0,width:2.5,depth:.9,height:.85,color:'#cccccc',rotation:90}]}};return layout;};
+test('observed furnishings preserve dimensions and appearance across validation',()=>{const out=G.validate(sample());assert.equal(out.rooms[0].decor.reconstruction.items[0].width,2.5);assert.equal(out.rooms[0].decor.reconstruction.items[0].color,'#cccccc');});
+test('untrusted observed geometry is bounded and contained',()=>{for(const mutate of [i=>i.width=100,i=>i.x=80,i=>i.color='url(secret)',i=>i.kind='script']){const l=sample();mutate(l.rooms[0].decor.reconstruction.items[0]);assert.throws(()=>G.validate(l));}});

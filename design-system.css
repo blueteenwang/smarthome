@@ -1,0 +1,54 @@
+/* Shared appearance tokens. Surfaces stay opaque; only navigation and overlays use material. */
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color-scheme: dark;
+  --bg: #171719; --panel: #232326; --panel2: #2e2e32;
+  --text: #f5f5f7; --muted: #b0b0b8; --line: #ffffff12;
+  --mint: #78b5ff; --accent-ink: #081e37; --cyan: #80c9ed; --amber: #f6c874; --red: #ff9299;
+  --side-bg: #202023cc; --field-bg: #1d1d20; --floating-bg: #2b2b2f;
+  --soft-surface: #ffffff07; --active-surface: #ffffff10;
+  --card-a: #232326; --card-b: #232326;
+  --shadow: 0 2px 8px #0000000d; --shadow-float: 0 24px 80px #00000040, 0 2px 10px #00000014;
+  --material: #29292de8; --scrim: #14141a4d; --success: #67d993;
+  --page-glow-1: transparent; --page-glow-2: transparent; --r: 18px;
+  --motion-fast: 160ms; --motion: 240ms; --ease: cubic-bezier(.2,.8,.2,1);
+}
+:root[data-theme="emerald"] { --mint: #82d6b4; --accent-ink: #112c22; }
+:root[data-theme="graphite"] { --mint: #78b5ff; --accent-ink: #081e37; }
+:root[data-theme="amber"] { --mint: #efc684; --accent-ink: #30220b; }
+:root[data-theme="quantum"] { --mint: #78d9e2; --accent-ink: #0b2c30; }
+:root[data-theme="arctic"] {
+  color-scheme: light;
+  --bg: #f5f5f7; --panel: #ffffff; --panel2: #f2f2f5;
+  --text: #1d1d1f; --muted: #68686f; --line: #00000012;
+  --mint: #0067cf; --accent-ink: #ffffff; --cyan: #087a9b; --amber: #93600a; --red: #bf2835;
+  --side-bg: #ededf1cc; --field-bg: #ffffff; --floating-bg: #ffffff;
+  --soft-surface: #00000004; --active-surface: #00000008;
+  --card-a: #ffffff; --card-b: #ffffff;
+  --shadow: 0 2px 8px #18182805; --shadow-float: 0 24px 80px #18182824, 0 2px 10px #1818280a;
+  --material: #fffffff0; --scrim: #18182830; --success: #237742;
+}
+/* Standalone feature pages follow the OS until hosted by the app. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --bg: #f5f5f7; --panel: #ffffff; --panel2: #f2f2f5; --text: #1d1d1f; --muted: #68686f; --line: #00000012;
+    --mint: #0067cf; --accent-ink: #ffffff; --cyan: #087a9b; --amber: #93600a; --red: #bf2835;
+    --side-bg: #ededf1cc; --field-bg: #ffffff; --floating-bg: #ffffff; --soft-surface: #00000004; --active-surface: #00000008;
+    --card-a: #ffffff; --card-b: #ffffff; --shadow: 0 2px 8px #18182805; --shadow-float: 0 24px 80px #18182824, 0 2px 10px #1818280a;
+    --material: #fffffff0; --scrim: #18182830; --success: #237742;
+  }
+}
+html { -webkit-text-size-adjust: 100%; text-rendering: optimizeLegibility; }
+body { font-family: var(--font-ui); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font-family: var(--font-ui); }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button { touch-action: manipulation; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
+button:not(:disabled) { transition: background var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease), box-shadow var(--motion-fast) var(--ease), transform var(--motion-fast) var(--ease); }
+button:active:not(:disabled) { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+@media (prefers-reduced-transparency: reduce) { :root { --side-bg: var(--bg); --material: var(--panel); } }

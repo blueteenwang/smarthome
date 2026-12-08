@@ -57,3 +57,13 @@ face-data/
 runtime/
 backups/
 .local/
+accounts.json*
+personal-memory.sqlite*
+
+home3d-data/
+
+# Local member recognition and care state
+household-care.json*
+member-features/
+identity-models/
+identity-env*/

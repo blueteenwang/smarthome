@@ -4,7 +4,7 @@
 # Base: node:22-bookworm-slim
 #   - 包含 Node.js 22 LTS + 内置 SQLite + glibc + apt 包管理
 #   - 比 alpine 大 ~80MB，但可直接 apt 装 ffmpeg（无需自己编 musl 兼容的 ffmpeg）
-#   - 跨平台稳定，arm64/amd64 都能跑
+#   - 官方索引包含 linux/arm64 与 linux/amd64；项目镜像仍需目标平台构建与运行验收
 #
 # 装 ffmpeg：用 Debian 官方的 ffmpeg，含 libx264 / libx265 / 必要 demuxer/muxer
 #   - 安装体积与运行资源需求以实际构建和视频负载为准
@@ -12,7 +12,8 @@
 # 运行时只暴露 8090 端口；配置、媒体缓存与 SQLite 账本走 volume 挂载
 # =============================================================================
 
-FROM node:22-bookworm-slim
+# 公开来源与未固定依赖见 docs/CONTAINER_SOURCE.md
+FROM node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
 
 # 系统层依赖：ffmpeg 必装，curl 可选（健康检查用），ca-certificates 必装（DashScope HTTPS）
 # tini 让 PID 1 处理 SIGTERM/SIGINT 干净退出（ffmpeg 子进程才会被 reap）
@@ -35,10 +36,26 @@ WORKDIR /app
 
 # 复制项目源码
 # 注意：.dockerignore 把无关文件（before/, redesign/, *.bak, .DS_Store）排除掉
-COPY server.js package.json ./
+COPY server.js package.json package-lock.json ./
+RUN ONNXRUNTIME_NODE_INSTALL=skip npm ci --omit=dev --no-audit --no-fund
 COPY lib ./lib
+COPY vendor ./vendor
+COPY automation-workspace.js automation-workspace.css ./
 COPY index-world.html ./
 COPY index.html ./
+COPY login.html ./
+COPY account.html analytics-test.html analytics-test.mjs product-analytics.mjs ./
+COPY preferences.html ./
+COPY lighting.html household-care.js ./
+COPY usage.html usage-charts.js ./
+COPY workspace.css design-system.css appearance.js ./
+COPY device-model.js device-controls.js television-media.js device-feedback-policy.js family-navigation.js home-onboarding.js home-overview-state.js home-live-facts.js device-controls.css home-appearance-model.js home-device-identity.js home-layout-model.js ./
+COPY home3d ./home3d
+COPY cameras.html camera-preview.js ./
+COPY spaces.html space-management.js ./
+COPY ui-integration.js ./
+COPY feature-theme.css ./
+COPY interaction.js interaction.css ./
 COPY mse-test.html ./
 COPY scripts ./scripts
 COPY config.json.example ./config.json.example
@@ -49,6 +66,25 @@ COPY config.json.example ./config.json.example
 # 持久化目录：snapshots/ + audio/ 容器创建时为空，由代码运行时写入
 RUN mkdir -p /app/snapshots /app/audio /app/runtime /app/config && \
     chown -R node:node /app
+
+# Public, checksum-verified person/pet detector; inference stays on this host.
+ARG WITH_LOCAL_CAMERA_DETECTION=true
+RUN if [ "$WITH_LOCAL_CAMERA_DETECTION" = "true" ]; then \
+      node -e "require('onnxruntime-node'); require('sharp')" && \
+      node scripts/install-camera-detection.js --data-dir /opt/homesense-camera && \
+      chown -R node:node /opt/homesense-camera; \
+    fi
+ENV HOMESENSE_DETECTOR_MODEL=/opt/homesense-camera/models/ssd_mobilenet_v1_12.onnx
+
+# Optional on-device member identity; public models, never household samples.
+ARG WITH_LOCAL_IDENTITY=false
+RUN if [ "$WITH_LOCAL_IDENTITY" = "true" ]; then \
+      apt-get update && apt-get install -y --no-install-recommends python3 python3-venv libglib2.0-0 && \
+      python3 scripts/install-identity.py --data-dir /opt/homesense-identity && \
+      apt-get clean && rm -rf /var/lib/apt/lists/*; \
+    fi
+ENV HOMESENSE_IDENTITY_PYTHON=/opt/homesense-identity/identity-env/bin/python
+ENV HOMESENSE_IDENTITY_MODELS=/opt/homesense-identity/identity-models
 
 # 用 node 用户跑，避免 root（群晖 docker 通常用 PUID=1026/PGID=100，可在 compose 里 override）
 USER node

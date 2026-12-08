@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI 智能家居控制中心</title>
 <style>
@@ -3761,7 +3761,7 @@ function ensureRtspPanel() {
       </div>
       <div id="rtspStatusLine" style="font-size:11px; color:#94a3b8; min-height:14px; word-break:break-all; overflow-wrap:anywhere;"></div>
       <div style="font-size:10px; color:#64748b; line-height:1.6; word-break:break-all; overflow-wrap:anywhere;">
-        💡 ffmpeg 只能直连 <b>端口 554</b> 的 RTSP，格式：<code style="display:inline-block; max-width:100%; word-break:break-all; overflow-wrap:anywhere;">rtsp://USER:&lt;密码&gt;@192.168.X.X:554/Sms=5.unicast</code><br>
+        💡 ffmpeg 只能直连 <b>端口 554</b> 的 RTSP，格式：<code style="display:inline-block; max-width:100%; word-break:break-all; overflow-wrap:anywhere;">rtsp://USER:PASSWORD@camera.example.invalid:554/stream</code><br>
         ⚠️ DSM webman cgi（端口 5000，含 <code>StmKey</code>）是浏览器隧道 URL，需 DSM 登录会话，<b>无法直接 ffmpeg 拉流</b>。<br>
         🔑 想免续期请去 DSM SS → 设置 → 流密码授权，把「有效期间」改成最长选项，再重新认证生成新密码。
       </div>
@@ -3893,4 +3893,4 @@ function escapeHtml(s) {
 init();
 </script>
 </body>
-</html>
+<script type="module" src="/product-analytics.mjs"></script></html>

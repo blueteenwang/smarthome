@@ -1,0 +1,27 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),http=require('node:http');
+const {createPreviewServer}=require('../scripts/room-preview-server');
+const {handleAccountRequest}=require('../lib/account-routes');
+test('room preview preserves upstream authorization and refuses layout replacement',async t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'room-preview-fixture-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ const upstream=http.createServer(async(req,res)=>{if(await handleAccountRequest(req,res,{accounts:{enabled:true,session:r=>r.headers.cookie==='fixture=allowed'?{role:'admin'}:null},security:{localOnly:true,accessToken:''},pathname:new URL(req.url,'http://fixture').pathname,root:dir}))return;if(req.url==='/api/home3d/catalog'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({updatedAt:Date.now(),devices:[]}));return;}let body='';for await(const chunk of req)body+=chunk;res.writeHead(req.headers.cookie==='fixture=allowed'?200:401,{'Content-Type':'application/json'});res.end(JSON.stringify({method:req.method,body:body?JSON.parse(body):{}}))});await new Promise(r=>upstream.listen(0,'127.0.0.1',r));t.after(()=>upstream.close());
+ const id='11111111-1111-4111-8111-111111111111',photo=path.join(dir,'photo.jpg');fs.writeFileSync(photo,'fictional image');const profile=path.join(dir,'profile.json');fs.writeFileSync(profile,JSON.stringify({layout:{preview:{referenceImageId:id},rooms:[{id:'fixture-room',name:'演示空间',points:[{x:0,z:0},{x:4,z:0},{x:4,z:4},{x:0,z:4}],decor:{reconstruction:{items:[{kind:'sofa',name:'参考沙发',x:1,z:1,width:2,height:.8,depth:.9}]}}}]} ,photoFile:photo,deviceIds:[]}));
+ const server=createPreviewServer({root:dir,profileFile:profile,upstream:'http://127.0.0.1:'+upstream.address().port});assert.equal(server.listening,false);await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>server.close());const base='http://127.0.0.1:'+server.address().port;
+ assert.equal((await fetch(base+'/api/home3d/layout')).status,401);
+ assert.equal((await fetch(base+'/api/home3d/image/'+id)).status,401);
+ assert.equal((await fetch(base+'/api/home3d/layout',{headers:{cookie:'fixture=allowed'}})).status,200);
+ assert.equal((await fetch(base+'/api/home3d/layout',{method:'PUT',headers:{cookie:'fixture=allowed'}})).status,409);
+ const control=await fetch(base+'/api/ha/services/light/turn_off',{method:'POST',headers:{cookie:'fixture=allowed','Content-Type':'application/json'},body:JSON.stringify({entity_id:'light.fixture'})});assert.equal(control.status,200);assert.deepEqual(await control.json(),{method:'POST',body:{entity_id:'light.fixture'}});
+ const directWrongOrigin=await fetch('http://127.0.0.1:'+upstream.address().port+'/api/ha/services/light/turn_off',{method:'POST',headers:{cookie:'fixture=allowed',Origin:base,'Content-Type':'application/json'},body:'{}'});assert.equal(directWrongOrigin.status,403,'upstream source guard remains enabled');
+ const browserControl=await fetch(base+'/api/ha/services/light/turn_off',{method:'POST',headers:{cookie:'fixture=allowed',Origin:base,'Content-Type':'application/json'},body:JSON.stringify({entity_id:'light.fixture'})});assert.equal(browserControl.status,200,'same-origin browser controls must pass the real upstream account guard');
+ assert.equal((await fetch(base+'/api/ha/services/light/turn_off',{method:'POST',headers:{cookie:'fixture=allowed',Origin:'https://example.invalid','Content-Type':'application/json'},body:'{}'})).status,403);
+ assert.equal((await fetch(base+'/api/room-preview/photos',{method:'POST',headers:{cookie:'fixture=allowed',Origin:'https://example.invalid','Content-Type':'image/png'},body:'not an image'})).status,403);
+ assert.equal((await fetch(base+'/api/room-preview/photos')).status,401);
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j4WQAAAAASUVORK5CYII=','base64');
+ const added=await fetch(base+'/api/room-preview/photos',{method:'POST',headers:{cookie:'fixture=allowed','Content-Type':'image/png'},body:png});assert.equal(added.status,200);const views=await added.json();assert.equal(views.photos.length,2);
+ assert.equal((await fetch(base+views.photos[1].url,{headers:{cookie:'fixture=allowed'}})).status,200);
+ assert.equal((await fetch(base+'/api/room-preview/world')).status,401);
+ const context=await(await fetch(base+'/api/room-preview/world',{headers:{cookie:'fixture=allowed'}})).json();assert.equal(context.coverage.objects,1);assert.ok(!JSON.stringify(context).includes(dir));
+ const reviewed=await fetch(base+'/api/room-preview/world/review',{method:'POST',headers:{cookie:'fixture=allowed',Origin:base,'Content-Type':'application/json'},body:JSON.stringify({ids:context.items.map(i=>i.id),revision:context.revision})});assert.equal(reviewed.status,200);assert.equal((await reviewed.json()).coverage.reviewed,1);
+ const reread=await(await fetch(base+'/api/room-preview/world',{headers:{cookie:'fixture=allowed'}})).json();assert.equal(reread.coverage.reviewed,1);
+ assert.equal((await fetch(base+'/profile.json',{headers:{cookie:'fixture=allowed'}})).status,404);
+});

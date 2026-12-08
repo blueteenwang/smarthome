@@ -22,9 +22,23 @@ jobs:
           cp config.json.example config/config.json
           export HOMESENSE_ACCESS_TOKEN=ci-only-token-at-least-24-characters
           docker compose config --quiet
-  publish:
-    if: startsWith(github.ref, 'refs/tags/v')
+  release-gate:
+    if: ${{ startsWith(github.ref, 'refs/tags/v') && vars.HOMESENSE_ALLOW_RELEASE == 'true' }}
     needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run release:check
+      - run: node scripts/privacy-check.js --release-history
+  publish:
+    if: ${{ startsWith(github.ref, 'refs/tags/v') && vars.HOMESENSE_ALLOW_RELEASE == 'true' }}
+    needs: [check, release-gate]
     runs-on: ubuntu-latest
     permissions:
       contents: read

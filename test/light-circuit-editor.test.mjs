@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import Model from '../home-layout-model.js';
+import {LightCircuitEditor} from '../home3d/light-circuit-editor.mjs';
+class Element extends EventTarget{
+ constructor(tag,doc){super();this.tagName=tag.toUpperCase();this.ownerDocument=doc;this.children=[];this.dataset={};this.type='';this._value=undefined;}
+ append(...nodes){for(const n of nodes){n.parent=this;this.children.push(n);}}
+ replaceChildren(...nodes){this.children=[];this.append(...nodes);}
+ setAttribute(k,v){this[k]=v;}
+ get lastChild(){return this.children.at(-1);}
+ get value(){return this._value??(this.tagName==='SELECT'?(this.children.find(n=>n.selected)||this.children[0])?.value:'')??'';}
+ set value(v){this._value=String(v);}
+ focus(){}remove(){this.removed=true;if(this.parent)this.parent.children=this.parent.children.filter(n=>n!==this);}
+ close(){this.open=false;this.dispatchEvent(new Event('close'));}
+ querySelectorAll(selector){const match=n=>{if(selector===':invalid')return false;const m=selector.match(/^\[data-([a-z-]+)(?:="([^"]*)")?\]$/);if(!m)return false;const k=m[1].replace(/-([a-z])/g,(_,x)=>x.toUpperCase());return Object.hasOwn(n.dataset,k)&&(m[2]===undefined||n.dataset[k]===m[2]);};const out=[];const walk=n=>{for(const c of n.children){if(match(c))out.push(c);walk(c);}};walk(this);return out;}
+ querySelector(s){return this.querySelectorAll(s)[0]||null;}
+}
+function fixture(){
+ globalThis.HomeLayout=Model;
+ const room=(id,name)=>({id,name,spaceId:null,x:0,z:0,rotation:0,height:2.7,points:[{x:-3,z:-3},{x:3,z:-3},{x:3,z:3},{x:-3,z:3}],openings:[],decor:{kind:'none',items:[]}});
+ const a=room('synthetic_a','Synthetic A'),b=room('synthetic_b','Synthetic B');
+ const light=(id,source)=>({id,name:id,style:'strip',x:0,y:.5,z:.1,width:.3,height:.012,depth:.012,rotation:0,tilt:0,color:'#ffffff',...(source?{lightEntityId:source}:{})});
+ a.decor.items=[{id:'cabinet',name:'Synthetic cabinet',appearance:{type:'tvstand',style:'stone_wall'},x:0,z:0,decorativeLights:[light('linked','switch.synthetic_source'),light('unbound'),light('other','light.synthetic_other')]}];
+ b.decor.items=[{id:'cabinet_b',name:'Synthetic B cabinet',appearance:{type:'sideboard',style:'standard'},x:0,z:0,decorativeLights:[light('remote','switch.synthetic_source'),light('remote_unbound')]}];
+ let layout=Model.validate({...Model.empty(),rooms:[a,b],devices:[{entityId:'switch.synthetic_source',roomId:a.id,x:0,y:2.5,z:0,rotation:0,appearance:{type:'light',style:'recessed_row',lightCount:3,lightSpacing:.6}}]}),writes=0,active=true,fail=false,catalog={sourceReady:true,devices:[{entity_id:'switch.synthetic_source',name:'Synthetic source',state:'off',available:true},{entity_id:'light.synthetic_other',name:'Synthetic other',state:'off',available:true}]};
+ const doc={hidden:false,defaultView:{Event},createElement:tag=>new Element(tag,doc)};doc.body=new Element('body',doc);globalThis.document=doc;
+ globalThis.HomeUI={open(d){d.open=true;d.addEventListener('change',()=>d.dirty=true);},close(d,{force=false}={}){if(d.dirty&&!force){d.confirmationRequested=true;return false;}d.close();return true;},clean(d){d.dirty=false;},error(d,message){d.lastError=message;}};
+ const editor=new LightCircuitEditor({getLayout:()=>layout,getCatalog:()=>catalog,isActive:()=>active,onApply(next){if(fail)return false;writes++;layout=next;return true;}});editor.open('switch.synthetic_source');
+ return{editor,doc,get layout(){return layout;},set layout(v){layout=v;},get writes(){return writes;},set active(v){active=v;},set fail(v){fail=v;},set catalog(v){catalog=v;}};
+}
+test('checkbox membership persists across view-only filters and applies one undoable layout edit',()=>{const f=fixture(),e=f.editor,before=structuredClone(f.layout);const row=e.rows.find(r=>r.name==='unbound');e.toggle(row.key,true);const search=e.body.querySelector('[data-circuit-search]');search.value='not found';search.oninput();assert.ok(e.selected.has(row.key));assert.deepEqual(f.layout,before);assert.equal(e.apply(),true);assert.equal(f.writes,1);assert.equal(f.layout.rooms[0].decor.items[0].decorativeLights[1].lightEntityId,'switch.synthetic_source');assert.equal(e.dialog,null);});
+test('search and scope alone remain clean; current-room batch affects visible rows only',()=>{const f=fixture(),e=f.editor;const search=e.body.querySelector('[data-circuit-search]');search.value='unbound';search.oninput();assert.equal(e.dialog.dirty,undefined);e.batch(true);assert.ok(e.selected.has(e.rows.find(r=>r.name==='unbound').key));assert.ok(!e.selected.has(e.rows.find(r=>r.name==='remote_unbound').key));assert.ok(!e.selected.has(e.rows.find(r=>r.name==='other').key));assert.ok(e.selected.has(e.rows.find(r=>r.name==='remote').key));});
+test('cancel guards changes and no-op apply produces no write',()=>{let f=fixture(),e=f.editor;e.toggle(e.rows.find(r=>r.name==='unbound').key,true);const d=e.dialog;HomeUI.close(d);assert.equal(d.confirmationRequested,true);assert.equal(f.writes,0);HomeUI.close(d,{force:true});assert.equal(e.dialog,null);f=fixture();assert.equal(f.editor.apply(),true);assert.equal(f.writes,0);});
+test('failed apply, stale snapshot, hidden page and inactive edit retain selection without writing',()=>{const f=fixture(),e=f.editor,key=e.rows.find(r=>r.name==='unbound').key;e.toggle(key,true);f.fail=true;assert.equal(e.apply(),false);assert.ok(e.selected.has(key));f.fail=false;f.active=false;assert.equal(e.apply(),false);f.active=true;f.doc.hidden=true;assert.equal(e.apply(),false);f.doc.hidden=false;f.layout={...f.layout,name:'Synthetic concurrent'};assert.equal(e.apply(),false);assert.equal(f.writes,0);assert.ok(e.dialog.open);});
+test('freshness is rechecked on submit, while unbinding an unavailable existing source is allowed',()=>{const f=fixture(),e=f.editor,key=e.rows.find(r=>r.name==='unbound').key;e.toggle(key,true);f.catalog={sourceReady:false,devices:[]};assert.equal(e.apply(),false);assert.ok(e.selected.has(key));e.toggle(key,false);e.toggle(e.rows.find(r=>r.name==='linked').key,false);assert.equal(e.apply(),true);assert.equal(f.writes,1);assert.equal(f.layout.rooms[0].decor.items[0].decorativeLights[0].lightEntityId,undefined);});
+test('disabled built-in layout cannot be newly selected and native association cannot be removed',()=>{const f=fixture(),e=f.editor,native=e.rows.find(r=>r.fixed);e.toggle(native.key,false);assert.equal(e.changed().length,0);const builtin=e.rows.find(r=>r.kind==='builtin');builtin.enabled=false;e.toggle(builtin.key,true);assert.ok(!e.selected.has(builtin.key));assert.equal(f.writes,0);});
+
+test('batch action follows a concrete room filter instead of the original source room',()=>{const f=fixture(),e=f.editor,scope=e.body.querySelector('[data-circuit-room]');scope.value='synthetic_b';scope.onchange();e.batch(true);assert.ok(e.selected.has(e.rows.find(r=>r.name==='remote_unbound').key));assert.ok(!e.selected.has(e.rows.find(r=>r.name==='unbound').key));});
+
+test('summary excludes disabled associations and batch labels identify the selected space',()=>{const f=fixture(),e=f.editor,builtin=e.rows.find(r=>r.kind==='builtin');builtin.enabled=false;e.selected.add(builtin.key);e.paintRows();assert.match(e.summary.textContent,/1 处停用关联/);const scope=e.body.querySelector('[data-circuit-room]');scope.value='synthetic_b';scope.onchange();assert.equal(e.body.querySelector('[data-circuit-select-room]').textContent,'全选Synthetic B');});
+
+test('shared HomeUI error contract has a visible alert target and preserves failed selection',()=>{const f=fixture(),e=f.editor;HomeUI.error=(d,message)=>{const node=d.querySelector('[data-dialog-error]');if(!node)return;node.textContent=message;node.hidden=!message;if(message)node.focus();};e.toggle(e.rows.find(r=>r.name==='unbound').key,true);f.fail=true;assert.equal(e.apply(),false);const alert=e.dialog.querySelector('[data-dialog-error]');assert.equal(alert.hidden,false);assert.equal(alert.role,'alert');assert.match(alert.textContent,/输入已保留/);assert.ok(e.dialog.open);});
+test('search matching only another fixed native device displays the empty state',()=>{const f=fixture(),e=f.editor;e.rows.push({key:'device::light.synthetic_foreign',name:'Foreign fixed',kind:'device',fixed:true,roomId:'synthetic_a',roomName:'Synthetic A',circuitId:'light.synthetic_foreign',enabled:true,count:1});e.search='Foreign fixed';e.paintRows();assert.equal(e.visibleRows().length,0);assert.match(e.rowsHost.children[0].textContent,/没有符合筛选/);});
+
+test('custom lights expose and search their owner when several cabinets share the same light name',()=>{const f=fixture(),e=f.editor,row=e.rows.find(r=>r.name==='unbound');row.name='Shared strip';e.rows.push({...row,key:'synthetic_duplicate',itemName:'Synthetic second cabinet'});e.search='Synthetic second cabinet';e.paintRows();assert.equal(e.visibleRows().length,1);assert.equal(e.visibleRows()[0].key,'synthetic_duplicate');const field=e.rowsHost.children[0],label=field.children[1],subtitle=label.children[1].children[0];assert.match(subtitle.textContent,/Synthetic second cabinet · 家具装饰灯/);});

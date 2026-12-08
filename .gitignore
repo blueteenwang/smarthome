@@ -23,3 +23,21 @@ audio/
 
 config/
 backups/
+accounts.json*
+personal-memory.sqlite*
+
+model-usage.sqlite*
+
+home3d-data/
+
+# Local member recognition and care state
+household-care.json*
+member-features/
+identity-models/
+identity-env*/
+
+# Private canonical automation definitions and migration checkpoint
+automation-store.sqlite*
+
+# Native local detection dependencies (installed by npm, never published)
+node_modules/

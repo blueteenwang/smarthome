@@ -1,0 +1,2 @@
+const test=require('node:test'),assert=require('node:assert/strict');const {addSpace,publicSpaces}=require('../lib/space-config');
+test('spaces can be configured before sensor evidence and reject duplicates',()=>{const rooms=addSpace([],' 测试空间 ');assert.equal(rooms[0].name,'测试空间');assert.ok(rooms[0].id);assert.equal(publicSpaces(rooms)[0].id,'测试空间');assert.throws(()=>addSpace(rooms,'测试空间'));assert.throws(()=>addSpace(rooms,''));assert.equal(rooms.length,1)});

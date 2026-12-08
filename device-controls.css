@@ -1,0 +1,87 @@
+/* Device controls are scoped; motion previews never claim physical completion. */
+#deviceBackdrop.hs-drawer{width:min(480px,100vw);max-width:480px;padding:0;overflow:hidden}
+#deviceBackdrop::backdrop{background:var(--scrim);backdrop-filter:blur(8px)}
+#deviceSheet{position:relative;inset:auto;min-height:0;flex:1;padding:0;border:0;border-radius:0;display:flex;flex-direction:column;height:100%;overflow:hidden}
+#deviceSheet .device-control-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:28px 24px 20px;border-bottom:1px solid var(--line);flex:0 0 auto}
+#deviceSheet .device-kind{font-size:12px;color:var(--muted)}
+#deviceSheet h2{font-size:22px;font-weight:600;line-height:1.45;margin:6px 0 0;overflow-wrap:anywhere}
+#deviceSheet button,#deviceSheet input,#deviceSheet select{font-family:inherit;font-size:14px}
+#deviceSheet .device-close{display:grid;place-items:center;box-sizing:border-box;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;line-height:1;align-self:flex-start;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--text);font-size:24px;cursor:pointer}
+#deviceSheet .device-control-body{padding:24px;overflow-y:auto;min-height:0;overscroll-behavior:contain;scrollbar-gutter:stable}
+#deviceSheet .device-appearance{display:grid;place-items:center;min-height:150px;color:var(--mint)}
+#deviceSheet .device-appearance[data-available="false"]{opacity:.45}
+#deviceSheet .device-live-state{text-align:center;font-size:18px;font-weight:500;margin:12px 0;color:var(--text)}
+#deviceSheet [data-device-feedback]{font-size:13px;color:var(--muted);text-align:center;line-height:1.6;min-height:42px;margin:0 0 12px}
+#deviceSheet [data-phase="confirmed"]{color:var(--mint)}#deviceSheet [data-phase="error"]{color:var(--red)}#deviceSheet [data-phase="warning"]{color:var(--amber)}
+#deviceSheet .device-control-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 24px}
+#deviceSheet .device-control-actions button{flex:1 1 100px;min-height:48px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft-surface,transparent);color:var(--text);cursor:pointer;transition:transform .12s,background .18s,border-color .18s}
+#deviceSheet .device-control-actions .device-stop{border-color:var(--mint)}
+#deviceSheet button:hover:not(:disabled){background:color-mix(in srgb,var(--mint) 12%,var(--panel));border-color:var(--mint)}
+#deviceSheet button:active:not(:disabled){transform:scale(.97)}
+#deviceSheet button:disabled,#deviceSheet input:disabled,#deviceSheet select:disabled{opacity:.4;cursor:not-allowed}
+#deviceSheet :is(button,input,select,summary):focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+#deviceSheet .device-control-block{border-top:1px solid var(--line);padding:20px 0}
+#deviceSheet label{font-size:14px;font-weight:500;color:var(--text);display:block}
+#deviceSheet .device-control-label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+#deviceSheet output{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+#deviceSheet .range-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:8px}
+#deviceSheet input[type="range"]{width:100%;height:28px;margin:0;accent-color:var(--mint);cursor:pointer;touch-action:pan-y}
+#deviceSheet .device-control-hint{font-size:12px;line-height:1.7;color:var(--muted);margin:10px 0 0}
+#deviceSheet select{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);margin-top:12px}
+#deviceSheet input[type="color"]{margin-top:12px;width:100%;height:44px;padding:4px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+#deviceSheet .temperature-controls{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:16px;margin-bottom:18px}
+#deviceSheet .temperature-controls button{height:44px;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:50%;font-size:24px;cursor:pointer}
+#deviceSheet .temperature-controls strong{text-align:center;font-size:32px;font-weight:500;font-variant-numeric:tabular-nums}
+#deviceSheet .device-stage{width:112px;height:112px;border:1px solid var(--line);border-radius:32px;display:grid;place-items:center;background:var(--soft-surface);color:var(--muted);transition:background .3s,color .3s,box-shadow .3s}
+#deviceSheet .device-stage svg{width:52px;height:52px}
+#deviceSheet .device-stage.running{color:var(--device-tint,var(--mint));background:color-mix(in srgb,var(--device-tint,var(--mint)) 10%,var(--panel));box-shadow:0 0 36px color-mix(in srgb,var(--device-tint,var(--mint)) 9%,transparent)}
+#deviceSheet .fan-stage.running svg{animation:device-spin 3s linear infinite}
+#deviceSheet .climate-stage{display:grid;text-align:center;gap:6px;color:var(--muted);font-size:13px}
+#deviceSheet .climate-stage strong{font-size:64px;line-height:1.3;letter-spacing:-.04em;font-weight:400;color:var(--text);font-variant-numeric:tabular-nums}
+#deviceSheet .climate-stage small{font-size:22px;margin-left:6px}
+#deviceSheet .curtain-stage{width:240px;max-width:100%;height:160px;position:relative;border:3px solid color-mix(in srgb,var(--text) 30%,transparent);border-top-width:8px;border-radius:6px;overflow:hidden;background:linear-gradient(130deg,color-mix(in srgb,var(--mint) 12%,var(--panel)),var(--panel2))}
+#deviceSheet .curtain-window{position:absolute;inset:6px;display:flex;gap:3px}
+#deviceSheet .curtain-window i{flex:1;border:1px solid var(--line)}
+#deviceSheet .curtain-panel{position:absolute;top:0;bottom:0;width:var(--curtain-half);background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--mint) 55%,var(--panel)) 0 7px,color-mix(in srgb,var(--mint) 30%,var(--panel)) 7px 14px);transition:width .5s cubic-bezier(.2,.7,.2,1)}
+#deviceSheet .curtain-panel.left{left:0}#deviceSheet .curtain-panel.right{right:0}
+#deviceSheet .curtain-stage span{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:4px 10px;font-size:12px;border-radius:20px;white-space:nowrap;color:var(--text)}
+#deviceSheet .curtain-stage[data-preview="true"] span{border-style:dashed}#deviceSheet .curtain-stage.moving{border-color:var(--mint)}
+#deviceSheet .media-stage{height:100px;display:flex;align-items:center;gap:8px}
+#deviceSheet .media-stage i{height:20px;width:8px;border-radius:5px;background:var(--muted)}
+#deviceSheet .media-stage.playing i{background:var(--mint);animation:device-bars 1.1s ease-in-out infinite alternate}
+#deviceSheet .media-stage i:nth-child(2){animation-delay:-.3s}#deviceSheet .media-stage i:nth-child(3){animation-delay:-.7s}#deviceSheet .media-stage i:nth-child(4){animation-delay:-.2s}
+#deviceSheet .media-title{text-align:center;font-size:14px;color:var(--text);overflow-wrap:anywhere}
+#deviceSheet .device-diagnostics{border-top:1px solid var(--line);padding-top:16px;margin-top:12px;color:var(--muted);font-size:12px}
+#deviceSheet .device-diagnostics summary{cursor:pointer}#deviceSheet .device-diagnostics dd{margin:4px 0 14px;overflow-wrap:anywhere}#deviceSheet .device-unavailable{color:var(--red);font-size:13px}
+.device-orb svg{width:25px;height:25px}.device-tile .device-orb{transition:color .2s,background .2s}.device-tile:active{transform:scale(.99)}
+@keyframes device-spin{to{transform:rotate(360deg)}}@keyframes device-bars{to{height:64px}}
+@media(prefers-reduced-motion:no-preference){#deviceBackdrop[open] #deviceSheet{animation:device-enter .22s cubic-bezier(.2,.8,.2,1)}}
+@keyframes device-enter{from{transform:translateX(32px);opacity:0}to{transform:translateX(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){#deviceSheet *,#deviceBackdrop .device-control-body *{animation:none!important;transition:none!important}.device-tile{transition:none!important}.device-tile:hover,.device-tile:active{transform:none}}
+@media(max-width:640px){#deviceBackdrop.hs-drawer{max-width:none;width:100vw;height:100dvh}#deviceSheet .device-control-head{padding:20px}#deviceSheet .device-control-body{padding:20px;padding-bottom:max(24px,env(safe-area-inset-bottom))}}
+
+#deviceSheet .device-close{border-radius:50%!important}#deviceSheet .device-control-actions .device-stop{border-color:var(--mint)!important}
+
+#deviceSheet .device-result-retry{display:block;min-height:44px;padding:9px 16px;margin:-6px auto 16px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);cursor:pointer}
+#deviceSheet [data-phase="pending"],#deviceSheet [data-phase="accepted"]{color:var(--amber,var(--muted))}
+
+.device-tv-media{margin:20px 0;padding-top:16px;border-top:1px solid var(--line);font-size:14px}.device-tv-media h3{font-size:15px;margin:0 0 8px}.device-tv-media progress{width:100%;accent-color:var(--mint)}.tv-media-time{display:block;color:var(--muted);font-size:12px}.device-tv-media summary{cursor:pointer;min-height:44px;padding:12px 0;box-sizing:border-box}.device-tv-media select{width:100%;min-height:44px}.tv-media-navigation{display:flex;gap:8px;margin:12px 0}.device-tv-media button{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);cursor:pointer}.device-tv-media button:disabled{opacity:.45;cursor:default}.tv-media-list{display:grid;gap:8px;max-height:320px;overflow:auto;margin:12px 0}.tv-media-item{display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}.tv-media-item>span{flex:1 1 100%;overflow-wrap:anywhere}.device-tv-media video{width:100%;max-height:240px;background:#080d12;border-radius:8px}.device-tv-media [hidden]{display:none!important}.device-tv-media [data-error="true"]{color:var(--red,#f5a3a3)}
+
+.device-tv-media video{aspect-ratio:16/9}
+
+/* Different appliances keep their own readings and primary command hierarchy. */
+#deviceSheet .device-control-body{--device-accent:var(--mint);background:linear-gradient(165deg,color-mix(in srgb,var(--device-accent) 4%,var(--panel)) 0%,var(--panel) 260px)}
+#deviceSheet [data-device-domain="light"]{--device-accent:#ebcd8d}#deviceSheet [data-device-domain="climate"]{--device-accent:#99c6ef}#deviceSheet [data-device-domain="cover"]{--device-accent:#85d9e6}#deviceSheet [data-device-domain="fan"]{--device-accent:#8bddbd}#deviceSheet [data-device-domain="media_player"]{--device-accent:#b6b3ef}#deviceSheet [data-device-domain="vacuum"]{--device-accent:#c9b5e7}
+#deviceSheet .device-section-label{font-size:12px;font-weight:500;color:var(--muted);margin:20px 0 10px;letter-spacing:.04em}
+#deviceSheet .device-fact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 20px;min-width:0}
+#deviceSheet .device-fact-source{grid-column:1/-1;font-size:11px;color:var(--muted)}
+#deviceSheet .device-fact-grid>div{display:grid;gap:8px;min-width:0;padding:15px;border:1px solid color-mix(in srgb,var(--device-accent) 22%,var(--line));border-radius:15px;background:color-mix(in srgb,var(--device-accent) 5%,var(--panel))}
+#deviceSheet .device-fact-grid>div>span{font-size:11px;color:var(--muted)}#deviceSheet .device-fact-grid strong{font-size:27px;line-height:1.3;font-weight:500;font-variant-numeric:tabular-nums;color:var(--device-accent);overflow-wrap:anywhere}
+#deviceSheet .device-control-actions button{border-radius:13px;min-height:48px;background:var(--panel2)}
+#deviceSheet [data-device-domain="cover"] .device-control-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#deviceSheet [data-device-domain="cover"] .device-control-actions button{min-width:44px;padding:12px 6px}
+#deviceSheet .device-control-block{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);margin:12px 0}
+#deviceSheet .device-control-label{margin-bottom:8px}#deviceSheet input[type="range"]{min-height:44px;height:44px;accent-color:var(--device-accent)}
+#deviceSheet .device-stage.running,#deviceSheet .climate-stage strong{color:var(--device-accent)}
+#deviceSheet .device-live-state{font-size:17px;overflow-wrap:anywhere}
+@media(max-width:360px){#deviceSheet .device-control-head,#deviceSheet .device-control-body{padding:16px}#deviceSheet .device-fact-grid>div{padding:12px}#deviceSheet .device-fact-grid strong{font-size:24px}#deviceSheet .device-control-block{padding:12px}}
