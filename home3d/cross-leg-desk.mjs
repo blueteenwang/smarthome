@@ -1,0 +1,10 @@
+// Editable writing desk; computers and real devices remain independently placed objects.
+export const CROSS_LEG_DESK=Object.freeze([1.1,.78,.5]);
+export function createCrossLegDesk(T){
+ const root=new T.Group(),body=new T.MeshStandardMaterial({color:'#eeeee8',roughness:.55}),stone=new T.MeshStandardMaterial({color:'#e3e2dd',roughness:.3,metalness:.03}),gold=new T.MeshStandardMaterial({color:'#a78d4e',roughness:.35,metalness:.68}),reveal=new T.MeshStandardMaterial({color:'#8a8c86',roughness:.8});body.name='cross_desk_adjustable_white_drawers';body.userData.furnitureFinish=true;stone.name='cross_desk_fixed_light_stone';gold.name='cross_desk_fixed_brushed_gold';for(const m of [stone,gold,reveal])m.userData.furnitureFinish=false;
+ const box=(name,w,h,d,m,x,y,z)=>{const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),m);mesh.name=name;mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);return mesh;};
+ box('cross_desk_light_stone_top',1.1,.025,.5,stone,0,.7675,0);box('cross_desk_thin_gold_edge',1.1,.006,.5,gold,0,.752,0);box('cross_desk_drawer_carcass',1.08,.132,.46,body,0,.684,0);box('cross_desk_drawer_reveals',1.065,.122,.004,reveal,0,.684,.232);
+ for(const x of[-.358,0,.358])box('cross_desk_handleless_drawer',.35,.116,.016,body,x,.684,.239);
+ const bars=[],up=new T.Vector3(0,1,0);for(const x of[-.48,.48]){for(const sign of [-1,1]){const a=new T.Vector3(x,.015,-sign*.205),b=new T.Vector3(x,.625,sign*.205),delta=b.clone().sub(a);bars.push({center:a.add(b).multiplyScalar(.5),length:delta.length(),rotation:new T.Quaternion().setFromUnitVectors(up,delta.normalize())});}box('cross_desk_side_floor_rail',.025,.02,.45,gold,x,.01,0);}
+ const legs=new T.InstancedMesh(new T.BoxGeometry(.025,1,.025),gold,4),matrix=new T.Matrix4();bars.forEach((bar,i)=>{matrix.compose(bar.center,bar.rotation,new T.Vector3(1,bar.length,1));legs.setMatrixAt(i,matrix);});legs.name='cross_desk_four_gold_diagonal_legs';legs.computeBoundingBox();legs.computeBoundingSphere();legs.castShadow=true;legs.receiveShadow=true;root.add(legs);root.userData.crossLegDesk={front:'+Z',drawers:3,illustration:true};return root;
+}

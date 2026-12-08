@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>摄像头 · HomeSense</title><link rel="stylesheet" href="/feature-theme.css">
+<script src="/appearance.js"></script><style>
+[hidden]{display:none!important}.page-head,.section-bar,.camera-head,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}.page-head p{margin:0}.camera-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.camera-grid article{margin:0!important;min-width:0}.camera-head h2{margin:0;font-size:17px;font-weight:600;overflow-wrap:anywhere}.badge{font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;color:var(--mint);white-space:nowrap}.actions{justify-content:flex-start;flex-wrap:wrap}.secondary{background:var(--panel2)!important;color:var(--text)!important;border-color:var(--line)!important}.empty{padding:36px;text-align:center;border:1px dashed var(--line);border-radius:16px;color:var(--muted)}.editor-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.editor-grid input,.editor-grid select{width:100%}.wide{grid-column:1/-1}.camera-live-status,.camera-snapshot-status{display:block;margin:6px 0}.camera-snapshot-status{color:var(--muted)}.preview{display:block;width:100%;border-radius:12px;margin-top:16px}.source-options{display:flex;gap:12px;flex-wrap:wrap}.source-options button{text-align:left;flex:1;min-width:200px}.section-bar h2{margin:0}.hint{font-size:12px}.coverage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin:12px 0}.coverage-grid label{display:flex;align-items:center;gap:8px;margin:0;overflow-wrap:anywhere}.coverage-grid input{width:auto;margin:0}#discovered article{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px!important;margin:10px 0!important}#discovered h3,#discovered p{margin:0}summary{cursor:pointer;color:var(--muted)}@media(max-width:640px){.page-head{align-items:flex-start;flex-direction:column}.camera-grid,.editor-grid,.coverage-grid{grid-template-columns:1fr}.wide{grid-column:auto}.camera-head{align-items:flex-start}#discovered article{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header class="page-head"><div><h1 id="pageTitle">摄像头</h1><p>按空间管理画面来源，查看连接状态与按需快照。</p></div><button id="add" hidden>添加摄像头</button></header>
+<p id="status" role="status" aria-live="polite"></p>
+<div class="section-bar"><h2>已接入 <span id="count" class="badge">0 / 8</span></h2><button id="refresh" class="secondary">刷新状态</button></div>
+<p id="primarySummary" class="hint"></p>
+<main id="cameraList" class="camera-grid"></main>
+<dialog id="cameraDialog" class="hs-dialog" aria-labelledby="cameraDialogTitle">
+<header class="hs-dialog-header"><h2 id="cameraDialogTitle">添加摄像头</h2><button type="button" class="hs-close" data-dialog-close aria-label="关闭摄像头设置">×</button></header>
+<div class="hs-dialog-body" data-dialog-body><div id="addPanel" hidden>
+
+<p>选择接入方式。已经通过 HA 接入的摄像头，无需再次填写 RTSP 地址。</p>
+<div class="source-options"><button id="discover" class="secondary">从 Home Assistant 发现</button><button id="direct" class="secondary">手动添加 RTSP</button></div>
+<div id="discovered" aria-live="polite"></div>
+</div>
+<div id="editor" hidden>
+
+<form id="form">
+<input name="id" id="cameraId" type="hidden">
+<div class="editor-grid">
+<label>名称<input name="name" required maxlength="80" autocomplete="off"></label>
+<label>所属空间<select name="spaceId" id="spaces" required><option value="unbound">暂不绑定空间</option></select><a href="/spaces" data-feature="spaces">管理空间</a> · <button type="button" id="refreshSpaces" class="secondary">刷新空间</button></label>
+<label>画面来源<select name="source" id="source"><option value="rtsp">直接 RTSP</option><option value="ha">Home Assistant</option></select></label>
+<label id="haField">关联的 HA 摄像头<select name="haEntityId" id="haEntityId"><option value="">不关联</option></select><button type="button" id="refreshHa" class="secondary">刷新 HA 选项</button><small>同一设备仅保留一条记录，RTSP 来源也可关联 HA 实体。</small></label>
+<label id="rtspField" class="wide">RTSP 视频流地址<input name="url" type="password" autocomplete="new-password" placeholder="编辑时留空保留原地址"><small>地址保存在本机配置中，列表不显示地址或凭据。</small></label>
+</div>
+<details id="coverageDetails"><summary>画面覆盖的其他空间</summary><p class="hint">可选；一台摄像头能看到多个空间时勾选，最多 12 个。所属空间已包含，不需重复选择；不改变设备归属或控制权限。</p><div id="coverageSpaces" class="coverage-grid"></div></details>
+<details id="cameraPoseEditor"></details>
+<label><input name="primary" type="checkbox">作为主摄像头，供首页与 AI 感知使用</label>
+<label><input name="enabled" type="checkbox" checked>启用此摄像头</label>
+<p class="hint">停用主摄像头后停止使用该来源，不会自动切换到其他摄像头。HA 来源的声音与直播能力取决于接入方式。</p>
+
+</form>
+</div>
+<p data-dialog-error role="alert" tabindex="-1" hidden></p></div>
+<footer class="hs-dialog-footer"><button type="button" class="hs-secondary" data-dialog-close>取消</button><button type="submit" form="form" id="save" class="hs-primary" hidden>添加摄像头</button></footer>
+</dialog>
+<details style="margin-top:24px"><summary>采集与隐私说明</summary><p>“取一帧”只检查画面，不触发录像或模型分析。主摄像头仍供现有 AI 感知链路使用，选择云端模型时，相关采样画面会发送至对应服务。当前尚未启用多路活动分析。</p></details>
+<script src="/interaction.js"></script>
+<script src="/home-appearance-model.js"></script><script src="/home-layout-model.js"></script>
+<script>
+const $=id=>HomeUI.find(id);
+const manage=new URLSearchParams(location.search).get('manage')==='1';
+const message=value=>$('status').textContent=value;
+const text=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;return el};
+let cameras=[],haCameras=[],spaceNames=new Map(),spaceReferences=new Map(),urls=[];
+let poseEditor=null,spaceReferenceBuilder=null;const poseModule=import("/home3d/camera-pose-editor.mjs").then(({createCameraPoseEditor,spaceReferenceMap})=>{spaceReferenceBuilder=spaceReferenceMap;poseEditor=createCameraPoseEditor({host:$("cameraPoseEditor"),form:$("form"),getCamera:()=>cameras.find(c=>c.id===$("cameraId").value)||{haEntityId:$("haEntityId").value},getSpaceIds:()=>poseSpaceIds()});if($("cameraDialog").open&&!$("editor").hidden)poseEditor.open(cameras.find(c=>c.id===$("cameraId").value));}).catch(()=>{$("cameraPoseEditor").textContent="空间定位设置暂不可用；其他设置仍可保存。";});
+const cameraViews=new Map();let statusPoll=null,statusReading=false,pageActive=true,localStatusRevision=0,frameVisible=true;
+const statusVisible=()=>pageActive&&!document.hidden&&frameVisible;
+async function api(route,body){
+ const r=await fetch(route,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+ if(r.status===401){location.href='/login';throw Error('请登录')}
+ const d=await r.json();if(!r.ok)throw Error(d.message||'操作失败，请检查连接与权限');return d;
+}
+function cleanup(){urls.forEach(URL.revokeObjectURL);urls=[]}window.addEventListener('pagehide',()=>{pageActive=false;clearTimeout(statusPoll);cleanup()});
+function spaceName(id){return id==='unbound'?'未绑定空间':spaceNames.get(id)||id}
+async function loadSpaces(selected=$('spaces').value){
+ const [d,registry]=await Promise.all([api('/api/spaces'),api('/api/spatial/registry').catch(()=>({}))]);await poseModule;spaceNames=new Map(d.spaces.map(s=>[s.id,s.name||s.id]));spaceReferences=spaceReferenceBuilder?spaceReferenceBuilder(d.spaces,registry):new Map(d.spaces.map(s=>[s.id,[s.id,s.registryId].filter(v=>typeof v==='string'&&v)]));
+ $('spaces').replaceChildren();for(const [id,name]of [['unbound','暂不绑定空间'],...spaceNames]){const o=text('option',name);o.value=id;$('spaces').append(o)}
+ if(selected&&!Array.from($('spaces').options).some(o=>o.value===selected)){const o=text('option',selected+'（原空间）');o.value=selected;$('spaces').append(o)}$('spaces').value=selected||'unbound';coverageOptions();
+}
+function poseSpaceIds(){return [...new Set([$('spaces').value,...coverageValues()].flatMap(id=>spaceReferences.get(id)||[id]))];}
+function coverageValues(){return Array.from($('coverageSpaces').querySelectorAll('input:checked')).map(input=>input.value);}
+function coverageOptions(selected=coverageValues()){
+ const chosen=new Set(selected),primary=$('spaces').value,ids=[...new Set([...spaceNames.keys(),...selected])].filter(id=>id!==primary&&id!=='unbound');$('coverageSpaces').replaceChildren();
+ for(const id of ids){const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=id;input.checked=chosen.has(id);input.setAttribute('aria-label','覆盖 '+spaceName(id));input.onchange=()=>{if(coverageValues().length>12){input.checked=false;HomeUI.error('cameraDialog','最多选择 12 个其他覆盖空间。');}};label.append(input,document.createTextNode(spaceName(id)));$('coverageSpaces').append(label)}
+}
+function sourceFields(){const ha=$('source').value==='ha';$('rtspField').hidden=ha;$('haEntityId').required=ha;$('haEntityId').options[0].disabled=ha;$('form').elements.url.required=!ha&&(!$('cameraId').value||cameras.find(c=>c.id===$('cameraId').value)?.source==='ha')}
+function haOptions(selected=''){
+ $('haEntityId').replaceChildren();const empty=text('option','不关联');empty.value='';$('haEntityId').append(empty);
+ for(const c of haCameras){if(c.linkedId&&c.linkedId!==$('cameraId').value)continue;const o=text('option',c.name);o.value=c.entityId;$('haEntityId').append(o)}
+ if(selected&&!Array.from($('haEntityId').options).some(o=>o.value===selected)){const o=text('option','已关联摄像头');o.value=selected;$('haEntityId').append(o)}$('haEntityId').value=selected;
+}
+function openEditor(camera){
+ const f=$('form');f.reset();$('cameraId').value=camera?.id||'';
+ f.elements.name.value=camera?.name||'';f.elements.source.value=camera?.source||'rtsp';f.elements.enabled.checked=camera?.enabled!==false;f.elements.primary.checked=camera?.primary||!cameras.length;
+ const space=camera?.spaceId||'unbound';if(!Array.from($('spaces').options).some(o=>o.value===space)){const o=text('option',spaceName(space));o.value=space;$('spaces').append(o)}$('spaces').value=space;coverageOptions(camera?.coverageSpaceIds||[]);$('coverageDetails').open=false;
+ haOptions(camera?.haEntityId||'');sourceFields();$('cameraDialogTitle').textContent=camera?.id?'编辑摄像头':'添加摄像头';$('save').textContent=camera?.id?'保存更改':'添加摄像头';$('save').hidden=false;$('editor').hidden=false;$('addPanel').hidden=true;HomeUI.open('cameraDialog');HomeUI.clean('cameraDialog');f.elements.name.focus();poseEditor?.open(camera);
+}
+function resultTime(value){return Number.isFinite(value)&&value>0?' · '+new Date(value).toLocaleString():''}
+function updateCameraStatus(view){
+ const c=view.camera,liveLabels={live:'实时画面正常',connecting:'实时画面正在连接',recovering:'实时画面正在恢复',paused:'已停用',not_connected:'尚未打开实时预览'};
+ view.live.textContent=liveLabels[c.liveStatus]||'实时状态暂不可用';
+ const status=view.capturing?'capturing':c.snapshotStatus||c.status,labels={not_checked:'尚未取帧',capturing:'正在取帧',online:'上次取帧成功',offline:'上次取帧失败',paused:'已停用'};
+ const at=status==='online'?c.lastSuccessAt:status==='offline'?c.lastFailureAt:null;
+ view.snapshot.textContent=(labels[status]||'尚未取帧')+resultTime(at);
+ view.capture.disabled=!c.enabled||view.capturing;
+ if(view.pause)view.pause.disabled=!c.enabled;
+}
+function render(){
+ $('count').textContent=cameras.length+' / 8';
+ const primary=cameras.find(c=>c.primary);$('primarySummary').textContent=primary?'主摄像头：'+primary.name+(primary.enabled?'':' · 已停用'):'尚未设置主摄像头';
+ const ids=new Set(cameras.map(c=>c.id));for(const [id,view]of cameraViews)if(!ids.has(id)){if(view.previewUrl){URL.revokeObjectURL(view.previewUrl);urls=urls.filter(url=>url!==view.previewUrl)}view.card.remove();cameraViews.delete(id)}
+ for(const child of Array.from($('cameraList').children))if(child.className==='empty')child.remove();
+ if(!cameras.length){$('cameraList').replaceChildren();const empty=text('div',manage?'还没有摄像头，点击“添加摄像头”开始接入。':'尚未接入摄像头，请管理员在设置中添加。');empty.className='empty';$('cameraList').append(empty);return}
+ for(const incoming of cameras){
+  let view=cameraViews.get(incoming.id);
+  if(!view){
+   const c={...incoming},card=document.createElement('article'),head=document.createElement('div'),title=text('h2',c.name),badge=text('span','主摄像头'),meta=text('p',''),live=text('small',''),snapshot=text('small','');
+   head.className='camera-head';badge.className='badge';live.className='camera-live-status';snapshot.className='camera-snapshot-status';head.append(title,badge);card.append(head,meta,live,snapshot);
+   const actions=document.createElement('div');actions.className='actions';const preview=document.createElement('img');preview.className='preview';preview.alt=c.name+'的按需快照';preview.hidden=true;
+   const capture=text('button','取一帧');view={camera:c,card,title,badge,meta,live,snapshot,capture,preview,capturing:false,previewUrl:null};
+   capture.onclick=async()=>{
+    if(view.capturing||!view.camera.enabled)return;view.capturing=true;localStatusRevision++;view.camera.snapshotStatus='capturing';updateCameraStatus(view);
+    try{const r=await fetch('/api/cameras/'+encodeURIComponent(view.camera.id)+'/snapshot');if(!r.ok)throw Error('取帧失败，请检查配置与网络');const url=URL.createObjectURL(await r.blob());if(view.previewUrl){URL.revokeObjectURL(view.previewUrl);urls=urls.filter(old=>old!==view.previewUrl)}view.previewUrl=url;urls.push(url);preview.src=url;preview.hidden=false;view.camera.snapshotStatus='online';view.camera.lastSuccessAt=Date.now();message('取帧成功，未触发录像或模型分析')}
+    catch(e){view.camera.snapshotStatus='offline';view.camera.lastFailureAt=Date.now();message(e.message)}
+    finally{view.capturing=false;localStatusRevision++;updateCameraStatus(view);refreshStatuses().catch(()=>{});}
+   };actions.append(capture);
+   if(manage){const edit=text('button','设置');edit.onclick=()=>openEditor(view.camera);actions.append(edit);const pause=text('button','停用');view.pause=pause;pause.onclick=async()=>{pause.disabled=true;try{await api('/api/cameras/'+encodeURIComponent(view.camera.id)+'/pause',{});await load();message('已停用此摄像头')}catch(e){pause.disabled=false;message(e.message)}};actions.append(pause)}card.append(actions,preview);cameraViews.set(c.id,view);
+  }
+  Object.assign(view.camera,incoming);view.title.textContent=view.camera.name;view.badge.hidden=!view.camera.primary;
+  view.meta.textContent=spaceName(view.camera.spaceId)+' · '+(view.camera.source==='ha'?'Home Assistant':'RTSP')+(view.camera.source!=='ha'&&view.camera.haEntityId?' · 已关联 HA':'');
+  updateCameraStatus(view);if(view.card.parentElement!==$('cameraList'))$('cameraList').append(view.card);
+ }
+}
+async function refreshStatuses(){
+ if(statusReading||!statusVisible())return;statusReading=true;const revision=localStatusRevision;
+ try{const d=await api('/api/cameras');if(!statusVisible()||revision!==localStatusRevision)return;cameras=d.cameras;render()}finally{statusReading=false}
+}
+function scheduleStatusPoll(){clearTimeout(statusPoll);if(!statusVisible())return;statusPoll=setTimeout(async()=>{try{await refreshStatuses()}catch{}scheduleStatusPoll()},4000)}
+document.addEventListener('visibilitychange',()=>{clearTimeout(statusPoll);if(!document.hidden&&pageActive){refreshStatuses().catch(()=>{});scheduleStatusPoll()}});
+window.addEventListener('pageshow',()=>{pageActive=true;scheduleStatusPoll()});
+if(typeof IntersectionObserver==='function'){const observer=new IntersectionObserver(entries=>{frameVisible=entries.some(entry=>entry.isIntersecting);if(frameVisible)scheduleStatusPoll();else clearTimeout(statusPoll)});observer.observe(document.documentElement);}
+async function load(){const d=await api('/api/cameras');cameras=d.cameras;render();scheduleStatusPoll()}
+
+async function discover(){
+ $('discover').disabled=true;$('discovered').replaceChildren(text('p','正在发现 HA 摄像头…'));
+ try{const d=await api('/api/cameras/discover');haCameras=d.cameras;haOptions($('haEntityId').value);$('discovered').replaceChildren();
+  for(const c of haCameras){const row=document.createElement('article'),info=document.createElement('div');info.append(text('h3',c.name),text('p',spaceName(c.spaceId)+' · '+(c.available?'可用':'当前不可用')));const use=text('button',c.linkedId?'已接入':'选择');use.disabled=Boolean(c.linkedId);use.onclick=()=>openEditor({name:c.name,spaceId:c.spaceId,source:'ha',haEntityId:c.entityId,enabled:true});row.append(info,use);$('discovered').append(row)}
+  if(!haCameras.length)$('discovered').append(text('p','未发现摄像头。请检查 HA 中的摄像头实体，或选择手动添加 RTSP。'));
+ }catch{$('discovered').replaceChildren(text('p','无法发现摄像头，请在“家庭连接”检查 HA 连接与权限。你也可以手动添加 RTSP。'))}finally{$('discover').disabled=false}
+}
+$('add').hidden=!manage;$('pageTitle').textContent=manage?'摄像头':'视频感知矩阵';
+$('add').onclick=()=>{$('editor').hidden=true;$('addPanel').hidden=false;$('save').hidden=true;$('cameraDialogTitle').textContent='添加摄像头';HomeUI.open('cameraDialog')};
+$('direct').onclick=()=>openEditor();$('discover').onclick=discover;$('source').onchange=sourceFields;
+$('refreshHa').onclick=async()=>{try{const selected=$('haEntityId').value;haCameras=(await api('/api/cameras/discover')).cameras;haOptions(selected);sourceFields();message('HA 摄像头选项已刷新')}catch(e){message(e.message)}};
+$('spaces').onchange=()=>{coverageOptions();poseEditor?.refresh();};$('coverageSpaces').addEventListener('change',()=>poseEditor?.refresh());$('haEntityId').addEventListener('change',()=>poseEditor?.open({haEntityId:$('haEntityId').value}));$('cameraDialog').addEventListener('close',()=>poseEditor?.close());
+$('refreshSpaces').onclick=async()=>{try{await loadSpaces();message('空间列表已刷新')}catch(e){message(e.message)}};
+$('refresh').onclick=async()=>{try{await load();message('状态已刷新；可通过“取一帧”检查画面')}catch(e){message(e.message)}};
+$('form').onsubmit=async e=>{e.preventDefault();const f=e.target,data=Object.fromEntries(new FormData(f));data.enabled=f.elements.enabled.checked;data.primary=f.elements.primary.checked;data.coverageSpaceIds=coverageValues();if(data.coverageSpaceIds.length>12){HomeUI.error('cameraDialog','最多选择 12 个其他覆盖空间。');return;}try{const pose=poseEditor?.value();if(pose!==undefined){data.spatialPose=pose;if(pose&&poseEditor.resolvedSpaceId)data.spaceId=poseEditor.resolvedSpaceId;}else if(data.id&&(cameras.find(c=>c.id===data.id)?.haEntityId||null)!==(data.haEntityId||null))data.spatialPose=null;}catch(error){HomeUI.error('cameraDialog',error.message);return;}if(!data.id)delete data.id;HomeUI.error('cameraDialog','');HomeUI.busy('cameraDialog',true);try{await api('/api/cameras',data);HomeUI.busy('cameraDialog',false);HomeUI.close('cameraDialog',{force:true});haCameras=[];try{await load();message('摄像头已保存，未自动启动视频分析')}catch{message('摄像头已保存，列表刷新失败，请点击刷新状态')}$('add').focus()}catch(e){HomeUI.busy('cameraDialog',false);HomeUI.error('cameraDialog',e.message)}finally{HomeUI.busy('cameraDialog',false)}};
+(async()=>{try{await loadSpaces();await load()}catch(e){message(e.message)}})();
+</script>
+</body><script type="module" src="/product-analytics.mjs"></script></html>

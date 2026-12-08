@@ -5,11 +5,25 @@
   "description": "Local-first multi-sensor home intelligence prototype",
   "main": "server.js",
   "scripts": {
+    "release:check": "node scripts/release-check.js",
+    "privacy:worktree": "node scripts/privacy-check.js --working-tree",
+    "privacy:check": "node scripts/privacy-check.js",
+    "privacy:install": "git config core.hooksPath .githooks",
     "start": "node server.js",
-    "test": "node --test test/*.test.js",
-    "check": "node --check server.js && node --test test/*.test.js"
+    "test": "node --test test/*.test.js test/*.test.mjs",
+    "check": "npm run architecture:check && npm run ui:check && node --test test/*.test.js test/*.test.mjs",
+    "architecture:check": "node scripts/architecture-check.js",
+    "ui:check": "node scripts/ui-check.js",
+    "camera-detection:setup": "node scripts/install-camera-detection.js"
   },
   "engines": {
     "node": ">=22.5"
+  },
+  "optionalDependencies": {
+    "onnxruntime-node": "1.31.1",
+    "sharp": "0.35.5"
+  },
+  "allowScripts": {
+    "onnxruntime-node@1.31.1": true
   }
 }

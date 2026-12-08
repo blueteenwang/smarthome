@@ -1,0 +1,2 @@
+#!/bin/sh
+exec node scripts/privacy-check.js --pre-push

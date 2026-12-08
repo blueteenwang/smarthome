@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import * as THREE from '../vendor/three/three.module.min.js';
+const source=fs.readFileSync('home3d/scene.mjs','utf8');
+const method=source.slice(source.indexOf('  setSelection(selection) {'),source.indexOf('  setDraft(points) {'));
+const context=vm.createContext({THREE,disposeTree:object=>object.traverse(node=>{node.geometry?.dispose();node.material?.dispose();})});
+vm.runInContext('globalThis.subject={'+method+'}',context);
+test('physical device selection bounds only the model and releases the old outline',()=>{
+ const node=new THREE.Group(),model=new THREE.Mesh(new THREE.BoxGeometry(1,2,1),new THREE.MeshBasicMaterial());
+ node.add(model);node.userData.modelRoot=model;
+ const locator=new THREE.Mesh(new THREE.BoxGeometry(100,1,100));node.add(locator);
+ const view={updateOverheadStructures(){},renderDirty:false,outline:new THREE.Group(),layout:{rooms:[],devices:[]},deviceNodes:new Map([['light.synthetic',node]])};
+ context.subject.setSelection.call(view,{type:'device',id:'light.synthetic'});
+ assert.equal(view.outline.children.length,1);const helper=view.outline.children[0];
+ assert.equal(helper.box.getSize(new THREE.Vector3()).x,1);assert.equal(helper.material.depthWrite,false);
+ const hits=[];helper.raycast({},hits);assert.equal(hits.length,0);assert.equal(model.material.opacity,1);
+ let disposed=false;helper.geometry.addEventListener('dispose',()=>disposed=true);
+ context.subject.setSelection.call(view,null);assert.equal(view.outline.children.length,0);assert.equal(disposed,true);
+ node.visible=false;context.subject.setSelection.call(view,{type:'device',id:'light.synthetic'});assert.equal(view.outline.children.length,0);
+});

@@ -1,0 +1,18 @@
+.automation-workspace{min-width:0}.automation-workspace .aw-toolbar,.aw-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.automation-workspace .aw-toolbar{justify-content:space-between;margin-bottom:18px}.aw-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}.aw-entry{padding:20px;border:1px solid var(--line);border-radius:16px;min-width:0;background:var(--panel)}.aw-entry h3{margin:0 0 8px;font-size:17px;font-weight:600}.aw-entry p{overflow-wrap:anywhere}.aw-state{color:var(--mint);font-size:13px}.aw-entry .aw-actions{margin-top:16px}.aw-entry button,.aw-toolbar button{min-height:44px}.aw-empty{padding:24px 0;color:var(--muted)}.aw-task label{display:block;margin:14px 0 6px}.aw-task input:not([type=checkbox]),.aw-task select,.aw-task textarea{display:block;width:100%;box-sizing:border-box;padding:10px 12px;background:var(--field-bg);color:var(--text);border:1px solid var(--line);border-radius:10px;font:inherit;min-width:0}.aw-task .aw-check{display:flex;gap:10px;align-items:flex-start}.aw-task .aw-check input{margin-top:5px}.aw-task fieldset{border:1px solid var(--line);border-radius:12px;margin:18px 0;padding:14px;min-width:0}.aw-task legend{padding:0 5px}.aw-task .aw-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.aw-task small,.aw-task .aw-muted{display:block;color:var(--muted);font-size:13px}.aw-scope{padding:12px;background:var(--soft-surface);border-radius:10px;overflow-wrap:anywhere}.aw-detail dl{display:grid;grid-template-columns:100px minmax(0,1fr);gap:10px;margin:20px 0}.aw-detail dt{color:var(--muted)}.aw-detail dd{margin:0;overflow-wrap:anywhere}.aw-error{color:var(--red);overflow-wrap:anywhere}.aw-task details{margin:16px 0}.aw-task button:focus-visible,.aw-entry button:focus-visible{outline:2px solid var(--mint);outline-offset:3px}@media(max-width:600px){.aw-task .aw-grid{grid-template-columns:minmax(0,1fr)}.aw-list{grid-template-columns:minmax(0,1fr)}.aw-entry{padding:16px}.aw-detail dl{grid-template-columns:minmax(0,1fr);gap:4px}.aw-detail dd{margin-bottom:12px}.aw-actions button{flex:1 1 auto}}
+.aw-runtime-reason{color:var(--muted);font-size:14px}.aw-latest-result{padding-top:10px;border-top:1px solid var(--line);font-size:14px}.aw-latest-result time{color:var(--muted);font-size:12px}
+
+/* Compact scan-first list; the editor retains complete conditions and authorization. */
+.automation-workspace .aw-toolbar p{margin:0;color:var(--muted);font-size:14px}
+.aw-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.aw-card-heading h3{margin:0;line-height:1.45;font-size:16px}
+.aw-card-heading .aw-state{flex:none;padding:3px 8px;border-radius:6px;background:var(--soft-surface);font-size:12px;line-height:1.5;white-space:nowrap}
+.aw-state[data-mode="off"]{color:var(--muted)}
+.aw-entry{display:flex;flex-direction:column;padding:18px}
+.aw-entry p{font-size:14px;line-height:1.55;margin:6px 0}
+.aw-entry .aw-condition{color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.aw-entry .aw-action-summary{color:var(--text)}
+.aw-entry .aw-latest-result{margin-top:12px;padding-top:10px}
+.aw-entry .aw-no-runs{color:var(--muted);font-size:12px;border-top:0;padding-top:0}
+.aw-entry>.aw-actions:last-child{margin-top:auto;padding-top:16px}
+.aw-migration-note{font-size:13px;line-height:1.5;color:var(--muted);margin:0 0 14px;padding:10px 12px;background:var(--soft-surface);border-radius:8px}
+.aw-migration-note[hidden]{display:none}

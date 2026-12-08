@@ -1,0 +1,2517 @@
+#home3d-root {
+  --h3-bg: var(--bg);
+  --h3-panel: var(--material);
+  --h3-line: var(--line);
+  --h3-text: var(--text);
+  --h3-muted: var(--muted);
+  --h3-accent: var(--mint);
+  color: var(--h3-text);
+  font-size: 14px;
+  line-height: 1.6;
+  position: relative;
+  isolation: isolate;
+}
+.h3-workspace {
+  border: 1px solid var(--h3-line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--h3-bg);
+  box-shadow: 0 24px 70px #0002;
+}
+.h3-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--h3-line);
+  background: var(--panel);
+}
+.h3-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.h3-brand-icon {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #7af1d050;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--h3-accent);
+  font-size: 22px;
+}
+.h3-brand strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+}
+.h3-brand small {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--h3-muted);
+}
+.h3-actions,
+.h3-camera-tools,
+.h3-row-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#home3d-root .h3-workspace button {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid var(--h3-line);
+  border-radius: 8px;
+  background: var(--panel2);
+  color: var(--h3-text);
+  min-height: 36px;
+  padding: 8px 12px;
+  cursor: pointer;
+  transition:
+    background 0.18s,
+    border-color 0.18s,
+    transform 0.12s;
+}
+#home3d-root .h3-workspace button:hover:not(:disabled) {
+  background: var(--active-surface);
+  border-color: #7af1d060;
+}
+#home3d-root .h3-workspace button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+#home3d-root .h3-workspace button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+#home3d-root .h3-workspace button.h3-primary {
+  background: var(--mint);
+  color: var(--accent-ink);
+  border-color: transparent;
+}
+#home3d-root .h3-workspace button[aria-pressed="true"] {
+  border-color: #7af1d080;
+  color: var(--mint);
+  background: var(--active-surface);
+}
+#home3d-root :is(button, input, select, summary):focus-visible {
+  outline: 2px solid var(--h3-accent);
+  outline-offset: 3px;
+}
+.h3-stage-shell {
+  position: relative;
+  height: clamp(360px, calc(100dvh - 340px), 860px);
+  min-height: 360px;
+  background: radial-gradient(ellipse at 50% 50%, #142b3d, #0b1420);
+  overflow: hidden;
+}
+.h3-scene {
+  position: absolute;
+  inset: 0;
+}
+.h3-scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  touch-action: none;
+}
+.h3-left {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  width: 204px;
+  max-height: calc(100% - 114px);
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+}
+.h3-panel {
+  border: 1px solid var(--h3-line);
+  border-radius: 12px;
+  background: var(--h3-panel);
+  box-shadow: 0 12px 36px #0002;
+  backdrop-filter: blur(16px);
+}
+.h3-panel-header {
+  padding: 14px 14px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.h3-panel-header h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--h3-muted);
+}
+.h3-count {
+  font-size: 11px;
+  color: var(--h3-accent);
+}
+.h3-space-list {
+  padding: 0 6px 8px;
+  overflow: auto;
+  min-height: 0;
+}
+.h3-space-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+.h3-space-list button[aria-pressed="true"] {
+  background: var(--active-surface) !important;
+  color: var(--h3-text);
+}
+.h3-space-list button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.h3-space-list button small {
+  font-size: 11px;
+  color: var(--h3-muted);
+}
+.h3-live {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--h3-muted);
+  padding: 11px 14px;
+  border-top: 1px solid var(--h3-line);
+}
+.h3-live i {
+  height: 5px;
+  width: 5px;
+  border-radius: 50%;
+  background: var(--h3-accent);
+  box-shadow: 0 0 8px #7af1d060;
+}
+.h3-inspector {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  width: min(320px, 30%);
+  max-height: calc(100% - 100px);
+  overflow: auto;
+}
+.h3-inspector-body {
+  padding: 0 16px 16px;
+}
+.h3-inspector h2 {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.4;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.h3-inspector p {
+  color: var(--h3-muted);
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 8px 0 16px;
+}
+.h3-inspector label {
+  display: block;
+  font-size: 12px;
+  color: var(--h3-muted);
+  margin: 12px 0;
+}
+.h3-inspector input,
+.h3-inspector select {
+  display: block;
+  width: 100%;
+  font: inherit;
+  color: var(--h3-text);
+  background: var(--field-bg);
+  border: 1px solid var(--h3-line);
+  border-radius: 7px;
+  padding: 8px;
+  margin-top: 5px;
+  min-height: 36px;
+}
+.h3-inspector input[type="color"] {
+  padding: 3px;
+}
+.h3-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+.h3-fields label {
+  min-width: 0;
+}
+.h3-inspector .h3-row-actions {
+  margin-top: 16px;
+}
+.h3-inspector .h3-row-actions button {
+  flex: 1;
+}
+.h3-inspector .h3-danger {
+  color: var(--red) !important;
+  border-color: color-mix(in srgb,var(--red) 20%,transparent) !important;
+  background: transparent !important;
+}
+.h3-empty-small {
+  font-size: 12px;
+  color: var(--h3-muted);
+  padding: 0 14px 14px;
+}
+.h3-camera-tools {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  flex-wrap: nowrap;
+  padding: 6px;
+  border: 1px solid var(--h3-line);
+  border-radius: 12px;
+  background: var(--h3-panel);
+  box-shadow: 0 8px 30px #0003;
+  overflow: auto;
+  white-space: nowrap;
+}
+.h3-camera-tools button {
+  background: transparent !important;
+  border-color: transparent !important;
+  flex-shrink: 0;
+}
+.h3-camera-tools button[aria-pressed="true"] {
+  background: #20414b !important;
+}
+.h3-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.h3-room-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 12px;
+  white-space: nowrap;
+  text-shadow: 0 2px 5px #000;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #e8f2fa;
+}
+.h3-room-label i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--mint);
+}
+.h3-room-label span {
+  opacity: 0.6;
+  font-size: 10px;
+}
+.h3-labels>button.h3-room-label{pointer-events:auto;min-width:44px;min-height:44px;padding:8px 12px;justify-content:center;font-family:inherit;cursor:pointer;touch-action:manipulation}
+.h3-labels>button.h3-room-label:focus-visible{outline:2px solid var(--mint,#7be1bd);outline-offset:3px}
+.h3-labels>button.h3-room-label:active{filter:brightness(1.15)}
+.h3-hover {
+  position: absolute;
+  z-index: 4;
+  max-width: 220px;
+  padding: 9px 12px;
+  border: 1px solid var(--h3-line);
+  border-radius: 8px;
+  background: #142a39f5;
+  color: var(--h3-text);
+  font-size: 12px;
+  pointer-events: none;
+  box-shadow: 0 10px 30px #0003;
+  overflow-wrap: anywhere;
+}
+.h3-empty {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  width: min(430px, calc(100% - 48px));
+  padding: 28px;
+  border: 1px solid var(--h3-line);
+  border-radius: 16px;
+  background: var(--material);
+  box-shadow: 0 16px 70px #0003;
+}
+.h3-empty .h3-empty-symbol {
+  font-size: 42px;
+  color: var(--h3-accent);
+  margin-bottom: 12px;
+}
+.h3-empty h2 {
+  font-size: 24px;
+  font-weight: 500;
+  margin: 0 0 12px;
+}
+.h3-empty p {
+  font-size: 13px;
+  color: var(--h3-muted);
+  line-height: 1.8;
+  margin: 0 0 20px;
+}
+.h3-empty .h3-row-actions {
+  justify-content: center;
+}
+.h3-statusbar {
+  padding: 10px 16px;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--h3-line);
+  font-size: 12px;
+  color: var(--h3-muted);
+  background: var(--panel);
+  min-height: 42px;
+}
+.h3-statusbar [role="status"] {
+  overflow-wrap: anywhere;
+}
+.h3-statusbar[data-error="true"] {
+  color: var(--red);
+}
+.h3-dirty {
+  color: var(--amber);
+}
+.h3-help {
+  font-size: 11px;
+  color: var(--h3-muted);
+  white-space: nowrap;
+}
+.h3-device-list {
+  max-height: 240px;
+  overflow: auto;
+  margin-top: 12px;
+  border-top: 1px solid var(--h3-line);
+  padding-top: 10px;
+}
+.h3-device-list button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  gap: 8px;
+  border: 0 !important;
+  background: transparent !important;
+}
+.h3-device-list button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.h3-device-list button small {
+  font-size: 10px;
+  white-space: nowrap;
+  color: var(--h3-muted);
+}
+.h3-search {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--h3-line);
+  background: var(--field-bg);
+  color: var(--h3-text);
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.h3-edit-banner {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border: 1px solid #7af1d050;
+  border-radius: 20px;
+  background: #123632e8;
+  font-size: 12px;
+  color: #a8f8dc;
+  pointer-events: none;
+  max-width: calc(100% - 560px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.h3-dialog-note {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+/* Only the active drawing task occupies this floating control surface. */
+.h3-drawing-tools {
+  position: absolute;
+  z-index: 7;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid var(--h3-line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px #0003;
+  color: var(--h3-text);
+  font-size: 13px;
+  pointer-events: auto;
+}
+.h3-drawing-tools [data-drawing-count] { padding: 0 6px; white-space: nowrap; }
+#home3d-root .h3-drawing-tools button {
+  min-height: 44px;
+  min-width: 64px;
+  padding: 8px 12px;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+#home3d-root .h3-drawing-tools [data-drawing-finish] {
+  color: var(--panel);
+  background: var(--h3-accent);
+  border-color: var(--h3-accent);
+}
+@media (max-width: 480px) {
+  .h3-drawing-tools { top: 10px; gap: 6px; }
+  .h3-drawing-tools [data-drawing-count] { flex-basis: 100%; text-align: center; }
+}
+.h3-plan-preview {
+  max-width: 100%;
+  max-height: 160px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #fff;
+  margin-top: 12px;
+}
+.h3-dialog-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+.h3-dialog-grid input,
+.h3-dialog-grid select {
+  width: 100%;
+}
+.h3-dialog-grid .wide {
+  grid-column: 1/-1;
+}
+.h3-popup-links {
+  position: absolute;
+  right: 20px;
+  top: 68px;
+  z-index: 9;
+  display: grid;
+  padding: 8px;
+  background: #142635;
+  border: 1px solid var(--h3-line);
+  border-radius: 10px;
+  box-shadow: 0 12px 36px #0006;
+}
+.h3-popup-links button {
+  text-align: left;
+  background: transparent !important;
+}
+#view-home3d {
+  min-width: 0;
+}
+#view-home3d > .section-switch {
+  margin-bottom: 20px;
+}
+@media (max-width: 1100px) {
+  .h3-left {
+    width: 166px;
+  }
+  .h3-inspector {
+    width: 235px;
+  }
+  .h3-edit-banner {
+    max-width: calc(100% - 460px);
+  }
+}
+@media (max-width: 720px) {
+  .h3-toolbar {
+    padding: 12px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .h3-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .h3-actions button {
+    flex: 1;
+    padding: 8px !important;
+  }
+  .h3-brand small {
+    font-size: 10px;
+  }
+  .h3-stage-shell {
+    height: max(440px, calc(100dvh - 280px));
+    min-height: 440px;
+  }
+  .h3-left {
+    top: 10px;
+    left: 10px;
+    width: 150px;
+    max-height: 190px;
+  }
+  .h3-inspector {
+    right: 10px;
+    top: auto;
+    bottom: 76px;
+    width: min(260px, calc(100% - 20px));
+    max-height: 48%;
+    background: #102331f7;
+  }
+  .h3-empty {
+    top: 55%;
+    padding: 22px;
+  }
+  .h3-edit-banner {
+    top: 210px;
+    max-width: calc(100% - 32px);
+  }
+  .h3-help {
+    display: none;
+  }
+  .h3-statusbar {
+    padding: 10px 12px;
+    font-size: 11px;
+  }
+  .h3-camera-tools {
+    bottom: 14px;
+    gap: 3px;
+  }
+  .h3-camera-tools button {
+    padding: 8px !important;
+    font-size: 12px;
+  }
+  .h3-popup-links {
+    top: 118px;
+    right: 12px;
+  }
+  .h3-dialog-grid {
+    grid-template-columns: 1fr;
+  }
+  .h3-room-label {
+    font-size: 11px;
+  }
+  .h3-inspector h2 {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #home3d-root * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+#home3d-root .h3-task-feedback {
+  padding: 12px 20px;
+  background: #14333a;
+  border-bottom: 1px solid #7af1d040;
+  color: #c3f5e8;
+  font-size: 13px;
+  line-height: 1.7;
+}
+#home3d-root .h3-task-feedback[data-error="true"] {
+  background: #382626;
+  color: #ffd1b7;
+  border-color: #d6a08050;
+}
+#home3d-root .h3-workspace button[data-h3="semantic"] {
+  border-color: #84b6ee70;
+  color: #c5e1ff;
+  background: #193348;
+}
+.h3-semantic-review {
+  width: min(940px, calc(100vw - 32px)) !important;
+  max-width: 940px !important;
+}
+.h3-semantic-preview {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  margin: 16px 0;
+  max-height: 440px;
+  overflow: auto;
+}
+.h3-semantic-preview svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+}
+.h3-semantic-mode {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+.h3-semantic-mode label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.h3-semantic-mode input[type="radio"],
+.h3-semantic-room input[type="checkbox"] {
+  width: 16px !important;
+  height: 16px !important;
+  min-height: 0 !important;
+  display: inline-block;
+  margin: 0 6px 0 0;
+  padding: 0;
+}
+.h3-semantic-room-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 16px;
+}
+.h3-semantic-room {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+}
+.h3-semantic-room label {
+  font-size: 13px;
+}
+.h3-semantic-room p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 8px 0 0;
+}
+.h3-semantic-warning {
+  padding: 10px 12px;
+  border-left: 3px solid #d9b77a;
+  background: #d9b77a12;
+  font-size: 13px;
+  line-height: 1.7;
+}
+@media (max-width: 640px) {
+  .h3-semantic-room-list {
+    grid-template-columns: 1fr;
+  }
+  .h3-semantic-preview {
+    max-height: 340px;
+  }
+  .h3-semantic-review {
+    width: 100vw !important;
+    max-width: 100vw !important;
+  }
+  .h3-semantic-review .hs-dialog-footer {
+    flex-wrap: wrap;
+  }
+}
+
+.h3-semantic-consent input[type="checkbox"] {
+  width: 16px !important;
+  height: 16px !important;
+  min-height: 0 !important;
+  display: inline-block;
+  margin: 0 8px 0 0;
+  padding: 0;
+  vertical-align: middle;
+}
+
+.h3-semantic-preview svg {
+  max-height: 410px;
+}
+.h3-semantic-preview svg.h3-preview-zoomed {
+  max-height: none;
+}
+.h3-semantic-review [data-preview-zoom] {
+  margin: 4px 0 0;
+}
+@media (max-width: 640px) {
+  .h3-semantic-preview svg {
+    max-height: 320px;
+  }
+}
+
+.h3-semantic-warning a {
+  color: #a3d8ff;
+}
+.h3-semantic-warning label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.h3-semantic-warning input[type="checkbox"] {
+  width: 16px !important;
+  height: 16px !important;
+  min-height: 0 !important;
+  display: inline-block;
+  padding: 0;
+  margin: 0;
+  flex: 0 0 16px;
+}
+
+/* View controls and auxiliary filtering share one state across canvas and lists. */
+.h3-inspector .h3-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.h3-inspector input[type="checkbox"] {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin: 0;
+  flex: 0 0 18px;
+  accent-color: var(--h3-accent);
+}
+#home3d-root .h3-mobile-spaces {
+  display: none;
+}
+.h3-inspector .h3-device-list button {
+  min-height: 44px;
+}
+.h3-inspector .h3-device-list button span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.h3-inspector .h3-device-list button > small {
+  max-width: 42%;
+  white-space: normal;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+/* Room rows keep the name and its status in one flexible text column. */
+#home3d-root .h3-room-device > button[data-room-device-control] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  padding: 12px 0;
+  border-radius: 0;
+  align-items: center;
+}
+#home3d-root .h3-room-device > button[data-room-device-control] > span:first-child {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+#home3d-root .h3-room-device > button[data-room-device-control] > span:last-child {
+  white-space: nowrap;
+  color: var(--h3-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+#home3d-root .h3-room-device > button[data-room-device-control] small {
+  display: block;
+  max-width: none;
+  width: auto;
+  margin-top: 3px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+#home3d-root .h3-room-device + .h3-room-device {
+  border-top: 1px solid var(--h3-line);
+}
+#home3d-root .h3-inspector-body > .h3-device-list {
+  max-height: none;
+  overflow: visible;
+  margin-top: 10px;
+  padding-top: 0;
+}
+.h3-panel-header {
+  position: sticky;
+  top: 0;
+  background: var(--h3-panel);
+  z-index: 1;
+}
+.h3-inspector label,
+.h3-inspector p {
+  font-size: 13px;
+}
+@media (max-width: 720px) {
+  #home3d-root .h3-mobile-spaces {
+    display: block;
+  }
+  #home3d-root[data-spaces-open="false"] .h3-left {
+    display: none;
+  }
+  #home3d-root .h3-workspace button {
+    min-height: 44px;
+  }
+  .h3-left {
+    max-height: 210px;
+  }
+  .h3-inspector {
+    width: calc(100% - 20px);
+    max-height: 54%;
+    bottom: 76px;
+  }
+  .h3-camera-tools {
+    left: 10px;
+    right: 10px;
+    transform: none;
+    max-width: none;
+  }
+  .h3-popup-links {
+    max-width: calc(100% - 24px);
+    right: 12px;
+    top: 120px;
+  }
+}
+
+@media (max-width: 720px) {
+  .h3-stage-shell {
+    height: max(420px, calc(100dvh - 380px));
+    min-height: 420px;
+  }
+  .h3-camera-tools {
+    bottom: 88px;
+  }
+  .h3-inspector {
+    bottom: 150px;
+    max-height: 50%;
+  }
+  #home3d-root {
+    margin-bottom: 90px;
+  }
+}
+
+#home3d-root:is(:fullscreen,.h3-immersive-fallback) {
+  background: var(--h3-bg);
+  padding: 16px;
+  box-sizing: border-box;
+  margin: 0;
+  overflow: auto;
+}
+#home3d-root:is(:fullscreen,.h3-immersive-fallback) .h3-stage-shell {
+  height: calc(100dvh - 158px);
+  min-height: 300px;
+}
+#home3d-root:is(:fullscreen,.h3-immersive-fallback) .h3-workspace {
+  box-shadow: none;
+}
+#home3d-root:is(:fullscreen,.h3-immersive-fallback) .h3-camera-tools {
+  bottom: 20px;
+}
+#home3d-root:is(:fullscreen,.h3-immersive-fallback) .h3-inspector {
+  bottom: auto;
+  top: 16px;
+  max-height: calc(100% - 100px);
+}
+.h3-decor-settings {
+  margin: 16px 0;
+  border-top: 1px solid var(--h3-line);
+  padding-top: 12px;
+}
+.h3-decor-settings summary {
+  cursor: pointer;
+  color: var(--h3-text);
+  font-size: 14px;
+}
+
+.h3-panel-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  font-size: 13px;
+}
+.h3-furniture-fields {
+  margin: 14px 0;
+}
+.h3-furniture-fields summary {
+  cursor: pointer;
+  color: var(--h3-muted);
+  font-size: 13px;
+}
+
+/* Real stages, no simulated percentage or a ticking paragraph. */
+.h3-semantic-consent.is-recognizing [data-consent-copy],
+.h3-semantic-consent.is-recognizing button[type="submit"] {
+  display: none;
+}
+.h3-recognition-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.h3-recognition-top h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.h3-recognition-top p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.h3-recognition-spinner {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent, #56e3b1);
+  border-radius: 50%;
+  animation: h3-recognition-spin 1.1s linear infinite;
+  margin-top: 3px;
+}
+.h3-recognition-time {
+  margin-left: auto;
+  text-align: right;
+  white-space: nowrap;
+}
+.h3-recognition-time b {
+  display: block;
+  font-size: 22px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.h3-recognition-time small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.h3-recognition-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  list-style: none;
+  padding: 0;
+  margin: 26px 0 18px;
+  gap: 8px;
+}
+.h3-recognition-steps li {
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.h3-recognition-steps li span {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 11px;
+}
+.h3-recognition-steps .is-current,
+.h3-recognition-steps .is-done {
+  color: var(--accent, #56e3b1);
+}
+.h3-recognition-steps .is-current span {
+  border-color: currentColor;
+}
+.h3-recognition-hint {
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 16px 0 8px;
+}
+.h3-recognition-footnote {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
+}
+@keyframes h3-recognition-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 520px) {
+  .h3-recognition-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 8px;
+  }
+  .h3-recognition-time b {
+    font-size: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .h3-recognition-spinner {
+    animation: none;
+  }
+}
+
+/* Everyday plan view: keep the home clear and put controls where devices live. */
+.h3-device-pin,.h3-device-badge{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;width:40px;height:40px;min-width:40px;min-height:40px;padding:9px!important;border-radius:12px!important;background:#25323ce8!important;color:#d7e3e8!important;border:1px solid #e0edf144!important;box-shadow:0 3px 9px #0005;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s}
+.h3-device-pin svg,.h3-device-badge svg{display:block;width:20px;height:20px}
+#home3d-root :is(.h3-device-pin,.h3-device-badge)[data-state="on"]{background:#ffdf98!important;color:#654514!important;border-color:#fff1c6!important;box-shadow:0 0 15px #ffd17255,0 3px 8px #0003}
+#home3d-root :is(.h3-device-pin,.h3-device-badge)[data-state="unavailable"]{background:#39404c!important;color:#a7aebc!important;border-style:dashed!important}
+.h3-device-pin:hover{box-shadow:0 0 0 4px #ffffff24,0 4px 14px #0007}
+.h3-room-label{padding:4px 9px;background:#19242cdb;border:1px solid #edf5f51a;border-radius:7px;text-shadow:none;font-size:11px;letter-spacing:.02em;box-shadow:0 2px 6px #0002}
+.h3-room-label b{font-weight:500}.h3-room-label span{font-size:10px}
+.h3-stage-shell{height:clamp(460px,calc(100dvh - 270px),900px);background:#17212c}
+.h3-toolbar{background:var(--panel)}.h3-brand small{letter-spacing:0;font-size:12px}
+#home3d-root[data-spaces-open="false"] .h3-left{display:none}
+#home3d-root .h3-mobile-spaces{display:block}
+#home3d-root[data-edit="false"] [data-h3="undo"],#home3d-root[data-edit="false"] [data-h3="redo"]{display:none}
+@media(max-width:720px){.h3-device-pin,.h3-device-badge{width:44px;height:44px;min-width:44px;min-height:44px;padding:11px!important}.h3-stage-shell{height:clamp(440px,65dvh,680px)}.h3-room-label{font-size:10px;padding:3px 7px}}
+@media(prefers-reduced-motion:reduce){.h3-device-pin{transition:none}}
+#home3d-root[data-edit="false"] [data-h3="addObject"],#home3d-root[data-edit="false"] [data-h3="save"][disabled]{display:none}
+@media(max-width:720px){.h3-toolbar .h3-actions{justify-content:flex-end;gap:6px}.h3-toolbar .h3-actions button{white-space:nowrap;min-height:40px;padding:8px 12px}}
+
+#home3d-root.h3-immersive-fallback{position:fixed;inset:0;z-index:1000;width:100vw;height:100dvh;max-width:none;border-radius:0}
+
+.h3-room-device{display:flex;align-items:center;gap:4px}.h3-device-list .h3-room-device button{min-height:44px;align-items:center;min-width:0}.h3-device-list .h3-room-device>button:first-child{flex:1}.h3-device-list .h3-room-device button small{display:block;white-space:normal;line-height:1.5}.h3-device-list .h3-room-device-details{width:44px;flex:none}.h3-device-list .h3-room-device button:disabled{opacity:.55;cursor:default}
+
+.h3-device-pin[aria-busy="true"]{opacity:.65;cursor:wait;outline:3px solid var(--h3-accent,#76cbb2);outline-offset:3px}
+
+.h3-pin-pending::after{content:"";position:absolute;inset:-5px;border:3px solid transparent;border-top-color:currentColor;border-radius:50%;animation:h3-pin-spin .7s linear infinite}
+@keyframes h3-pin-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.h3-pin-pending::after{animation:none;border-color:currentColor}}
+
+.h3-reconstruction-note{padding:12px 20px;color:var(--h3-text);background:#bbd6c210;border-bottom:1px solid var(--h3-line);font-size:12px;line-height:1.7}
+
+.h3-photo-control{position:absolute;inset:0;margin:auto;width:min(100%,1000px);height:fit-content;aspect-ratio:16/9;z-index:3}
+.h3-photo-control>img{width:100%;height:100%;object-fit:contain;display:block;border-radius:10px}
+.h3-photo-control .h3-device-pin{z-index:1}
+@media(max-width:720px){.h3-reconstruction-note{padding:10px 12px}.h3-photo-control{width:100%}}
+
+.h3-reference-views{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 20px;border-bottom:1px solid var(--h3-line)}
+.h3-reference-views button[aria-pressed="true"]{border-color:#86b5a2;background:#23423c}
+
+.h3-world-review-list{display:grid;gap:8px}.h3-world-review-list>label{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:8px}.h3-world-review-list small{display:block;color:var(--muted);margin-top:4px;font-size:12px}
+
+.h3-photo-task{width:min(760px,calc(100vw - 32px))}
+.h3-photo-task .hs-dialog-body{display:grid;gap:14px}
+.h3-photo-task .hs-dialog-header p{margin:4px 0 0;color:var(--muted,#8da69c);font-size:13px}
+.h3-photo-upload{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.h3-photo-upload span{font-size:12px;color:var(--muted,#8da69c)}
+.h3-photo-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.h3-photo-card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;border:1px solid var(--line,#31463e);border-radius:12px;padding:8px;overflow:hidden}
+.h3-photo-card img{grid-column:1/-1;width:100%;height:126px;object-fit:cover;border-radius:8px}
+.h3-photo-card button{padding:4px 9px!important;font-size:12px}
+.h3-photo-task [data-progress]{color:var(--mint,#7af1d0)}
+.h3-photo-task [data-dialog-error]{color:var(--red,#f4aaa5)}
+@media(max-width:640px){.h3-photo-task{width:100vw}.h3-photo-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.h3-photo-task .hs-dialog-footer{flex-wrap:wrap}.h3-photo-card img{height:112px}}
+
+/* One room, shared selection: photographs, editable geometry and live observation. */
+.rx-header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--h3-line);min-width:0}
+#home3d-root .rx-header>label{display:flex;flex-direction:row;gap:8px;align-items:center;margin:0;font-size:12px;color:var(--h3-muted);min-width:0}
+.rx-header select,.rx-camera-bar select{margin:0;min-height:38px;border:1px solid var(--h3-line);border-radius:8px;background:var(--h3-panel);color:var(--h3-text);padding:7px 10px;max-width:220px}
+.rx-header button,.rx-status button,.rx-selection button,.rx-selection select{min-height:38px;border:1px solid var(--h3-line);border-radius:8px;background:var(--h3-panel);color:var(--h3-text);padding:7px 12px;cursor:pointer}
+.rx-modes{display:flex;gap:2px;align-items:center;min-width:0;padding:3px;border:1px solid var(--h3-line);border-radius:10px;background:var(--panel)}
+#home3d-root .rx-modes>button{border:0;background:transparent;min-height:36px;padding:6px 14px;border-radius:7px;font-weight:400}
+#home3d-root .rx-modes>button[aria-pressed=true]{background:var(--active-surface);color:var(--h3-accent);font-weight:500}
+.rx-status{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 20px;color:var(--h3-muted);font-size:12px}.rx-status [data-rx-error]{color:#f2b8a6}
+.rx-status[data-quiet="true"]:has([data-rx-error]:empty):has([data-rx-retry][hidden]){display:none}
+.rx-status [data-rx-status]:empty,.rx-status [data-rx-error]:empty{display:none}
+.rx-status button{font-size:12px;min-height:32px;padding:4px 10px}
+.rx-panel{padding:0 20px 18px}.rx-workspace{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px}.rx-visual{min-width:0}
+.rx-photo-shell{min-height:220px;display:flex;align-items:center;justify-content:center;background:#10191e;border:1px solid var(--h3-line);border-radius:14px;overflow:hidden}
+.rx-photo-stage{position:relative;max-width:100%;margin:auto}.rx-photo-stage>img{display:block;width:100%;height:auto;border-radius:12px}.rx-pins{position:absolute;inset:0;pointer-events:none}
+.rx-pin{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;border:1px solid #d4f3eb8a;background:#12382be6;color:#e8fff6;font-size:20px;box-shadow:0 3px 14px #0007;cursor:pointer;touch-action:manipulation}
+.rx-pin[data-verified=false]{border-style:dashed;background:#5c482bd9;color:#fff2ce}.rx-pin[data-selected=true]{outline:3px solid #8cf0d5;outline-offset:3px}.rx-pin:hover{filter:brightness(1.2)}.rx-pin:disabled{opacity:.55;cursor:progress}
+.rx-angles{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px}.rx-angles button{flex:0 0 130px;display:grid;gap:5px;padding:5px;border-radius:8px;border:1px solid var(--h3-line);background:transparent;color:var(--h3-text);cursor:pointer;text-align:left;font-size:11px}
+.rx-angles button[aria-pressed=true]{border-color:var(--h3-accent);background:var(--active-surface)}.rx-angles img{width:100%;height:66px;object-fit:cover;border-radius:5px}.rx-angles span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rx-source{font-size:12px;color:var(--h3-muted);margin:8px 0}
+.rx-devices{border:1px solid var(--h3-line);background:var(--panel);border-radius:12px;padding:12px;min-width:0;align-self:start}.rx-devices summary{font-size:13px;font-weight:600;cursor:pointer}.rx-devices summary span{color:var(--h3-muted);margin-left:6px}
+.rx-devices>div{max-height:580px;overflow:auto;margin-top:8px}.rx-device{display:grid;grid-template-columns:minmax(0,1fr) auto 28px;align-items:center;gap:6px;padding:9px 0;border-bottom:1px solid var(--h3-line)}
+.rx-device button{border:0;background:transparent;color:var(--h3-text);cursor:pointer;min-height:40px;padding:4px;text-align:left}.rx-device [data-main]{display:grid;gap:3px;min-width:0}.rx-device strong{font-size:12px;line-height:1.5;overflow-wrap:anywhere;font-weight:500}.rx-device span{font-size:11px;color:var(--h3-muted)}.rx-device [data-action]{border:1px solid var(--h3-line);border-radius:7px;white-space:nowrap;font-size:11px;padding:4px 7px}.rx-device [data-locate]{font-size:19px;text-align:center;color:var(--h3-accent)}
+.rx-selection{display:flex;align-items:center;gap:12px;justify-content:space-between;margin:0 20px 16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--active-surface)}.rx-selection>div:first-child{display:grid;gap:4px}.rx-selection strong{font-size:13px}.rx-selection span{font-size:11px;color:var(--muted)}.rx-selection-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.rx-selection-actions details{font-size:12px}.rx-selection-actions label{display:grid;gap:5px;margin:8px 0}.rx-selection-actions select{max-width:240px}
+.rx-live{background:#10191e;border:1px solid var(--h3-line);border-radius:14px;padding:10px}.rx-live>img{display:block;max-width:100%;max-height:64vh;margin:auto;border-radius:8px}.rx-live p{font-size:11px;line-height:1.6;color:var(--h3-muted)}.rx-camera-bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:12px;margin-bottom:10px}.rx-camera-bar label{display:flex;gap:6px;align-items:center}.rx-camera-bar [data-rx-live-status]{color:#b9dbc9}
+#home3d-root .rx-panel[hidden],#home3d-root .rx-selection[hidden],#home3d-root .rx-photo-shell[hidden],#home3d-root .rx-live[hidden],#home3d-root .rx-angles[hidden],#home3d-root .h3-stage-shell[hidden]{display:none!important}
+@media(max-width:900px){.rx-workspace{grid-template-columns:1fr}.rx-devices>div{max-height:250px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}.rx-header{padding:12px}.rx-panel{padding:0 12px 12px}.rx-status{padding:8px 12px}.rx-selection{margin:0 12px 12px;align-items:flex-start;flex-direction:column}}
+@media(max-width:540px){.rx-header{gap:8px;padding:8px 12px}.rx-header>label{flex:1;min-width:0}.rx-header>label select{width:100%;max-width:180px;min-width:0}.rx-modes{order:3;flex:1 1 100%;justify-content:space-between}.rx-modes>button{flex:1}.rx-devices>div{grid-template-columns:1fr}.rx-pin{width:34px;height:34px}.rx-angles button{flex-basis:105px}.rx-selection-actions{width:100%}}
+
+.rx-photo-stage>img[hidden],.rx-live>img[hidden]{display:none}
+.space-experience-entry{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 18px;padding:18px 22px;border:1px solid var(--line,#34433e);border-radius:20px;background:var(--surface,#17211d)}.space-experience-entry p{margin:4px 0 0;color:var(--muted,#b0beb6)}@media(max-width:540px){.space-experience-entry{align-items:flex-start;flex-direction:column}}
+
+#home3d-root .h3-workspace .rx-pin{display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;border:1px solid #d4f3eb8a;background:#12382be6;color:#e8fff6;font-size:20px;line-height:1;box-shadow:0 3px 14px #0007}
+#home3d-root .h3-workspace .rx-pin[data-verified=false]{border-style:dashed;background:#5c482be6;color:#fff2ce}
+#home3d-root .h3-workspace .rx-device [data-main]{background:transparent;border:0;box-shadow:none;padding:3px 0}
+#home3d-root .h3-workspace .rx-device [data-locate]{background:transparent;border:0;box-shadow:none;padding:0}
+#home3d-root [data-rx-source][hidden]{display:none}
+
+#home3d-root [data-rx-legend][hidden]{display:none}
+
+/* A live view and its fallback have independent image coordinate systems. */
+#home3d-root .rx-live-stage,#home3d-root .rx-live-fallback .rx-photo-stage{position:relative;max-width:100%;margin:auto}
+#home3d-root .rx-live-stage>img,#home3d-root .rx-live-fallback img{display:block;width:100%;height:auto;max-height:none;border-radius:10px}
+#home3d-root .rx-live-stage[hidden],#home3d-root .rx-live-fallback[hidden],#home3d-root .rx-object-control[hidden],#home3d-root .rx-live-fallback img[hidden]{display:none!important}
+#home3d-root .rx-live[data-presentation=photo]{border-color:#a28a58}
+.rx-live-fallback>p{margin:10px 2px;color:#e4cd99!important}
+.rx-calibration{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px;font-size:12px;color:var(--h3-muted)}
+.rx-calibration>span{flex:1 1 230px}
+#home3d-root .rx-calibration button{padding:5px 9px;font-size:12px;min-height:36px}
+.rx-object-control{position:absolute;z-index:5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:240px;max-width:calc(100% - 16px);background:#102b25f5;border:1px solid #6eb29e;border-radius:10px;padding:10px;box-shadow:0 8px 24px #0006}
+.rx-object-control strong{flex:1 1 100%;font-size:12px}.rx-object-control span{flex:1;font-size:11px;color:#b6d5cb}
+#home3d-root .rx-object-control button{min-height:34px;font-size:11px;padding:5px 8px}
+.rx-room-navigation{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 20px;border-bottom:1px solid var(--h3-line);font-size:12px;color:var(--h3-muted)}
+#home3d-root .rx-room-navigation button{min-height:34px;padding:5px 10px;font-size:12px;background:transparent}
+.rx-floor-map{margin-left:auto}.rx-floor-map summary{cursor:pointer;padding:6px 0;color:var(--h3-text)}
+.rx-floor-map[open]{flex:1 1 100%;margin-left:0}.rx-floor-map svg{display:block;width:min(100%,420px);max-height:280px;background:#101d22;border-radius:10px;padding:10px;margin:8px 0}
+.rx-floor-map polygon{fill:#24343a;stroke:#79958d;stroke-width:.04}.rx-floor-map text{fill:#e4f0eb;font-size:.32px;text-anchor:middle;dominant-baseline:middle;pointer-events:none}.rx-floor-map g{cursor:pointer}.rx-floor-map g[data-current=true] polygon{fill:#2b6555;stroke:#99e7ca}.rx-floor-map g:hover polygon{fill:#3d6459}.rx-floor-map g:focus-visible polygon{stroke:#b7ffe0;stroke-width:.1}.rx-floor-map small{font-size:11px}
+@media(max-width:540px){.rx-room-navigation{padding:8px 12px}.rx-room-navigation>span:first-child{flex-basis:100%}.rx-calibration>span{flex-basis:100%}.rx-object-control{padding:8px}.rx-object-control span{flex-basis:100%}}
+#home3d-root .rx-angle-live{align-content:center;text-align:center;min-height:96px;background:#17352d}
+.rx-angle-live>b{font-size:30px;color:#b0dfce;line-height:54px}
+#home3d-root[data-space-view=real] .h3-toolbar{display:flex}
+#home3d-root .rx-camera-bar label[hidden]{display:none!important}
+#home3d-root .rx-live[data-presentation=photo] [data-show-objects],#home3d-root .rx-calibration [data-calibrate]:disabled{display:none}
+@media(max-width:540px){
+  #home3d-root .rx-header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+  #home3d-root .rx-header>label{display:flex;align-items:center;gap:8px;width:auto;margin:0}
+  #home3d-root .rx-header>label select{display:block;width:100%;min-width:0;max-width:none;margin:0}
+  #home3d-root .rx-header>.rx-extra-views{grid-column:2;grid-row:1;align-self:center;margin:0}
+  #home3d-root .rx-header>[data-rx-place]:not([hidden]){grid-column:1/-1;grid-row:3;justify-self:start}
+  #home3d-root .rx-modes{grid-column:1/-1;grid-row:2;order:initial}
+  #home3d-root .rx-room-navigation>span:first-child{flex-basis:auto;font-size:11px}
+  #home3d-root .rx-status{gap:6px;font-size:11px}
+  #home3d-root .rx-status button{margin-left:auto;font-size:11px;padding:4px 7px}
+}
+#home3d-root [hidden]{display:none!important}
+#home3d-root .rx-fallback-3d>.h3-stage-shell{height:420px;min-height:360px;border:0;border-radius:10px}
+#home3d-root .rx-fallback-3d .h3-inspector,#home3d-root .rx-fallback-3d .h3-left{display:none}
+#home3d-root .rx-fallback-3d .h3-camera-tools{gap:4px;flex-wrap:wrap;max-width:calc(100% - 16px);bottom:8px}
+#home3d-root .rx-fallback-3d .h3-camera-tools button{min-height:32px;padding:4px 7px;font-size:11px}
+#home3d-root .rx-live[data-presentation="3d"]{border-color:#a28a58}
+#home3d-root .rx-live[data-presentation="3d"] [data-show-objects]{display:none}
+#home3d-root .rx-panel[aria-busy=true]{opacity:.45;pointer-events:none}
+
+/* Keep room controls available while visual alignment is pending. */
+.rx-video-controls{position:absolute;z-index:4;bottom:10px;left:10px;right:10px;display:flex;gap:6px;overflow-x:auto;padding:4px;background:#10221dd9;border-radius:10px;max-height:92px}
+#home3d-root .rx-video-controls[hidden]{display:none}
+#home3d-root .rx-video-controls button{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:3px;max-width:180px;min-height:44px;padding:7px 10px;background:#172e27ee;border:1px solid #638e7f;border-radius:8px;text-align:left}
+.rx-video-controls strong{font-size:12px;max-width:155px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rx-video-controls span{font-size:11px;color:#bdd6cc}
+
+/* Text chrome stays readable in both appearances; the scene itself keeps its lighting. */
+#home3d-root .h3-task-feedback[data-error="true"]{color:var(--red);background:color-mix(in srgb,var(--red) 8%,var(--panel))}
+.rx-photo-shell>img{color:#f5f5f7}
+
+/* Browsing keeps device tasks; layout tools belong to the explicit editor. */
+#home3d-root[data-edit="true"] .rx-header,#home3d-root[data-edit="true"] .rx-status,#home3d-root[data-edit="true"] .rx-room-navigation{display:none}
+#home3d-root[data-edit="false"] .h3-edit-banner{display:none}
+#home3d-root .rx-modes button{min-height:44px}
+#home3d-root .h3-toolbar .h3-brand small{letter-spacing:normal}
+
+/* Manual coordinates are edited in the same room view, without device actions. */
+.rx-overlay-editor{margin:0 20px 14px;padding:14px;border:1px solid var(--h3-line);border-radius:12px;background:var(--h3-panel);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.rx-overlay-editor[hidden]{display:none}.rx-overlay-editor label{display:grid;gap:6px;min-width:180px}.rx-overlay-editor p{flex:1;min-width:180px;margin:0;font-size:13px;line-height:1.6}.rx-overlay-editor>div{display:flex;gap:8px;flex-wrap:wrap}.rx-overlay-editor button,.rx-overlay-editor select{min-height:44px;max-width:100%;padding:8px 12px;border:1px solid var(--h3-line);border-radius:8px;background:var(--h3-panel);color:var(--h3-text)}
+.rx-overlay-preview{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:44px;height:44px;border:2px solid #80c7ff;border-radius:50%;background:#172f4fdd;color:white;font-size:26px;pointer-events:none;z-index:8}.rx-overlay-preview[hidden]{display:none}
+#home3d-root[data-overlay-editing=true] .rx-pins,#home3d-root[data-overlay-editing=true] .rx-video-controls,#home3d-root[data-overlay-editing=true] .rx-object-control{visibility:hidden;pointer-events:none}
+@media(max-width:540px){.rx-overlay-editor{margin:0 12px 12px}.rx-overlay-editor label,.rx-overlay-editor>div{width:100%}.rx-overlay-editor button{flex:1}.rx-overlay-editor p{font-size:12px}}
+
+#home3d-root .h3-workspace .rx-pin{width:44px;height:44px;min-height:44px}
+#home3d-root[data-overlay-editing=true] .rx-photo-stage,#home3d-root[data-overlay-editing=true] .rx-live-stage{cursor:crosshair}
+
+/* Local contour review is a single shared task, including on narrow screens. */
+.h3-local-plan-task{width:min(780px,calc(100vw - 32px))}
+.h3-local-plan-task .hs-dialog-header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.h3-local-plan-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.h3-local-plan-grid figure{margin:0;min-width:0}
+.h3-local-plan-grid svg{display:block;width:100%;max-height:360px;background:#fff;border:1px solid var(--line);border-radius:8px}
+.h3-local-plan-grid polygon{fill:#7594a21c;stroke:#657c88;stroke-width:1.5}
+.h3-local-plan-grid polygon.is-uncertain{stroke-dasharray:5 4;fill:#d5a04b14}
+.h3-local-plan-grid polygon.is-selected{fill:#199b7740;stroke:#087d5b;stroke-width:2.5}
+.h3-local-plan-grid svg text{fill:#122d26;stroke:#fff;stroke-width:2;paint-order:stroke;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.h3-local-plan-grid figcaption{font-size:12px;color:var(--muted);margin-top:6px}
+.h3-local-plan-grid [data-candidates]{display:grid;gap:10px;min-width:0}
+.h3-local-plan-grid label{display:flex;gap:9px;align-items:flex-start;font-size:14px;overflow-wrap:anywhere}
+.h3-local-plan-grid input{margin-top:5px;flex-shrink:0}
+.h3-local-plan-task [data-dialog-error]{color:var(--red,#bd4242)}
+@media(max-width:640px){.h3-local-plan-task{width:100vw}.h3-local-plan-grid{grid-template-columns:minmax(0,1fr);gap:14px}.h3-local-plan-grid svg{max-height:250px}.h3-local-plan-task .hs-dialog-footer button{white-space:normal}}
+.h3-local-plan-grid polygon.is-disabled{fill:#9991;stroke:#777;stroke-dasharray:2 4}
+
+/* Optional local scanned-mesh view, sharing the room's existing device list. */
+.rx-scan[hidden]{display:none}.rx-scan{min-width:0}.rx-scan-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.rx-scan-tools [data-scan-status]{flex:1;min-width:180px;font-size:14px;color:var(--muted)}.rx-scan-stage{height:clamp(280px,56vh,680px);min-width:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}.rx-scan-tools button{min-height:44px}.rx-modes{flex-wrap:wrap}@media(max-width:640px){.rx-scan-stage{height:340px}.rx-scan-tools [data-scan-status]{flex-basis:100%}}
+
+/* Everyday facts are a single line; investigation opens in place over the canvas. */
+.hc-room-context[hidden]{display:none}
+.hc-room-context{position:relative;z-index:6;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;padding:5px 16px;border-bottom:1px solid var(--h3-line);background:var(--h3-bg);font-size:12px;min-width:0}
+.hc-context-status{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;min-width:0}
+.hc-context-status strong{font-size:13px;font-weight:500}
+.hc-context-status span{color:var(--h3-muted);font-size:12px;overflow-wrap:anywhere}
+.hc-context-status span:empty{display:none}
+.hc-room-context .hc-insights{margin:0;flex:0 0 auto}
+.hc-room-context summary{cursor:pointer;color:var(--h3-muted);font-size:12px}
+.hc-insights>summary{padding:8px 2px;min-height:36px;box-sizing:border-box;white-space:nowrap}
+.hc-insights[open]>summary{color:var(--h3-accent)}
+.hc-insights-body{position:absolute;top:100%;right:12px;width:min(420px,calc(100% - 24px));max-height:min(60dvh,560px);overflow:auto;overscroll-behavior:contain;background:var(--h3-panel);border:1px solid var(--h3-line);border-radius:12px;padding:16px;box-shadow:0 14px 36px #0003;backdrop-filter:blur(20px);box-sizing:border-box}
+.hc-insights-body>details{margin-top:12px;border-top:1px solid var(--h3-line);padding-top:10px}
+.hc-insights-body>details>summary{font-size:13px;min-height:36px;display:list-item;align-content:center;color:var(--h3-text)}
+.hc-insights-body [data-hc-devices]{color:var(--h3-muted)}
+.hc-room-context ol{list-style:none;padding:0;margin:10px 0 0}
+.hc-room-context li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--h3-line);overflow-wrap:anywhere}
+.hc-room-context li>span{min-width:0;flex:1;overflow-wrap:anywhere}
+.hc-room-context time{flex-shrink:0;color:var(--h3-muted);font-variant-numeric:tabular-nums;white-space:nowrap;margin-inline-start:8px}
+.hc-room-context details p{font-size:12px;margin:10px 0 0;line-height:1.6}
+.hc-room-context>[data-hc-interrupted]{flex:1 1 100%;margin:0 0 4px;font-size:12px;line-height:1.5;color:var(--h3-muted)}
+.hc-room-context>[data-hc-interrupted] a{color:var(--h3-accent);white-space:nowrap}
+@media(max-width:640px){.hc-room-context{padding:4px 12px;gap:6px}.hc-context-status{gap:4px 8px}.hc-context-status strong{font-size:12px}.hc-insights-body{right:8px;width:calc(100% - 16px);max-height:55dvh;padding:12px}.hc-room-context li{align-items:flex-start;flex-wrap:wrap}.hc-room-context time{margin-inline-start:auto}}
+/* The ruler is a short task in the shared dialog, with a full image and no canvas pan. */
+.hs-dialog.h3-calibration-dialog{width:min(900px,calc(100vw - 32px));max-width:900px}
+.h3-calibration-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
+.h3-calibration-controls{min-width:0}
+.h3-calibration-controls>p:first-child{margin-top:0}
+.h3-calibration-image{background:#fff;border-radius:12px;overflow:auto;max-width:100%;max-height:52vh}
+.h3-calibration-image svg{display:block;width:100%;max-height:none;cursor:crosshair;touch-action:manipulation}
+.h3-calibration-dialog [data-step]{font-weight:600;color:var(--hs-accent,#56ddb3)}
+@media(max-width:720px){.h3-calibration-grid{grid-template-columns:1fr;gap:16px}.hs-dialog.h3-calibration-dialog{width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;border-radius:0}.h3-calibration-image svg{max-height:none}}
+.h3-furniture-placement-preview svg{display:block;background:#172421;border-radius:12px;min-height:160px}
+.h3-furniture-placement-legend{display:flex;flex-wrap:wrap;gap:8px 20px;padding-left:18px;font-size:13px}
+
+/* Reference captures are optional; the editable household model is primary. */
+.rx-extra-views {position:relative;align-self:center;font-size:13px;}
+.rx-extra-views summary {cursor:pointer;padding:8px 10px;color:var(--text-muted,#9aa6aa);}
+.rx-extra-views{margin-left:auto}
+.rx-extra-views>div{position:absolute;z-index:25;left:0;right:auto;top:calc(100% + 6px);display:grid;gap:4px;width:max-content;min-width:min(160px,calc(100vw - 48px));max-width:calc(100vw - 48px);box-sizing:border-box;padding:6px;border:1px solid var(--h3-line);border-radius:10px;box-shadow:0 8px 24px #0005;background:var(--h3-panel)}
+.rx-extra-views:not([open])>div{display:none}
+#home3d-root .rx-extra-views>div>button{width:100%;text-align:left;background:transparent;border:0;min-height:44px;font-weight:400}
+.h3-position-fields {margin:12px 0;padding:10px 0;border-top:1px solid var(--border,#334044);}
+.h3-position-fields summary {cursor:pointer;font-size:13px;color:var(--text-muted,#9aa6aa);}
+
+/* Keep furniture transform feedback next to its controls, including on phones. */
+.h3-inspector [data-furniture-turn-status][data-error="true"]{color:var(--red,#ff8a80)}
+
+.h3-room-device{flex-wrap:wrap}.h3-room-device>.device-inline-actions{width:100%;padding:0 0 8px;display:flex;gap:6px;flex-wrap:wrap}.h3-inspector .device-inline-actions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}.h3-inspector .device-inline-actions button{width:auto;min-width:44px;min-height:40px;flex:1;padding:8px 12px}.h3-inspector .device-inline-actions button:disabled{opacity:.5;cursor:default}
+.rx-device{grid-template-columns:minmax(0,1fr) 32px}.rx-device>[data-main]{grid-column:1}.rx-device>[data-locate]{grid-column:2;grid-row:1}.rx-device>.device-inline-actions{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.rx-device .device-inline-actions button{border:1px solid var(--h3-line);border-radius:8px;padding:6px 10px;font-size:12px;text-align:center;min-height:40px;flex:1}.rx-selection .device-inline-actions{display:flex;flex-wrap:wrap;gap:6px}.rx-selection .device-inline-actions button{min-height:40px}
+.rx-video-controls{max-height:160px;align-items:flex-start}.rx-video-device{display:flex;flex-direction:column;flex:0 0 auto;min-width:150px;max-width:220px;gap:5px}.rx-video-device>.device-inline-actions{display:flex;gap:4px;flex-wrap:wrap}#home3d-root .rx-video-device>.device-inline-actions button{flex:1;align-items:center;padding:6px 8px;min-height:40px;font-size:12px}.rx-video-device>button{width:100%}
+
+.h3-angle-control{display:grid;gap:8px;margin:12px 0}.h3-angle-control>label{display:flex;align-items:center;justify-content:space-between;gap:12px}.h3-angle-control input[type=number]{width:100px}.h3-angle-control input[type=range]{width:100%;min-height:40px;padding:0;accent-color:var(--h3-accent)}.h3-angle-control p{margin:0;font-size:12px}.h3-angle-control [data-error=true]{color:var(--danger,#ff968d)}.h3-color-palette{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}.h3-inspector .h3-color-palette button{flex:0 0 32px;width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;background:var(--swatch);border:2px solid var(--h3-line)}.h3-color-palette button:focus-visible{outline:2px solid var(--h3-accent);outline-offset:3px}
+/* Swatches use explicit local specificity over the workspace's generic button skin. */
+#home3d-root .h3-workspace .h3-color-palette{gap:2px}
+#home3d-root .h3-workspace .h3-color-palette button{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;border-radius:10px;background:transparent;border:1px solid transparent}
+#home3d-root .h3-workspace .h3-color-palette button::before{content:"";display:block;width:28px;height:28px;border-radius:50%;background:var(--swatch);border:1px solid #ffffff35;box-shadow:0 1px 4px #0003}
+#home3d-root .h3-workspace .h3-color-palette button:hover:not(:disabled){background:var(--h3-soft);border-color:var(--h3-line)}
+
+.hc-room-context [data-hc-basis-body]{max-width:760px;padding:6px 0 2px}.hc-room-context [data-hc-basis-body]>p:first-child{font-size:13px;color:var(--text);line-height:1.6}.hc-room-context [data-hc-basis-body] ul{padding-left:18px;margin:8px 0;color:var(--muted)}.hc-room-context [data-hc-basis-body] li{display:list-item;border:0;padding:3px 0;font-size:12px;line-height:1.6}.hc-room-context [data-hc-basis-gaps]:not(:empty){border-left:2px solid var(--line);padding-left:18px}.hc-room-context .hc-basis-note{color:var(--muted);font-size:11px}.hc-room-context [data-hc-basis-retry]{min-height:44px;margin:4px 0;font-size:12px}
+
+.hc-room-context [data-hc-basis-snapshot]{padding:7px 10px;border-left:2px solid var(--line);background:var(--soft-surface);color:var(--muted);font-size:12px;line-height:1.6}
+
+.hc-room-context [data-hc-plan-body]{max-width:760px;padding-top:6px}.hc-room-context [data-hc-plan-steps]{list-style:decimal;padding-left:22px}.hc-room-context [data-hc-plan-steps]>li{display:list-item;padding:10px 0;border-bottom:1px solid var(--line)}.hc-room-context [data-hc-plan-steps] strong{font-size:13px;font-weight:600}.hc-room-context [data-hc-plan-steps] p{font-size:12px;line-height:1.6;margin:5px 0;color:var(--muted)}.hc-room-context [data-hc-plan-gaps]{padding-left:18px;color:var(--muted)}.hc-room-context [data-hc-plan-snapshot]{padding:7px 10px;border-left:2px solid var(--line);background:var(--soft-surface);font-size:12px;color:var(--muted)}.hc-room-context [data-hc-plan-provider]{font-size:11px;color:var(--muted)}.hc-plan-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.hc-plan-actions button{min-height:44px}@media(max-width:640px){.hc-plan-actions button{flex:1;white-space:normal}}
+
+#home3d-root .h3-workspace .hc-plan-actions button{min-height:44px}
+
+.hc-room-context [data-hc-plan-handoff-status]{font-size:12px;color:var(--muted);line-height:1.6}.hc-room-context [data-hc-plan-handoff-result]{font-size:13px;line-height:1.6}.hc-room-context [data-hc-plan-history],.hc-room-context [data-hc-plan-automations]{display:inline-block;font-size:12px;line-height:1.6;margin:6px 16px 0 0;color:var(--mint)}
+
+/* Display badges preserve canvas selection and dragging in modeling views. */
+#home3d-root .h3-device-badge{pointer-events:none;cursor:default}
+
+/* Light display tuning belongs to the selected object's existing inspector. */
+.h3-light-editor{margin:16px 0;padding:14px 0;border-block:1px solid var(--h3-line,#ffffff20);min-width:0}
+.h3-light-editor h3{font-size:16px;margin:0 0 6px}.h3-light-editor p{font-size:12px;line-height:1.5}
+.h3-light-editor .h3-light-range{display:block;margin:14px 0}.h3-light-range>span{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.h3-light-range output{font-size:12px;font-variant-numeric:tabular-nums}.h3-light-range input{width:100%;min-height:32px;padding:0!important;accent-color:var(--h3-accent,#76cbb2)}
+.h3-light-editor [data-light-preview]{width:100%;min-height:44px}.h3-light-editor [data-light-status][data-error=true]{color:var(--h3-danger,#f29494)}
+.h3-light-editor details{margin:12px 0}.h3-light-editor summary{cursor:pointer;font-size:13px}.h3-light-editor small{display:block;font-size:11px;line-height:1.5}
+@media(max-width:720px){.h3-light-editor .h3-fields{grid-template-columns:minmax(0,1fr)}.h3-light-editor input,.h3-light-editor select{max-width:100%;min-width:0}}
+/* Keep editing guidance off the small-screen object controls. */
+@media(max-width:720px){.h3-stage-shell:has(.h3-inspector:not([hidden])) .h3-edit-banner{display:none}}
+
+/* The selected device keeps an explicit facing even when its mesh is symmetric. */
+.h3-device-rotation{position:absolute;z-index:2;pointer-events:none;width:0;height:0}
+.h3-device-rotation[hidden]{display:none}
+.h3-direction-needle{position:absolute;left:-8px;bottom:7px;width:16px;height:22px;text-align:center;font-size:22px;line-height:22px;color:#8af4d8;text-shadow:0 1px 4px #10242d;transform-origin:50% 100%}
+.h3-transform-tools{position:absolute;pointer-events:auto;width:256px;padding:4px;background:var(--panel);border:1px solid var(--h3-line);border-radius:12px;box-shadow:0 4px 18px #0005;box-sizing:border-box}
+.h3-transform-tools[hidden],.h3-transform-row[hidden]{display:none}
+.h3-transform-tools[data-compact="true"]{width:148px}
+.h3-transform-tools[data-compact="true"] .h3-transform-row{display:grid;grid-template-columns:repeat(3,44px)}
+#home3d-root .h3-transform-tools[data-compact="true"] .h3-transform-angle{min-width:44px;font-size:12px}
+.h3-transform-row{display:flex;align-items:center;gap:2px}
+#home3d-root .h3-device-rotation button{position:static;pointer-events:auto;min-height:44px;height:44px;min-width:44px;width:auto;flex:1;padding:4px;border:0;border-radius:7px;background:transparent;color:var(--text);touch-action:none;white-space:nowrap;font-size:13px;box-shadow:none}
+#home3d-root .h3-device-rotation .h3-transform-angle{min-width:54px;color:var(--h3-accent);cursor:ew-resize;background:var(--h3-soft,#8af4d812)}
+#home3d-root .h3-device-rotation button[aria-pressed="true"]{background:var(--h3-accent);color:var(--panel)}
+#home3d-root .h3-device-rotation button:active{transform:none;background:var(--h3-soft,#8af4d825)}
+.h3-device-rotation output{font-variant-numeric:tabular-nums;font-size:13px}
+
+/* A tap on the angle opens a dedicated editor, leaving movement out of the way. */
+/* Focused rotation temporarily frees optional room navigation, restored on exit. */
+.h3-stage-shell:has(.h3-device-rotation:not([hidden]) .h3-transform-tools:not([hidden])[data-angle-editor="true"])>.h3-left{display:none}
+.h3-transform-tools[data-angle-editor="true"]{width:var(--angle-editor-width,256px);max-height:var(--angle-editor-height,146px);overflow:auto;overscroll-behavior:contain}
+.h3-angle-editor{display:grid;gap:2px;min-width:0}
+.h3-angle-editor[hidden]{display:none}
+.h3-angle-editor-row,.h3-angle-editor-presets{display:flex;gap:2px;align-items:center;min-width:0}
+#home3d-root .h3-angle-editor-row input{box-sizing:border-box;width:70px;min-width:0;height:44px;min-height:44px;padding:4px;text-align:center;font-size:16px;font-variant-numeric:tabular-nums;border:1px solid var(--h3-line);border-radius:7px;background:var(--field-bg);color:var(--h3-accent)}
+#home3d-root .h3-angle-editor-row button{flex:1;min-width:44px;font-size:12px}
+#home3d-root .h3-angle-editor-slider{display:block;box-sizing:border-box;width:100%;height:44px;min-height:44px;margin:0;padding:0 8px;accent-color:var(--h3-accent);touch-action:none;cursor:ew-resize}
+#home3d-root .h3-angle-editor-slider::-webkit-slider-thumb{width:26px;height:26px}
+#home3d-root .h3-angle-editor-presets button{font-variant-numeric:tabular-nums}
+
+.h3-stage-shell>.h3-inspector,.h3-stage-shell>.h3-left{z-index:3}
+
+/* Selection is distinct from the real on/off state. */
+#home3d-root .h3-device-pin[data-selected="true"]{outline:2px solid var(--h3-accent);outline-offset:3px}
+.h3-inspector .h3-panel-header{display:flex;align-items:center;gap:6px}.h3-inspector .h3-panel-header h3{margin-right:auto}
+#home3d-root .h3-inspector-fold{min-height:36px;padding:6px 10px}
+#home3d-root .h3-inspector-restore{position:absolute;z-index:3;top:12px;right:12px;min-height:44px;box-shadow:0 4px 16px #0004}
+.h3-inspector-restore[hidden]{display:none!important}
+@media(max-width:720px){#home3d-root .h3-inspector-fold{min-height:44px}}
+
+.h3-device-name{display:none;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:20px;pointer-events:none}
+#home3d-root .h3-device-pin:is([data-selected="true"],[data-recent-change="true"]){display:flex;align-items:center;gap:6px;width:max-content;max-width:176px}
+#home3d-root .h3-device-pin:is([data-selected="true"],[data-recent-change="true"]) .h3-device-name{display:block}
+.h3-device-pin svg{flex-shrink:0}.device-anchor-overlay{z-index:1}
+
+.h3-labels{z-index:2}
+
+.h3-labels{z-index:2}
+/* Opening the space picker brings it above the existing inspector on phones. */
+@media(max-width:720px){#home3d-root[data-spaces-open="true"] .h3-stage-shell>.h3-left{z-index:5}}
+
+/* Keep the existing page title as the mobile heading; give the model more space. */
+@media(max-width:720px){
+  #home3d-root[data-edit="false"] .h3-toolbar{flex-wrap:nowrap;align-items:center;gap:8px;padding:8px 12px}
+  #home3d-root[data-edit="false"] .h3-toolbar .h3-brand{gap:0;flex:0 0 auto}
+  #home3d-root[data-edit="false"] .h3-toolbar .h3-brand strong{display:none}
+  #home3d-root[data-edit="false"] .h3-toolbar .h3-actions{width:auto;flex:1;flex-wrap:nowrap;gap:6px}
+  #home3d-root[data-edit="false"] .h3-toolbar .h3-actions button{flex:0 0 auto;min-height:44px}
+  #home3d-root .rx-modes>button{min-height:44px}
+}
+
+/* Canvas-first workspace: only family navigation consumes document height. */
+html[data-view="home3d"] .main{position:relative;max-width:none;padding:12px 20px 16px}
+html[data-view="home3d"] .main>.top{position:absolute;right:20px;top:12px;height:44px;margin:0;z-index:12;display:flex;align-items:center}
+html[data-view="home3d"] .main>.top>div:first-child{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html[data-view="home3d"] #view-home3d>.section-switch{display:inline-flex;align-items:center;max-width:calc(100% - 100px);margin:0 0 10px;gap:2px;padding:3px;min-height:44px;box-sizing:border-box}
+html[data-view="home3d"] #view-home3d>.section-switch button{font-size:13px;padding:7px 12px;min-height:36px;white-space:nowrap}
+#home3d-root .h3-workspace{position:relative;border-radius:14px;isolation:isolate}
+#home3d-root .h3-stage-shell{height:var(--h3-workspace-height,calc(100dvh - 84px));min-height:0;max-height:none}
+#home3d-root .h3-toolbar{position:absolute;z-index:7;top:12px;right:12px;left:auto;max-width:calc(100% - 24px);padding:0;border:0;background:transparent;gap:0}
+#home3d-root .h3-toolbar .h3-brand{display:none}
+#home3d-root .h3-toolbar .h3-actions{width:auto;gap:6px;justify-content:flex-end}
+#home3d-root .h3-toolbar .h3-actions button{flex:0 0 auto;min-height:40px;background:var(--h3-panel);box-shadow:0 3px 12px #0002;backdrop-filter:blur(16px)}
+#home3d-root .rx-header{position:absolute;top:12px;left:12px;z-index:7;max-width:calc(100% - 320px);padding:0;gap:8px;border:0;background:transparent}
+#home3d-root .rx-header>label{background:var(--h3-panel);border:1px solid var(--h3-line);border-radius:10px;padding:0 8px;min-height:42px;box-sizing:border-box;box-shadow:0 3px 12px #0002;backdrop-filter:blur(16px)}
+#home3d-root .rx-header>label select{max-width:144px;min-height:40px;background:transparent;border:0;padding:6px 2px}
+#home3d-root .rx-modes{flex:0 1 auto;background:var(--h3-panel);box-shadow:0 3px 12px #0002;backdrop-filter:blur(16px)}
+#home3d-root .rx-modes>button{padding:5px 10px}
+#home3d-root .rx-extra-views{margin:0;border:1px solid var(--h3-line);border-radius:10px;background:var(--h3-panel);box-shadow:0 3px 12px #0002}
+#home3d-root .rx-extra-views>summary{padding:9px;min-height:42px;box-sizing:border-box}
+#home3d-root .rx-status{position:absolute;z-index:9;left:12px;bottom:76px;max-width:min(480px,calc(100% - 24px));box-sizing:border-box;border:1px solid var(--h3-line);border-radius:12px;background:var(--h3-panel);padding:8px 12px;box-shadow:0 5px 20px #0003;backdrop-filter:blur(16px)}
+#home3d-root .hc-room-context{position:absolute;z-index:6;top:66px;right:12px;left:auto;width:max-content;max-width:min(420px,calc(100% - 24px));margin:0;padding:4px 10px;box-sizing:border-box;border:1px solid var(--h3-line);border-radius:12px;background:var(--h3-panel);box-shadow:0 3px 12px #0002;backdrop-filter:blur(16px)}
+#home3d-root .hc-insights-body{top:calc(100% + 8px);right:0;bottom:auto;width:min(420px,calc(100vw - 40px));max-height:min(58dvh,500px)}
+#home3d-root .h3-left{top:70px;max-height:calc(100% - 146px)}
+#home3d-root .h3-inspector{top:124px;bottom:72px;max-height:calc(100% - 200px)}
+#home3d-root .h3-inspector-restore{top:124px}
+#home3d-root .h3-camera-tools{bottom:12px;z-index:5}
+#home3d-root .h3-task-feedback{position:absolute;z-index:9;top:auto;bottom:76px;left:12px;right:auto;width:max-content;max-width:min(440px,calc(100% - 24px));box-sizing:border-box;margin:0;padding:10px 12px;border-radius:12px;font-size:12px;box-shadow:0 5px 20px #0003;overflow-wrap:anywhere;backdrop-filter:blur(16px)}
+#home3d-root .h3-statusbar{position:absolute;z-index:6;bottom:76px;left:12px;max-width:calc(100% - 24px);padding:6px 10px;box-sizing:border-box;border:1px solid var(--h3-line);border-radius:10px;background:var(--h3-panel);font-size:12px}
+#home3d-root[data-edit="false"] .h3-statusbar,#home3d-root .h3-workspace:has(.h3-task-feedback:not([hidden]))>.h3-statusbar{display:none}
+#home3d-root .h3-popup-links{z-index:12;top:60px;right:12px}
+#home3d-root .h3-left{top:74px;max-height:calc(100% - 150px)}
+#home3d-root .h3-inspector{top:124px;bottom:76px;max-height:calc(100% - 200px)}
+#home3d-root .h3-inspector-restore{top:124px}
+#home3d-root[data-edit="true"] .h3-toolbar{left:12px;max-width:none}
+#home3d-root[data-space-view="real"] .rx-panel{min-height:calc(100dvh - 84px);box-sizing:border-box;padding:130px 12px 12px}
+#home3d-root[data-space-view="real"] .rx-photo-shell{min-height:360px;height:calc(100dvh - 240px)}
+#home3d-root[data-space-view="real"] .rx-live>img{max-height:calc(100dvh - 260px)}
+#home3d-root[data-space-view="real"] .rx-selection{position:relative;margin:0 12px 12px}
+#home3d-root:is(:fullscreen,.h3-immersive-fallback){padding:10px;overflow:auto}
+#home3d-root:is(:fullscreen,.h3-immersive-fallback) .h3-stage-shell{height:calc(100dvh - 20px)}
+@media(max-width:1100px) and (min-width:721px){
+  #home3d-root .rx-header{max-width:calc(100% - 270px)}
+  #home3d-root .rx-header>label select{max-width:112px}
+  #home3d-root .rx-modes>button{padding:5px 8px}
+}
+@media(max-width:720px){
+  html[data-view="home3d"] .main{padding:10px 10px 90px}
+  html[data-view="home3d"] .main>.top{top:10px;right:10px}
+  html[data-view="home3d"] #view-home3d>.section-switch{max-width:calc(100% - 86px);margin-bottom:8px}
+  html[data-view="home3d"] #view-home3d>.section-switch button{font-size:12px;padding:7px 8px}
+  html[data-view="home3d"] #voiceSubtitlesToggle{font-size:12px;min-height:44px;padding:8px}
+  #home3d-root{margin-bottom:0}
+  #home3d-root .h3-stage-shell{height:var(--h3-workspace-height,calc(100dvh - 246px));min-height:0}
+  #home3d-root[data-edit="false"] .h3-toolbar{top:auto;bottom:74px;left:auto;right:10px;max-width:calc(100% - 20px);padding:0}
+  #home3d-root .h3-toolbar .h3-actions{width:auto;flex-wrap:wrap}
+  #home3d-root .h3-toolbar .h3-actions button{min-height:44px;padding:7px 10px}
+  #home3d-root .rx-header{top:10px;left:10px;right:10px;max-width:none;gap:6px}
+  #home3d-root .rx-header>label{min-height:44px}
+  #home3d-root .rx-header>label select{max-width:none;min-height:42px}
+  #home3d-root .rx-modes{justify-self:start;flex:none;width:max-content;max-width:100%}
+  #home3d-root .rx-modes>button{min-height:44px;padding:6px 13px}
+  #home3d-root .hc-room-context{top:128px;right:10px;max-width:calc(100% - 20px);padding:3px 8px}
+  #home3d-root:not([data-unified-toolbar="true"]) .h3-workspace:has(.rx-header[hidden]) .hc-room-context{top:10px;left:10px;right:auto}
+  #home3d-root .hc-insights-body{width:min(360px,calc(100vw - 44px));max-height:48dvh}
+  #home3d-root .h3-left{top:174px;bottom:128px;max-height:calc(100% - 308px)}
+  #home3d-root .h3-inspector{top:174px;bottom:128px;max-height:calc(100% - 308px)}
+  #home3d-root .h3-inspector-restore{top:174px}
+  #home3d-root .h3-task-feedback,#home3d-root .rx-status{left:10px;bottom:128px;max-width:calc(100% - 20px)}
+  #home3d-root .h3-camera-tools{left:10px;right:10px;bottom:10px;transform:none;width:auto;max-width:none}
+  #home3d-root[data-edit="true"] .h3-toolbar{top:10px;left:10px;right:10px}
+  #home3d-root[data-edit="true"] .h3-statusbar{bottom:104px;left:10px}
+  #home3d-root[data-edit="false"] .h3-popup-links{top:auto;bottom:124px;right:10px}
+  #home3d-root[data-space-view="real"] .rx-panel{padding:176px 10px 130px;min-height:calc(100dvh - 146px)}
+  #home3d-root[data-space-view="real"] .rx-photo-shell{height:calc(100dvh - 340px);min-height:280px}
+  #home3d-root:is(:fullscreen,.h3-immersive-fallback) .h3-stage-shell{height:calc(100dvh - 20px)}
+}
+
+#home3d-root[data-reference-preview="true"] .h3-toolbar .h3-brand{display:flex;background:var(--h3-panel);padding:6px 10px;border-radius:10px}
+@media(max-width:720px){
+  html[data-view="home3d"] #view-home3d>.section-switch button{min-height:44px}
+}
+@media(max-width:720px) and (max-height:600px){
+  #home3d-root .h3-stage-shell>.h3-inspector,#home3d-root .h3-stage-shell>.h3-left{top:10px;bottom:74px;left:10px;right:10px;width:auto;max-height:calc(100% - 84px);z-index:10}
+}
+
+@media(max-width:720px){#home3d-root[data-space-view="real"] .hc-room-context{max-width:calc(100% - 136px)}}
+
+/* One rotation interaction for furniture and device placement. */
+.h3-angle-steps{display:flex;gap:8px}.h3-angle-steps button{flex:1;min-height:44px}
+
+/* Fine rotation stays next to the angle, with the same controls for both objects. */
+.h3-angle-steps{display:flex;gap:6px}
+.h3-angle-steps button{flex:1;min-height:44px;white-space:nowrap}
+
+/* Preserve a selected target when there is no room for its name capsule. */
+#home3d-root .h3-device-pin[data-selected="true"][data-compact="true"]{width:40px;min-width:40px;padding:8px;gap:0}
+#home3d-root .h3-device-pin[data-selected="true"][data-compact="true"] .h3-device-name{display:none}
+.h3-placement-hint,.h3-device-result{position:absolute;z-index:4;left:50%;bottom:92px;transform:translateX(-50%);max-width:min(420px,calc(100% - 24px));margin:0;padding:10px 14px;border:1px solid var(--h3-line);border-radius:14px;background:var(--panel);color:var(--text);box-shadow:0 6px 24px #0003;font-size:13px;line-height:1.5}
+.h3-placement-hint{pointer-events:none}
+.h3-placement-hint[data-error=true]{color:var(--danger,#ff968d);border-color:currentColor}
+.h3-device-result[hidden],.h3-placement-hint[hidden]{display:none}
+.h3-device-result button{min-height:44px}
+
+@media(max-width:720px){#home3d-root .h3-device-pin[data-selected="true"][data-compact="true"]{width:44px;min-width:44px}}
+.h3-device-result[data-inline=true]{position:static;transform:none;max-width:none;margin:12px 0;padding:10px;box-shadow:none;background:var(--panel2)}
+.h3-device-action-feedback{display:flex;gap:8px;align-items:center;justify-content:space-between;min-width:0}
+.h3-device-action-feedback>span{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.h3-device-action-feedback strong{font-size:12px;font-weight:600}
+.h3-device-action-feedback span span{font-size:12px;color:var(--muted)}
+.h3-device-action-feedback[data-phase=confirmed] span span{color:var(--h3-accent)}
+.h3-device-action-feedback[data-phase=error] span span,.h3-device-action-feedback[data-phase=warning] span span{color:var(--danger,#ff968d)}
+.h3-device-action-feedback button{flex:0 0 auto;font-size:12px}
+.h3-furniture-size{margin:14px 0;padding:12px;border:1px solid var(--h3-line);border-radius:12px;min-width:0}
+.h3-furniture-size legend{font-size:13px;font-weight:600;padding:0 4px}
+.h3-size-dimensions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.h3-furniture-size .h3-size-dimensions label{font-size:12px;min-width:0}
+.h3-furniture-size input[type=number]{width:100%;min-width:0;padding:8px;font-size:13px}
+.h3-furniture-size input[type=range]{width:100%;min-height:40px;accent-color:var(--h3-accent)}
+.h3-size-steps{display:flex;gap:6px}
+.h3-size-steps button{flex:1;min-height:44px;font-size:12px;padding:8px}
+.h3-furniture-size p{font-size:12px;line-height:1.5;margin:8px 0 0}
+.h3-furniture-size [data-error=true]{color:var(--danger,#ff968d)}
+
+/* HOME-LIVE-OPERATIONS: compact controls share the live picture and original readback. */
+#home3d-root .rx-live-range{display:grid;grid-template-columns:1fr auto;gap:6px;margin:10px 0;font-size:13px}
+#home3d-root .rx-live-range input{grid-column:1/-1;width:100%;min-width:0;accent-color:var(--h3-accent)}
+#home3d-root .rx-object-control>button[aria-label="关闭画面内设备调节"]{position:absolute;right:6px;top:6px;padding:3px 8px}
+#home3d-root .rx-object-control>strong{display:block;padding-right:24px}
+#home3d-root .rx-device-feedback .h3-device-action-feedback{font-size:12px;padding:7px;gap:6px;box-shadow:none}
+#home3d-root .rx-video-controls{max-height:34%;overflow:auto;overscroll-behavior:contain}
+#home3d-root .rx-video-device{max-width:240px}
+#home3d-root .rx-video-device>.device-inline-actions{flex-wrap:wrap}
+#home3d-root .rx-object-control{max-height:calc(100% - 16px);overflow:auto;overscroll-behavior:contain}
+@media(max-width:600px){#home3d-root .rx-video-controls{max-height:30%;max-width:calc(100% - 16px)}#home3d-root .rx-video-device{max-width:210px}}
+#home3d-root .rx-workspace{position:relative}
+#home3d-root .rx-workspace:has(>.rx-devices:not([open])){grid-template-columns:minmax(0,1fr)}
+#home3d-root .rx-workspace>.rx-devices:not([open]){position:static;grid-column:1/-1;grid-row:1;justify-self:end;padding:0 10px;background:var(--h3-panel)}
+#home3d-root .rx-workspace:has(>.rx-devices:not([open]))>.rx-visual{grid-column:1/-1;grid-row:2}
+#home3d-root .rx-workspace>.rx-devices>summary{min-height:44px;display:flex;align-items:center;gap:6px}
+#home3d-root .rx-workspace>.rx-devices>summary::before{content:"▸";color:var(--h3-muted)}
+#home3d-root .rx-workspace>.rx-devices[open]>summary::before{content:"▾"}
+#home3d-root .rx-live-range{flex:1 1 100%;min-width:0}
+#home3d-root .rx-object-control>[data-live-device-state]{flex:1 1 100%}
+#home3d-root .rx-object-control>.rx-device-feedback{flex:1 1 100%;min-width:0}
+#home3d-root .rx-video-controls{align-items:flex-end;max-height:42%;background:transparent;padding:0}
+#home3d-root .rx-video-device{min-width:130px;max-width:190px;background:transparent}
+#home3d-root .rx-video-device[data-expanded=true]{padding:8px;border-radius:10px;background:var(--h3-panel)}
+#home3d-root .rx-video-device[data-expanded=false]{min-width:120px}
+@media(max-width:600px){#home3d-root .rx-video-controls{max-height:46%}}
+@media(max-width:600px){
+  #home3d-root .rx-header>label{white-space:nowrap;display:flex;align-items:center;gap:6px}
+  #home3d-root .rx-modes{width:auto;min-width:210px;flex:0 1 auto}
+  #home3d-root .rx-modes>button{min-width:58px;white-space:nowrap;flex:1}
+  #home3d-root .rx-object-control{position:fixed;left:12px!important;right:12px;top:auto!important;bottom:90px;width:auto;max-width:none;max-height:34vh;z-index:25;background:var(--h3-panel)}
+}
+#home3d-root .rx-pin-cluster{width:auto;min-width:56px;padding:0 8px;border-radius:18px;font-size:12px;white-space:nowrap;z-index:3}
+#home3d-root .rx-pin[aria-expanded=true]{min-width:30px;width:30px;height:30px}
+#home3d-root .rx-overlay-preview{pointer-events:auto;touch-action:none;cursor:grab}
+#home3d-root .rx-overlay-preview:active{cursor:grabbing}
+#home3d-root .rx-overlay-editor{gap:8px}
+#home3d-root .rx-overlay-editor>div{display:flex;flex-wrap:wrap;gap:6px}
+#home3d-root .rx-pin-group-list{position:absolute;z-index:6;width:220px;max-width:calc(100% - 16px);max-height:180px;overflow:auto;padding:6px;border:1px solid var(--h3-line);border-radius:12px;background:var(--h3-panel);box-shadow:0 8px 24px #0005;pointer-events:auto}
+#home3d-root .rx-pin-group-list .rx-pin{position:static;transform:none;display:block;width:100%;height:auto;min-height:40px;text-align:left;padding:8px;font-size:12px;border-radius:8px;white-space:normal;margin:2px 0}
+/* Point placement is a separate edit task: unrelated floating layout tools must
+   not intercept its save, recheck or finish buttons. */
+#home3d-root[data-overlay-editing=true] .h3-toolbar,
+#home3d-root[data-overlay-editing=true] .h3-popup-links{display:none!important}
+
+.rx-live-empty{min-height:220px;display:grid;place-content:center;gap:8px;padding:32px;text-align:center;color:var(--muted,#a3adb8)}
+
+.h3-family-empty{min-height:360px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:12px;padding:40px 24px;text-align:center;background:var(--panel,#202326);color:var(--text,#eef3f1)}
+.h3-family-empty>strong,.h3-family-empty>p{flex-basis:100%;margin:0}.h3-family-empty>strong{font-size:20px;font-weight:600}.h3-family-empty>p{max-width:600px;color:var(--muted,#a3adb8);font-size:14px;line-height:1.7}.h3-family-empty>button{margin-top:8px}
+#home3d-root .rx-header.rx-family-tools{padding:0;background:transparent;border:0;box-shadow:none;width:auto;max-width:calc(100% - 28px)}
+
+/* A physical curtain is the representation; this is only its accessible control point. */
+#home3d-root .h3-device-pin[data-physical="true"]{width:44px;height:44px;min-width:44px;padding:10px;background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+#home3d-root .h3-device-pin[data-physical="true"] svg{display:none}
+#home3d-root .h3-device-pin[data-physical="true"]::after{content:'•••';display:grid;place-items:center;width:24px;height:24px;border:1px solid #d5e6e788;border-radius:50%;background:#182a2bd9;color:#f0f8f5;font-size:10px;letter-spacing:1px;box-shadow:0 2px 7px #0003}
+#home3d-root .h3-device-pin[data-physical="true"]:focus-visible{outline:2px solid var(--mint,#7be1bd);outline-offset:1px}
+#home3d-root .h3-device-pin[data-physical="true"][data-state="unavailable"]::after{content:'?';border-style:dashed;color:#b7bfc6}
+.rx-view-unavailable{display:grid;justify-items:center;align-content:center;min-height:300px;gap:12px;padding:32px;text-align:center;color:var(--text,#eef3f1)}
+.rx-view-unavailable strong{font-size:19px;font-weight:600}.rx-view-unavailable p{max-width:520px;margin:0;color:var(--muted,#a3adb8);font-size:14px;line-height:1.7}
+
+#home3d-root .h3-device-pin[data-physical="true"] .h3-device-name{display:none}
+
+/* Object library belongs to continuous layout editing; it never blocks the canvas. */
+.h3-object-library{position:absolute;left:12px;top:12px;bottom:78px;width:280px;max-width:calc(100% - 24px);z-index:24;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 32px #0003;box-sizing:border-box}
+.h3-object-library[hidden],.h3-library-ghost[hidden]{display:none}
+.h3-library-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid var(--h3-line)}
+.h3-library-header strong{font-size:15px}.h3-library-header button{min-width:36px;min-height:36px;padding:4px;font-size:22px}
+.h3-library-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px;display:flex;flex-direction:column;gap:12px}
+.h3-library-tabs{display:flex;gap:6px}.h3-library-tabs button{flex:1;min-height:40px;padding:8px 6px;font-size:13px}
+.h3-object-library button[aria-pressed=true]{border-color:var(--h3-accent);background:color-mix(in srgb,var(--h3-accent) 12%,var(--h3-panel));color:var(--h3-text)}
+.h3-library-search,.h3-library-room{display:grid;gap:5px;font-size:12px;color:var(--h3-muted)}
+.h3-library-search input,.h3-library-room select{min-height:40px;width:100%;box-sizing:border-box}
+.h3-library-categories{display:flex;flex-wrap:wrap;gap:5px}.h3-library-categories button{padding:5px 9px;min-height:32px;font-size:12px}
+.h3-library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.h3-library-card{min-height:108px;min-width:0;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:grab;user-select:none;text-align:center}
+.h3-library-card svg{width:44px;height:44px;flex-shrink:0;color:var(--h3-text)}
+.h3-library-card>span{font-size:13px;line-height:1.35;overflow-wrap:anywhere}.h3-library-card>small{font-size:11px;color:var(--h3-muted);line-height:1.3}
+.h3-library-card:disabled{cursor:default;opacity:.45}.h3-library-card:focus-visible{outline:2px solid var(--h3-accent);outline-offset:2px}
+.h3-library-empty{grid-column:1/-1;color:var(--h3-muted);font-size:13px}
+.h3-library-footer{padding:10px 12px;border-top:1px solid var(--h3-line);flex-shrink:0}.h3-library-footer p{font-size:12px;line-height:1.45;margin:0}.h3-library-footer .h3-row-actions{margin-top:8px;flex-wrap:wrap;gap:6px}.h3-library-footer button{font-size:12px;min-height:36px;padding:7px 10px}
+.h3-library-footer [data-library-error]{margin-top:7px;color:var(--h3-danger,#ff959c)}
+.h3-library-ghost{position:fixed;z-index:1000;pointer-events:none;border:2px solid var(--h3-accent);border-radius:10px;padding:10px 14px;background:var(--h3-panel);color:var(--h3-text);font-size:13px;box-shadow:0 6px 20px #0003}
+.h3-library-ghost[data-valid=false]{border-color:var(--h3-danger,#ff959c)}
+@media(max-width:640px){.h3-object-library{top:auto;left:8px;right:8px;bottom:72px;width:auto;max-width:none;max-height:min(52dvh,440px)}.h3-library-body{gap:8px}.h3-library-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.h3-library-card{min-height:96px;touch-action:pan-y}.h3-library-placing .h3-library-body{display:none}.h3-library-footer button{min-height:44px}.h3-library-header{padding:6px 12px}.h3-library-header button{min-height:40px;min-width:40px}.h3-library-footer{padding:8px 12px}}
+
+/* Presence is a sensing overlay, separate from real room illumination. */
+.h3-room-label[data-presence="presence"]{border-color:#68c7b580}
+.h3-room-label[data-presence="conflict"]{border-color:#e9bd6180}
+.h3-room-label .h3-presence-badge{opacity:1;border-radius:4px;padding:2px 4px;font-size:10px;color:#bfe9e0;background:#264f4a}
+.h3-room-label[data-presence="held"] .h3-presence-badge,.h3-room-label[data-presence="pending"] .h3-presence-badge{background:#424b50;color:#d5dce0}
+.h3-room-label[data-presence="conflict"] .h3-presence-badge{background:#5e4928;color:#ffe0a1}
+.h3-room-label[data-presence="unknown"] .h3-presence-badge{background:#39434c;color:#c4ccd4}
+.h3-room-label .h3-presence-badge[hidden]{display:none}
+.h3-presence-summary{margin:16px 0;padding:12px 0;border-top:1px solid var(--h3-line)}
+.h3-presence-summary strong{font-size:13px}.h3-presence-summary p{margin:8px 0;font-size:13px}.h3-presence-summary button{min-height:40px}
+.hc-event-filter{font-size:12px;min-height:36px;padding:5px 9px;margin:5px 0}
+@media(max-width:640px){.h3-room-label .h3-presence-badge{font-size:10px}.h3-presence-summary button{min-height:44px}}
+
+/* Pointer is the anchor; drag preview is portaled outside transformed workspace. */
+.h3-library-ghost{position:fixed;inset:auto;margin:0;width:0;height:0;padding:0;border:0;overflow:visible;background:transparent;box-shadow:none;pointer-events:none;color:var(--text,#edf5f5);z-index:1000}
+.h3-library-ghost-card{position:absolute;left:0;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:7px;max-width:200px;min-width:70px;padding:8px 11px;border:1px solid var(--mint,#75dcb9);border-radius:10px;background:var(--material,#20282d);box-shadow:0 6px 20px #0003;font-size:12px;line-height:1.35}
+.h3-library-ghost-card svg{width:26px;height:26px;flex:0 0 auto}.h3-library-ghost-card>span{overflow-wrap:anywhere}
+.h3-library-ghost-anchor{position:absolute;left:0;top:0;width:9px;height:9px;box-sizing:border-box;border:2px solid var(--mint,#75dcb9);border-radius:50%;transform:translate(-50%,-50%);background:var(--material,#20282d)}
+.h3-library-ghost[data-valid=false] .h3-library-ghost-card,.h3-library-ghost[data-valid=false] .h3-library-ghost-anchor{border-color:var(--danger,#ff959c)}
+
+/* Confirmed device changes briefly identify their location; steady state stays quiet. */
+#home3d-root .h3-device-pin[data-recent-change="true"]{z-index:3}
+#home3d-root .h3-device-pin[data-recent-change="true"]::before{content:"";position:absolute;inset:-5px;border:2px solid var(--h3-accent);border-radius:inherit;pointer-events:none;animation:h3-device-change 1.6s ease-out 1 both}
+@keyframes h3-device-change{0%{opacity:0;box-shadow:0 0 0 0 #80ddbd38}20%{opacity:.9}100%{opacity:0;box-shadow:0 0 0 9px #80ddbd00}}
+#home3d-root .h3-device-pin[data-recent-change="true"][data-compact="true"]{width:40px;min-width:40px;padding:8px;gap:0}
+#home3d-root .h3-device-pin[data-recent-change="true"][data-compact="true"] .h3-device-name{display:none}
+#home3d-root .h3-device-pin[data-state="on"]:is([data-visual-kind="fan"],[data-visual-kind="vacuum"]){background:#c0e6d9!important;color:#215c4a!important;border-color:#dbf5ec!important;box-shadow:0 2px 8px #0003}
+#home3d-root .h3-device-pin[data-state="on"][data-visual-kind="climate"]{background:#c2dce8!important;color:#28516b!important;border-color:#deedf4!important;box-shadow:0 2px 8px #0003}
+@media(max-width:720px){#home3d-root .h3-device-pin[data-recent-change="true"][data-compact="true"]{width:44px;min-width:44px}}
+@media(prefers-reduced-motion:reduce){#home3d-root .h3-device-pin[data-recent-change="true"]::before{animation:none;opacity:.65;box-shadow:none}}
+
+#home3d-root .hc-room-context .hc-event-locate{flex:1;min-width:0;min-height:40px;padding:6px 0;border:0;background:transparent;box-shadow:none;color:var(--h3-text);text-align:left;font:inherit;line-height:1.5;overflow-wrap:anywhere}
+#home3d-root .hc-room-context .hc-event-locate:hover{color:var(--h3-accent);background:transparent}
+#home3d-root .hc-room-context [data-hc-events] time{flex:0 0 auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:720px){#home3d-root .hc-room-context .hc-event-locate{min-height:44px}}
+
+/* Press feedback must retain the projected device anchor. */
+#home3d-root .h3-workspace .h3-labels>.h3-device-pin:active:not(:disabled){transform:translate(-50%,-50%) scale(.96)}
+
+/* Local plan review keeps a stable, zoomable image while choices change. */
+.h3-plan-preview-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.h3-plan-preview-tools button{min-width:44px;min-height:44px;padding:6px 10px;font-size:13px}
+.h3-local-plan-grid svg{touch-action:none;user-select:none;min-height:260px}
+.h3-local-plan-grid polygon[role=checkbox]{cursor:pointer}
+.h3-local-plan-grid polygon[role=checkbox]:focus-visible{outline:none;stroke:var(--accent,#198c70);stroke-width:4}
+.h3-local-plan-grid polygon[aria-disabled=true]{cursor:default}
+@media(max-width:640px){.h3-local-plan-grid svg{min-height:240px}}
+
+/* Portal-safe local outline correction task. */
+.h3-outline-dialog{width:min(1040px,96vw);max-width:1040px;max-height:94dvh}
+.h3-outline-dialog .hs-dialog-body{padding:18px 22px;overflow:auto}
+.h3-outline-hint{margin:0 0 12px;color:var(--muted,#aab8b1)}
+.h3-outline-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.h3-outline-dialog button,.h3-outline-toolbar label,.h3-outline-coordinates input{min-height:44px}
+.h3-outline-toolbar button{min-width:44px}
+.h3-outline-toolbar label{display:inline-flex;align-items:center;gap:8px;padding:0 10px;margin:0}
+.h3-outline-grid{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:18px}
+.h3-outline-stage{min-width:0;min-height:320px;height:min(58dvh,580px);border:1px solid var(--line,#40514b);border-radius:16px;overflow:hidden;background:var(--bg,#101c18)}
+.h3-outline-stage svg{display:block;width:100%;height:100%;touch-action:none;user-select:none}
+.h3-outline-stage image{opacity:.65;pointer-events:none}
+.h3-outline-stage [data-vertex-index][tabindex]{cursor:grab;outline:none}
+.h3-outline-stage [data-vertex-index][tabindex]:focus{stroke:var(--mint,#71d7b4);stroke-width:.04;fill:#71d7b433}
+.h3-outline-stage [data-edge-index]{cursor:crosshair}
+.h3-outline-controls{display:grid;align-content:start;gap:12px;min-width:0}
+.h3-outline-controls p{margin:0}
+.h3-outline-coordinates{display:grid;gap:10px}
+.h3-outline-coordinates label{display:grid;gap:6px;font-size:13px}
+.h3-outline-coordinates input{width:100%;box-sizing:border-box}
+.h3-outline-controls button{width:100%}
+.h3-outline-dialog [data-dialog-error]{color:var(--danger,#ff9a9a)}
+@media(max-width:640px){.h3-outline-dialog{width:calc(100vw - 16px);max-height:96dvh}.h3-outline-dialog .hs-dialog-body{padding:14px}.h3-outline-grid{grid-template-columns:1fr;gap:12px}.h3-outline-stage{height:45dvh;min-height:260px}.h3-outline-controls{gap:10px}.h3-outline-coordinates{grid-template-columns:1fr 1fr}.h3-outline-dialog .hs-dialog-footer{flex-wrap:wrap}.h3-outline-dialog .hs-dialog-footer button{flex:1;min-width:120px}}
+
+/* Mobile daily viewing: light markers, full-size touch targets. */
+@media(max-width:720px){
+  html[data-view="home3d"] .main{padding-inline:6px}
+  html[data-view="home3d"] #view-home3d{animation:none;transform:none}
+  html[data-view="home3d"] .main>.top{right:6px}
+  html[data-view="home3d"] #voiceSubtitlesToggle{width:44px;min-width:44px;padding:0;font-size:10px}
+  html[data-view="home3d"] .family-navigation{gap:6px;margin-bottom:8px}
+  html[data-view="home3d"] .family-space-label{margin-right:50px;font-size:0;gap:0}
+  html[data-view="home3d"] .family-space-label select{font-size:13px;min-height:44px;border-color:transparent;background:transparent}
+  html[data-view="home3d"] .family-tasks button,
+  html[data-view="home3d"] .family-views button{min-height:44px;font-size:13px}
+  html[data-view="home3d"] .family-views{background:transparent;border-bottom:1px solid var(--line);border-radius:0;padding:0 0 4px}
+  html[data-view="home3d"] .family-views button.active{background:var(--active-surface);box-shadow:none}
+  #home3d-root .h3-workspace{border-radius:12px}
+  #home3d-root .h3-stage-shell{height:calc(100dvh - 214px - env(safe-area-inset-bottom))}
+  #home3d-root[data-edit="false"] .h3-device-pin:not([data-physical="true"]){
+    isolation:isolate;width:44px;height:44px;min-width:44px;min-height:44px;
+    display:flex;align-items:center;justify-content:center;padding:0!important;
+    background:transparent!important;border:0!important;box-shadow:none!important;
+    color:#e0eaed!important;--h3-marker-fill:#26363deb;--h3-marker-line:#cadde33d;
+  }
+  #home3d-root[data-edit="false"] .h3-device-pin:not([data-physical="true"])::after{
+    content:"";position:absolute;inset:6px;z-index:-1;pointer-events:none;border-radius:10px;
+    background:var(--h3-marker-fill);border:1px solid var(--h3-marker-line);box-shadow:0 2px 5px #0003;
+  }
+  #home3d-root[data-edit="false"] .h3-device-pin:not([data-physical="true"]) svg{width:17px;height:17px}
+  #home3d-root[data-edit="false"] .h3-device-pin:not([data-physical="true"])[data-state="on"]{
+    --h3-marker-fill:#eddaa8;--h3-marker-line:#fff0c2;color:#655122!important;
+  }
+  #home3d-root[data-edit="false"] .h3-device-pin:not([data-physical="true"])[data-state="unavailable"]{
+    --h3-marker-fill:#303b43d9;--h3-marker-line:#a6b3bd66;color:#aebcc4!important;
+  }
+  #home3d-root[data-edit="false"] .h3-device-pin.h3-pin-pending::after{animation:none}
+  #home3d-root[data-edit="false"] .h3-device-pin[data-state="unavailable"]::after{border-style:dashed}
+  #home3d-root[data-edit="false"] .h3-device-pin[data-state="on"]:is([data-visual-kind="fan"],[data-visual-kind="vacuum"]){--h3-marker-fill:#c0e6d9;color:#215c4a!important}
+  #home3d-root[data-edit="false"] .h3-device-pin[data-state="on"][data-visual-kind="climate"]{--h3-marker-fill:#c2dce8;color:#28516b!important}
+  #home3d-root[data-edit="false"] .h3-device-pin:is([data-selected="true"],[data-recent-change="true"]):not([data-physical="true"]){width:max-content;min-width:44px;padding:0 10px!important}
+  #home3d-root[data-edit="false"] .h3-device-pin:is([data-selected="true"],[data-recent-change="true"]):not([data-physical="true"])::after{inset:0;border-radius:12px}
+  #home3d-root[data-edit="false"] .h3-device-pin[data-compact="true"]:not([data-physical="true"]){padding:0!important}
+  #home3d-root[data-edit="false"] .hc-room-context{top:10px;left:10px;right:auto;max-width:calc(100% - 144px);padding:0 7px;border-radius:10px;gap:4px;box-shadow:0 2px 6px #0002;backdrop-filter:none;-webkit-backdrop-filter:none}
+  #home3d-root[data-edit="false"] .hc-context-status{gap:2px 6px}
+  #home3d-root[data-edit="false"] .hc-context-status strong{font-size:11px}
+  #home3d-root[data-edit="false"] .hc-insights>summary{min-height:44px;padding:12px 2px;font-size:11px}
+  #home3d-root[data-edit="false"] .hc-insights-body{position:fixed;top:auto;left:8px;right:8px;bottom:calc(214px + env(safe-area-inset-bottom));width:auto;max-height:48dvh;box-sizing:border-box}
+}
+
+/* Editing owns a measured header row; immersive overrides cannot cover it. */
+@media(max-width:720px){
+  #home3d-root[data-edit="true"] .h3-workspace{display:flex;flex-direction:column;height:calc(100dvh - 214px - env(safe-area-inset-bottom));min-height:320px}
+  #home3d-root[data-edit="true"]:is(:fullscreen,.h3-immersive-fallback) .h3-workspace{height:calc(100dvh - 20px);min-height:0}
+  #home3d-root[data-edit="true"] .h3-toolbar{position:relative;inset:auto;flex:0 0 auto;width:100%;max-width:none;box-sizing:border-box;padding:8px;border-bottom:1px solid var(--h3-line);background:var(--panel)}
+  #home3d-root[data-edit="true"] .h3-toolbar .h3-actions{width:100%;justify-content:flex-start;gap:5px}
+  #home3d-root[data-edit="true"] .h3-toolbar .h3-actions button{min-height:44px;padding:7px 9px;font-size:12px;box-shadow:none}
+  #home3d-root[data-edit="true"] .h3-stage-shell,
+  #home3d-root[data-edit="true"]:is(:fullscreen,.h3-immersive-fallback) .h3-stage-shell{flex:1 1 0;height:auto;min-height:0;max-height:none}
+  #home3d-root[data-edit="true"] .h3-inspector,
+  #home3d-root[data-edit="true"]:is(:fullscreen,.h3-immersive-fallback) .h3-inspector{top:8px;bottom:76px;left:8px;right:8px;width:auto;max-height:none;min-height:0;overflow:auto;overscroll-behavior:contain;background:var(--panel);backdrop-filter:none;-webkit-backdrop-filter:none;z-index:4}
+  #home3d-root[data-edit="true"] .h3-inspector>.h3-panel-header{position:sticky;top:0;z-index:2;background:var(--panel);border-bottom:1px solid var(--h3-line);padding:8px 12px}
+  #home3d-root[data-edit="true"] .h3-inspector .h3-panel-header button{min-width:44px;min-height:44px}
+  #home3d-root[data-edit="true"] .h3-camera-tools,
+  #home3d-root[data-edit="true"]:is(:fullscreen,.h3-immersive-fallback) .h3-camera-tools{bottom:8px;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;max-width:calc(100% - 16px);left:8px;right:8px;gap:4px;padding:5px;box-sizing:border-box}
+  #home3d-root[data-edit="true"] .h3-camera-tools button{flex:0 0 auto;min-height:44px}
+  #home3d-root[data-edit="true"] .h3-inspector-restore{top:8px}
+  #home3d-root[data-edit="true"] .h3-popup-links{top:auto;bottom:76px;right:8px;max-height:calc(100% - 92px);overflow:auto}
+  #home3d-root[data-edit="true"] .h3-task-feedback{bottom:76px;z-index:5}
+}
+@media(max-width:720px) and (max-height:500px){
+  #home3d-root[data-edit="true"] .h3-toolbar .h3-actions{flex-wrap:nowrap;overflow-x:auto}
+}
+@media(max-width:720px){
+  #home3d-root[data-edit="true"] .h3-task-feedback{position:relative;inset:auto;flex:0 0 auto;width:auto;max-width:none;margin:0;border-radius:0;box-shadow:none;padding:8px 12px}
+  #home3d-root[data-edit="true"] .h3-statusbar{position:static;flex:0 0 auto;max-width:none;margin:0;padding:4px 10px;border:0;border-top:1px solid var(--h3-line);border-radius:0;background:var(--panel);font-size:11px}
+}
+
+/* Physical television geometry remains visible while editing; the badge is redundant. */
+#home3d-root .h3-device-badge[data-physical="true"]{display:none!important}
+
+/* An explicitly selected video lives in the 3D workspace, outside the drawer. */
+.h3-tv-source{position:absolute;left:1px;top:1px;width:1px;height:1px;opacity:.001;pointer-events:none}
+.h3-tv-player{position:absolute;left:16px;bottom:88px;z-index:18;display:flex;align-items:center;gap:8px;max-width:calc(100% - 32px);padding:8px 12px;background:var(--surface,#24282c);border:1px solid var(--border,#48504f);border-radius:16px;box-shadow:0 8px 24px #0003}
+.h3-tv-player span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;max-width:320px}
+.h3-tv-player button{min-width:44px;min-height:44px;flex-shrink:0}
+@media(max-width:600px){.h3-tv-player{left:8px;bottom:88px;max-width:calc(100% - 16px);gap:4px;padding:6px}.h3-tv-player span{font-size:12px}}
+
+/* First device selection exposes common controls without a second overlay. */
+#home3d-root .h3-panel-device-controls{display:grid;gap:12px;margin:12px 0 16px;min-width:0}
+#home3d-root .h3-panel-device-controls .device-inline-actions{margin:0;gap:6px}
+#home3d-root .h3-panel-device-controls button,#home3d-root .h3-panel-device-controls input,#home3d-root .h3-panel-device-controls select{min-height:44px;min-width:0;box-sizing:border-box}
+#home3d-root .h3-panel-device-controls button{min-width:44px}
+#home3d-root .h3-panel-range-label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#home3d-root .h3-panel-range-label label{margin:0;font-size:13px}
+#home3d-root .h3-panel-range-label output{font-size:12px;color:var(--h3-muted);font-variant-numeric:tabular-nums}
+#home3d-root .h3-panel-range input[type=range]{width:100%;margin:0;padding:0;accent-color:var(--h3-accent)}
+#home3d-root .h3-panel-temperature{display:flex;gap:8px;margin-top:6px}
+#home3d-root .h3-panel-temperature button{flex:1}
+#home3d-root .h3-panel-mode{margin:0;display:grid;gap:6px}
+#home3d-root .h3-panel-mode select{width:100%}
+#home3d-root [data-library-colors]{display:grid;gap:8px;padding:10px 0;border-top:1px solid var(--h3-line)}
+#home3d-root [data-library-colors][hidden]{display:none!important}
+#home3d-root [data-library-colors] strong{font-size:12px;font-weight:500}
+#home3d-root [data-library-colors] .h3-color-palette{gap:6px;margin:0}
+#home3d-root [data-library-colors] button{min-width:44px;min-height:44px}
+#home3d-root [data-library-colors] [data-library-color]{width:44px;height:44px;padding:0;border:2px solid var(--h3-line);border-radius:50%;background:var(--swatch)}
+#home3d-root [data-library-colors] [data-library-color][aria-pressed=true]{outline:2px solid var(--h3-accent);outline-offset:2px;box-shadow:inset 0 0 0 3px var(--h3-panel)}
+#home3d-root [data-library-colors] label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+#home3d-root [data-library-colors] input[type=color]{width:64px;min-height:44px}
+#home3d-root [data-library-colors] small{font-size:11px;color:var(--h3-muted)}
+
+/* State hues belong to marker-only devices; never paint a tile over a physical body. */
+#home3d-root[data-edit] .h3-device-pin[data-physical="true"][data-state]{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+/* Keep placement actions inside the sheet on short phones; color choices scroll locally. */
+@media(max-width:640px){
+  #home3d-root .h3-object-library .h3-library-header{flex-shrink:0}
+  #home3d-root .h3-library-placing .h3-library-footer{min-height:0;flex-shrink:1;overflow-y:auto;overscroll-behavior:contain}
+  #home3d-root .h3-library-placing [data-library-colors]{max-height:20dvh;overflow-y:auto;overscroll-behavior:contain;padding:2px 3px 6px}
+}
+@media(max-width:640px){
+  /* The short edit canvas cannot contain a usable library: use the existing sheet above navigation. */
+  #home3d-root .h3-object-library{position:fixed;top:auto;left:8px;right:8px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:auto;max-width:none;max-height:min(60dvh,calc(100dvh - 130px));z-index:80}
+}
+/* Appearance choices share one compact editor in the library and inspector. */
+#home3d-root [data-library-colors] select{min-height:44px;min-width:0;width:min(68%,220px)}
+#home3d-root [data-library-colors] label{flex-wrap:wrap}
+#home3d-root [data-library-appearance]{font-size:14px}
+#home3d-root .h3-device-appearance>label{min-width:0}
+/* On narrow screens the active object editor owns the panel area. A retained
+   desktop space list must not cover installation controls after resizing. */
+@media(max-width:720px){
+  #home3d-root .h3-stage-shell:has(> .h3-inspector:not([hidden])) > .h3-left{display:none}
+}
+
+/* Object editing is one task: quiet sections, persistent actions and a clear
+   distinction between installation position, dimensions and appearance. */
+#home3d-root .h3-inspector{border-radius:16px;box-shadow:0 14px 40px #0003;scroll-padding-block:64px 88px;overscroll-behavior:contain}
+#home3d-root .h3-inspector>.h3-panel-header{position:sticky;top:0;z-index:3;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--h3-line)}
+#home3d-root .h3-inspector .h3-panel-header h3{font-size:12px;font-weight:500;letter-spacing:.02em}
+#home3d-root .h3-inspector-body{padding-top:16px;padding-bottom:0}
+#home3d-root .h3-inspector-body>h2{font-size:20px;font-weight:600;line-height:1.35;letter-spacing:-.02em;margin-bottom:6px}
+#home3d-root .h3-inspector-body>p:first-of-type{margin-top:0;font-size:12px;line-height:1.5}
+#home3d-root .h3-inspector :is(input:not([type=checkbox]):not([type=range]),select){min-height:44px;box-sizing:border-box;border-radius:9px;font-size:14px;font-variant-numeric:tabular-nums}
+#home3d-root .h3-inspector button{min-height:44px;box-sizing:border-box}
+#home3d-root .h3-inspector label{font-size:12px;line-height:1.45}
+#home3d-root .h3-editor-section{min-width:0;margin:20px 0 0;padding:12px 0 0;border:0;border-top:1px solid var(--h3-line)}
+#home3d-root .h3-editor-section>legend{padding:0 8px 0 0;font-size:13px;line-height:1.4;font-weight:600;color:var(--h3-text)}
+#home3d-root .h3-editor-section>label:first-of-type{margin-top:4px}
+#home3d-root .h3-editor-section>.h3-furniture-size{padding:0;border:0;margin:8px 0}
+#home3d-root .h3-editor-section .h3-device-appearance>p{font-size:11px;line-height:1.5;margin:8px 0}
+#home3d-root .h3-installation{background:transparent;padding:10px 0 0;border:0;border-top:1px solid var(--h3-line);border-radius:0;margin:20px 0 0}
+#home3d-root .h3-installation>legend{font-weight:600;padding-left:0;font-size:13px}
+#home3d-root .h3-installation .h3-size-steps{gap:8px}
+#home3d-root .h3-installation .h3-size-steps button{flex:1;min-width:0;font-size:12px}
+#home3d-root .h3-installation p{font-size:11px;line-height:1.5;margin-bottom:0}
+#home3d-root .h3-editor-actions{position:sticky;bottom:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px -16px 0;padding:12px 16px;background:var(--panel);border-top:1px solid var(--h3-line);box-shadow:0 -8px 16px #00000008}
+#home3d-root .h3-editor-actions small{min-width:0;max-width:52%;color:var(--h3-muted);font-size:11px;line-height:1.5}
+#home3d-root .h3-editor-actions button{flex:0 0 auto;min-width:104px;margin:0}
+#home3d-root .h3-editor-actions[hidden]{display:none}
+#home3d-root .h3-toolbar .h3-actions{padding:4px;border:1px solid var(--h3-line);border-radius:13px;background:var(--h3-panel)}
+#home3d-root .h3-toolbar .h3-actions button{min-height:44px;border-radius:9px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#home3d-root .h3-camera-tools{border-radius:14px;gap:4px;box-shadow:0 6px 22px #0002}
+#home3d-root .h3-camera-tools button{min-height:44px;border-radius:9px}
+#home3d-root .h3-camera-tools button[aria-pressed=true]{font-weight:600}
+@media(max-width:720px){
+  #home3d-root .h3-toolbar .h3-actions{border:0;border-radius:0;background:transparent;padding:0}
+  #home3d-root[data-edit=false] .h3-inspector{top:auto;left:8px;right:8px;bottom:76px;width:auto;max-height:48%;border-radius:16px;background:var(--panel);backdrop-filter:none;-webkit-backdrop-filter:none}
+  #home3d-root .h3-inspector-body{padding:14px 14px 0}
+  #home3d-root .h3-editor-actions{margin-left:-14px;margin-right:-14px;padding:10px 14px;gap:8px}
+  #home3d-root .h3-inspector-body>h2{font-size:19px}
+  #home3d-root .h3-editor-section{margin-top:18px}
+  #home3d-root .h3-inspector input[type=color]{width:100%;min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+  #home3d-root .h3-workspace :is(button,input,select){transition:none}
+}
+@media(max-width:720px){
+  /* The selected device owns the lower sheet. Close it to restore global
+     workspace actions; those actions must never sit over device controls. */
+  #home3d-root[data-edit=false] .h3-workspace:has(> .h3-stage-shell > .h3-inspector:not([hidden])) > .h3-toolbar{display:none}
+}
+/* Saved layouts use a separate, read-only comparison scene. */
+.h3-scheme-dialog{width:min(960px,calc(100vw - 32px));max-width:960px}
+.h3-scheme-dialog [hidden]{display:none!important}
+.h3-scheme-dialog .hs-dialog-body{min-height:0}
+.h3-scheme-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.h3-scheme-heading p{margin:0;color:var(--muted,#a5a8af);font-size:13px}
+.h3-scheme-workspace{display:grid;grid-template-columns:minmax(160px,210px) minmax(0,1fr);gap:18px;align-items:start}
+.h3-scheme-list{display:grid;gap:8px;max-height:410px;overflow:auto;align-content:start}
+.h3-scheme-item{display:grid;gap:5px;text-align:left;width:100%;min-width:0;padding:12px}
+.h3-scheme-item span{overflow-wrap:anywhere;font-weight:500}
+.h3-scheme-item small{font-size:12px;color:var(--muted,#a5a8af)}
+.h3-scheme-item[aria-pressed=true]{border-color:var(--accent,#7ad6b5);background:color-mix(in srgb,var(--accent,#7ad6b5) 12%,transparent)}
+.h3-scheme-comparison{min-width:0}
+.h3-scheme-tabs{display:flex;gap:6px;margin-bottom:10px}
+.h3-scheme-tabs button{flex:1;min-width:0}
+.h3-scheme-tabs [aria-pressed=true]{border-color:var(--accent,#7ad6b5);color:var(--accent,#7ad6b5)}
+.h3-scheme-preview{height:340px;min-width:0;overflow:hidden;border-radius:12px;background:#17212c;touch-action:none}
+.h3-scheme-preview canvas{display:block;width:100%;height:100%;outline-offset:-3px}
+.h3-scheme-comparison [data-preview-caption]{font-size:13px;margin:10px 0;overflow-wrap:anywhere}
+.h3-scheme-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.h3-scheme-metrics span{display:grid;gap:4px;font-size:12px;color:var(--muted,#a5a8af)}
+.h3-scheme-metrics strong{font-size:15px;color:var(--fg,#eceef0);font-weight:500}
+.h3-scheme-dirty{margin-top:16px;padding:12px;border:1px solid #ad8a4c;border-radius:10px}
+.h3-scheme-dirty p{margin:0 0 10px;font-size:13px}
+.h3-scheme-dirty button{margin:4px 6px 0 0}
+.h3-scheme-dialog .hs-dialog-footer{flex-wrap:wrap}
+@media(max-width:600px){
+  .h3-scheme-dialog{width:100%;max-width:none}
+  .h3-scheme-workspace{grid-template-columns:minmax(0,1fr);gap:14px}
+  .h3-scheme-list{display:flex;max-height:none;overflow-x:auto;padding-bottom:6px}
+  .h3-scheme-item{flex:0 0 160px;padding:10px}
+  .h3-scheme-heading{align-items:flex-start}
+  .h3-scheme-preview{height:265px}
+  .h3-scheme-dialog .hs-dialog-footer button{min-height:44px;padding:9px 12px}
+}
+
+/* Position selection owns the canvas; labels must not intercept the target. */
+#home3d-root[data-position-picking] .h3-labels{opacity:.2}
+#home3d-root[data-position-picking] .h3-labels *{pointer-events:none!important}
+#home3d-root[data-position-picking] .h3-scene canvas{cursor:crosshair!important}
+
+.h3-camera-calibration-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.h3-camera-calibration-image{position:relative;background:#14222b;border-radius:12px;overflow:hidden}
+.h3-camera-calibration-image img{display:block;width:100%;height:auto}
+.h3-camera-calibration-image svg{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:manipulation}
+.h3-camera-calibration [data-floor-map]{display:block;width:100%;min-height:260px;background:#14222b;border-radius:12px;cursor:crosshair;touch-action:manipulation}
+.h3-camera-calibration [data-floor-map] polygon{fill:#273f47;stroke:#9bbdb6;stroke-width:.025}
+.h3-camera-calibration [data-floor-map] text{fill:#eaf7f1;font-size:.2px;pointer-events:none}
+.h3-camera-calibration circle{fill:#7be1bd;stroke:#153d35;stroke-width:.01;pointer-events:none}
+.h3-camera-calibration [data-image-points] circle{stroke-width:3}
+.h3-camera-calibration [data-image-points] text{fill:white;font-size:30px;stroke:#102e29;stroke-width:1;pointer-events:none}
+.h3-camera-calibration [data-floor-points] text{paint-order:stroke;stroke:#112b25;stroke-width:.015}
+.h3-camera-calibration [data-instruction]{min-height:2em;color:var(--mint,#7be1bd)}
+.rx-camera-bar .rx-spatial-summary{font-size:12px;color:var(--text-secondary,#a7b7be)}
+@media(max-width:700px){.h3-camera-calibration-grid{grid-template-columns:minmax(0,1fr)}.h3-camera-calibration [data-floor-map]{min-height:220px}.rx-camera-bar{flex-wrap:wrap}.rx-camera-bar .rx-spatial-summary{flex-basis:100%}}
+.hs-dialog.h3-camera-calibration{width:min(1040px,calc(100% - 32px));max-width:1040px}
+.h3-camera-calibration .h3-camera-calibration-image{align-self:start}
+.h3-camera-calibration .h3-camera-calibration-image img{max-height:52dvh;object-fit:contain}
+.h3-camera-calibration .h3-camera-calibration-image svg{pointer-events:auto}
+@media(max-width:700px){.hs-dialog.h3-camera-calibration{width:100%;max-width:none}.h3-camera-calibration .h3-camera-calibration-image img{max-height:34dvh}.h3-camera-calibration [data-floor-map]{max-height:32dvh;min-height:180px}}
+/* The overlay must cover rendered pixels exactly, with no object-fit letterbox. */
+.h3-camera-calibration .h3-camera-calibration-image{width:min(100%,calc(var(--calibration-image-height,48dvh) * var(--calibration-image-ratio,1)));margin-inline:auto}
+.h3-camera-calibration .h3-camera-calibration-image img{display:block;width:100%;height:auto;max-height:none;object-fit:fill}
+@media(max-width:700px){.h3-camera-calibration{--calibration-image-height:34dvh}}
+
+/* Camera controls flow above the picture; device summary has its own grid row. */
+#home3d-root .rx-camera-bar{justify-content:flex-start;gap:8px 12px;min-width:0}
+#home3d-root .rx-camera-bar>label{order:0;min-width:0}
+#home3d-root .rx-camera-bar>button{order:1;flex:0 0 auto}
+#home3d-root .rx-camera-bar>.rx-spatial-summary{order:2;flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+#home3d-root .rx-camera-bar>[data-rx-live-status]{order:3;min-width:0;overflow-wrap:anywhere}
+.h3-camera-calibration [data-image-placeholder]{min-height:160px;display:grid;place-items:center;padding:24px;box-sizing:border-box;text-align:center;color:var(--muted,#b6c3cc)}
+.h3-camera-calibration [data-floor-map][aria-disabled=true]{opacity:.45;cursor:not-allowed;pointer-events:none}
+@media(max-width:700px){
+ #home3d-root .rx-camera-bar>label{flex:1 1 100%;box-sizing:border-box;min-height:44px}
+ #home3d-root .rx-camera-bar select{min-width:0;max-width:100%;flex:1 1 auto}
+ #home3d-root .rx-camera-bar>.rx-spatial-summary{flex:1 1 120px}
+ #home3d-root .rx-camera-bar>[data-rx-live-status]{flex:1 1 100%}
+}
+
+.h3-camera-calibration [data-camera-image][hidden],.h3-camera-calibration [data-image-points][hidden],.h3-camera-calibration [data-image-placeholder][hidden]{display:none!important}
+
+.rx-observations{position:absolute;inset:0;pointer-events:none!important;z-index:3;overflow:hidden}.rx-observation{position:absolute;border:1.5px solid #8de0c6;border-radius:5px;box-sizing:border-box;pointer-events:none}.rx-observation>span{position:absolute;left:0;top:0;font-size:11px;background:#132b28cc;color:#d7fff1;padding:1px 5px;border-radius:2px}.h3-local-detection-summary{position:absolute;left:14px;bottom:96px;max-width:calc(100% - 28px);display:flex;flex-direction:column;gap:5px;pointer-events:none;z-index:5}.h3-local-detection-summary[hidden]{display:none}.h3-local-detection-summary>span{font-size:12px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 10px}
+
+/* Direct opening controls reserve the mobile canvas instead of covering its handles. */
+@media(max-width:720px){
+ #home3d-root[data-edit=true] .h3-inspector[data-opening=true]{top:auto;bottom:76px;left:8px;right:8px;width:auto;max-height:38%;height:auto}
+ #home3d-root[data-edit=true] .h3-stage-shell:has(.h3-inspector[data-opening=true]:not([hidden])) .h3-scene{bottom:calc(42% + 76px)}
+ #home3d-root .h3-inspector[data-opening=true] .h3-inspector-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px 12px}
+ #home3d-root .h3-inspector[data-opening=true] .h3-inspector-body>h2,#home3d-root .h3-inspector[data-opening=true] .h3-inspector-body>p{display:none}
+ #home3d-root .h3-inspector[data-opening=true] label{margin:0}
+}
+
+/* View-only daylight control uses the same compact toolbar on narrow screens. */
+.h3-camera-tools select[data-h3="daylight"] { flex-shrink:0; width:auto; min-width:96px; max-width:132px; padding:6px 8px; border:1px solid var(--h3-line); border-radius:7px; background:var(--h3-panel); color:var(--h3-text); font:inherit; }
+
+/* Spatial status first; device names expand only where users are acting. */
+#home3d-root[data-edit="false"] .h3-device-pin:not([data-selected="true"]):not([data-recent-change="true"]):not(:hover):not(:focus-visible) .h3-device-name{display:none}
+#home3d-root .h3-room-label[data-activity="attention"]{border-color:#c99954}
+#home3d-root .h3-room-label[data-activity="attention"] .h3-presence-badge{color:#f2cf92;background:#6d4a2238}
+#home3d-root .h3-space-list small{white-space:normal;line-height:1.45;font-size:11px;text-align:right;max-width:65%}
+@media(max-width:720px){#home3d-root .h3-space-list small{max-width:62%}#home3d-root .h3-room-label{max-width:190px}#home3d-root .h3-room-label .h3-presence-badge{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+
+/* Reported progress remains visible while a separate draft is being adjusted. */
+#home3d-root .h3-panel-range input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(to right,var(--h3-accent) 0 var(--h3-range-progress,0%),rgba(128,140,150,.3) var(--h3-range-progress,0%) 100%)}
+#home3d-root .h3-panel-range input[type=range]::-webkit-slider-thumb{margin-top:-5px}
+#home3d-root .h3-panel-range input[type=range]::-moz-range-progress{background:var(--h3-accent);border-radius:6px}
+
+#home3d-root .h3-laundry-identity{display:flex;gap:18px;align-items:center;padding:16px 0}
+#home3d-root .h3-laundry-identity svg{width:72px;height:86px;fill:none;stroke:var(--h3-accent);stroke-width:1.5;flex-shrink:0}
+#home3d-root .h3-laundry-identity small{display:block;font-size:12px;color:var(--h3-muted);margin-top:6px}
+#home3d-root .h3-laundry-status{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#home3d-root .h3-laundry-status>div{border:1px solid var(--h3-line);border-radius:10px;padding:12px;min-width:0}
+#home3d-root .h3-laundry-status span{display:block;color:var(--h3-muted);font-size:12px;margin-bottom:6px}
+#home3d-root .h3-laundry-status strong{font-size:16px;overflow-wrap:anywhere}
+#home3d-root .h3-laundry-actions h3{font-size:14px;margin:16px 0 8px}
+#home3d-root .h3-laundry-note{font-size:12px;color:var(--h3-muted);line-height:1.6}
+
+/* Browsing tools share one quiet surface; the model remains the main view. */
+#home3d-root[data-edit=false] .h3-toolbar .h3-actions { gap: 2px; }
+#home3d-root[data-edit=false] .h3-toolbar .h3-actions button {
+  border-color: transparent;
+  background: transparent;
+  padding: 8px 12px;
+  font-weight: 500;
+}
+#home3d-root[data-edit=false] .h3-toolbar .h3-actions button:hover {
+  background: var(--field-bg);
+}
+#home3d-root[data-edit=false] .h3-inspector > .h3-panel-header {
+  padding: 6px 12px;
+}
+#home3d-root[data-edit=false] .h3-inspector > .h3-panel-header button {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+#home3d-root[data-edit=false] .h3-inspector > .h3-panel-header button:hover {
+  background: var(--field-bg);
+}
+
+/* Room power controls stay beside their device, with results on the next line. */
+#home3d-root .h3-room-device:has(> .h3-room-power) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
+}
+#home3d-root .h3-room-power { min-width: 64px; }
+#home3d-root .h3-room-power .h3-panel-device-controls { margin: 0; padding: 0; border: 0; }
+#home3d-root .h3-room-power .device-inline-actions { margin: 0; padding: 0; gap: 0; }
+#home3d-root .h3-room-power button {
+  width: auto;
+  min-width: 64px;
+  min-height: 44px;
+  padding: 8px 12px;
+  justify-content: center;
+  white-space: nowrap;
+  font-size: 12px;
+  border-radius: 9px;
+  background: var(--field-bg) !important;
+}
+#home3d-root .h3-room-power button:disabled { opacity: .5; cursor: default; }
+#home3d-root .h3-room-device > .h3-room-feedback {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0 0 10px;
+  padding: 7px 9px;
+  border-left: 2px solid var(--h3-line);
+  background: var(--field-bg);
+  border-radius: 0 6px 6px 0;
+}
+#home3d-root .h3-room-feedback:empty, #home3d-root .h3-room-feedback[hidden] { display: none; }
+#home3d-root .h3-room-feedback .h3-device-action-feedback { align-items: center; gap: 8px; }
+#home3d-root .h3-room-feedback .h3-device-action-feedback strong { display: none; }
+#home3d-root .h3-room-feedback .h3-device-action-feedback button {
+  width: auto;
+  min-height: 44px;
+  white-space: nowrap;
+  text-align: center;
+  padding: 6px 8px;
+}
+@media(max-width:360px) {
+  #home3d-root .h3-room-device:has(> .h3-room-power) { column-gap: 8px; }
+  #home3d-root .h3-room-feedback .h3-device-action-feedback { flex-wrap: wrap; }
+}
+
+.hs-dialog.h3-lighting-dialog { width: min(420px, calc(100vw - 24px)); }
+.h3-lighting-adjust { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin: 24px 0 0; font-size: 14px; }
+.h3-lighting-adjust output { color: var(--mint); font-variant-numeric: tabular-nums; }
+.h3-lighting-adjust input { grid-column: 1 / -1; width: 100%; min-height: 44px; margin: 0; accent-color: var(--mint); }
+.h3-lighting-tone-labels { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.h3-lighting-dialog [role=status] { margin-top: 20px; font-size: 12px; line-height: 1.6; color: var(--muted); }
+
+.hs-dialog.h3-lighting-dialog { position: fixed; inset: auto 16px 92px auto; margin: 0 !important; width: min(360px, calc(100vw - 24px)); }
+.hs-dialog.h3-lighting-dialog::backdrop { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+@media(max-width:720px) {
+  .hs-dialog.h3-lighting-dialog { inset: auto 8px 76px; width: calc(100vw - 16px); max-height: 48dvh; }
+  .h3-lighting-dialog .hs-dialog-body { padding: 12px 16px; }
+  .h3-lighting-dialog .h3-lighting-adjust { margin-top: 14px; gap: 4px; }
+}
+
+.hs-dialog.h3-lighting-dialog .h3-lighting-adjust { display:grid; grid-template-columns:1fr auto; gap:10px; }
+@media(max-width:720px) {
+  #home3d-root[data-light-adjusting=true] .h3-stage-shell > .h3-scene,
+  #home3d-root[data-light-adjusting=true] .h3-stage-shell > .h3-labels { bottom: 48dvh; }
+  .hs-dialog.h3-lighting-dialog .h3-lighting-adjust { gap:4px; }
+}
+
+.hs-dialog.h3-lighting-dialog .h3-lighting-adjust { display:grid !important; margin:14px 0 0 !important; }
+.hs-dialog.h3-lighting-dialog input[type=range] { padding:0 !important; border:0 !important; background:transparent !important; box-shadow:none; }
+.hs-dialog.h3-lighting-dialog input[type=range]:focus-visible { outline:2px solid var(--mint); outline-offset:2px; }
+@media(max-width:720px) {
+  .hs-dialog.h3-lighting-dialog .hs-dialog-header,
+  .hs-dialog.h3-lighting-dialog .hs-dialog-footer { padding:8px 12px !important; }
+  .hs-dialog.h3-lighting-dialog .hs-dialog-body { padding:10px 12px; }
+  .hs-dialog.h3-lighting-dialog .hs-dialog-body > p:first-child { display:none; }
+  .hs-dialog.h3-lighting-dialog [role=status] { margin-top:8px; font-size:11px; }
+  .hs-dialog.h3-lighting-dialog .h3-lighting-adjust { margin-top:10px !important; }
+}
+
+/* Live shortcuts: a compact neutral rail; state and action are separate targets. */
+#home3d-root .rx-video-controls{left:12px;right:12px;bottom:12px;gap:7px;padding:6px;border:1px solid #ffffff1c;border-radius:14px;background:#151b20d9;backdrop-filter:blur(14px);align-items:flex-end;max-height:40%;width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;scrollbar-width:thin}
+#home3d-root .rx-video-device,#home3d-root .rx-video-device[data-expanded=false]{display:grid;grid-template-columns:minmax(70px,112px) auto;align-items:center;gap:0;min-width:0;max-width:190px;border:1px solid #ffffff12;border-radius:9px;background:#ffffff06;overflow:hidden}
+#home3d-root .rx-video-controls .rx-video-device>button:first-child{width:auto;min-width:0;max-width:none;min-height:46px;padding:5px 9px;gap:2px;background:transparent;border:0;border-radius:0;color:#edf1f4;align-items:flex-start}
+#home3d-root .rx-video-device>button:first-child strong{font-size:12px;line-height:1.3;max-width:105px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#home3d-root .rx-video-device>button:first-child span{font-size:10px;line-height:1.3;color:#a4aeb5}
+#home3d-root .rx-video-device[data-on=true]>button:first-child span{color:#a8dbc6}
+#home3d-root .rx-video-controls .rx-video-power{display:flex;align-items:center;justify-content:center;min-width:48px;min-height:46px;max-width:74px;padding:5px 8px;border:0;border-left:1px solid #ffffff14;border-radius:0;background:#ffffff08;font-size:12px;color:#dce4e9;white-space:nowrap}
+#home3d-root .rx-video-device[data-on=true]>.rx-video-power{background:#4f9a7d26;color:#b5e8d0}
+#home3d-root .rx-video-controls [data-video-more]{display:flex;justify-content:center;align-items:center;min-height:46px;max-width:128px;padding:7px 11px;background:transparent;border:1px solid #ffffff24;color:#dce4e9;border-radius:9px;font-size:12px;white-space:nowrap}
+#home3d-root .rx-video-controls button:focus-visible{outline:2px solid var(--h3-accent,#7bcbb1);outline-offset:-2px}
+#home3d-root .rx-video-controls button:disabled{opacity:.45}
+#home3d-root .rx-video-device[data-expanded=true]{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:7px;min-width:178px;max-width:232px;background:#20292ff5}
+#home3d-root .rx-video-device>.rx-device-feedback{grid-column:1/-1;max-width:220px}
+#home3d-root .rx-video-device>.device-inline-actions button{min-height:44px}
+@media(max-width:600px){
+  #home3d-root .rx-video-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;left:8px;right:8px;bottom:8px;width:calc(100% - 16px);max-width:calc(100% - 16px);max-height:38%;padding:5px;gap:5px;overflow-x:hidden;overflow-y:auto}
+  #home3d-root .rx-video-device,#home3d-root .rx-video-device[data-expanded=false]{grid-template-columns:minmax(0,1fr) 44px;width:100%;max-width:none;min-width:0;box-sizing:border-box}
+  #home3d-root .rx-video-controls:has(>[data-video-more]){grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+  #home3d-root .rx-video-controls:has(>[data-video-more])>.rx-video-device:nth-child(n+3):not([data-expanded=true]){display:none}
+  #home3d-root .rx-video-controls .rx-video-device>button:first-child{padding:5px 6px;overflow:hidden}
+  #home3d-root .rx-video-device>button:first-child strong,#home3d-root .rx-video-device>button:first-child span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #home3d-root .rx-video-controls .rx-video-power{width:44px;min-width:44px;max-width:44px;padding:5px 0;font-size:0}
+  #home3d-root .rx-video-controls .rx-video-power::after{content:'⏻';font-size:20px;line-height:1}
+  #home3d-root .rx-video-controls [data-video-more]{max-width:none;min-width:44px;padding:7px 8px;font-size:11px}
+  #home3d-root .rx-video-device[data-expanded=true]{display:flex;grid-column:1/-1;width:100%;max-width:none;min-width:0}
+}
+
+/* Media and scan views use document flow instead of the 3D canvas overlays. */
+#home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .h3-workspace{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:0}
+#home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .h3-workspace> :not(.rx-header):not(.h3-toolbar){grid-column:1/-1;min-width:0}
+#home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .h3-toolbar{position:static;grid-column:2;grid-row:1;inset:auto;max-width:none;margin:12px 12px 8px;justify-content:flex-end}
+#home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .rx-header{position:relative;grid-column:1;grid-row:1;inset:auto;max-width:none;width:auto;margin:12px 0 8px 12px;min-height:44px;align-items:center}
+#home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .rx-header.rx-family-tools{max-width:none}
+#home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .hc-room-context{position:relative;inset:auto;justify-self:stretch;width:auto;max-width:none;margin:0 12px 8px;padding:6px 10px;border-radius:8px;box-shadow:none;background:transparent;backdrop-filter:none}
+#home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .rx-status{position:relative;inset:auto;max-width:none;margin:0 12px 8px;box-shadow:none;backdrop-filter:none}
+#home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .rx-panel{min-height:0;padding:4px 12px 12px}
+#home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .rx-extra-views>div>button{white-space:normal;overflow-wrap:anywhere}
+#home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .rx-scan-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;margin:2px 0 16px}
+#home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .rx-scan-heading h2{font-size:18px;line-height:1.4;margin:0}
+#home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .rx-scan-heading p{grid-column:1/-1;grid-row:2;margin:0;font-size:12px;line-height:1.6;color:var(--h3-muted)}
+#home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .rx-scan-heading>div{grid-column:2;grid-row:1;display:flex;gap:6px;flex-wrap:wrap}
+#home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .rx-scan-heading button{min-height:44px;font-size:12px;padding:7px 12px}
+#home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .rx-scan-tools{align-items:center;margin:0 0 12px}
+#home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .rx-scan-stage[hidden]{display:none}
+@media(max-width:720px){
+ #home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .h3-workspace{grid-template-columns:minmax(0,1fr)}
+ #home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .rx-header{grid-column:1;grid-row:1;margin:10px 10px 6px}
+ #home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .h3-toolbar{grid-column:1;grid-row:2;justify-content:flex-start;margin:0 10px 8px}
+ #home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .h3-toolbar .h3-actions{justify-content:flex-start}
+ #home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .rx-panel{padding:4px 10px 12px}
+ #home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .hc-room-context,#home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .rx-status{margin-inline:10px}
+ #home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .rx-scan-heading{grid-template-columns:minmax(0,1fr)}
+ #home3d-root[data-space-view="real"]:not([data-unified-toolbar="true"]) .rx-scan-heading>div{grid-column:1;grid-row:3}
+ #home3d-root .rx-scan-tools [data-scan-status]{min-width:0;overflow-wrap:anywhere}
+}
+
+
+/* Family browsing has one toolbar. Legacy/edit controls keep their original
+   layout outside this explicit mode; menus reuse the original action nodes. */
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .h3-workspace{display:flex;flex-direction:column;overflow:visible}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .h3-workspace>.h3-toolbar,
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .h3-stage-shell>.h3-camera-tools{display:none!important}
+#home3d-root .h3-space-toolbar[hidden]{display:none!important}
+#home3d-root .h3-space-toolbar{position:relative;z-index:20;display:flex;flex:0 0 auto;align-items:center;justify-content:flex-start;gap:6px;min-width:0;min-height:60px;padding:7px 12px;box-sizing:border-box;border-bottom:1px solid var(--h3-line);border-radius:14px 14px 0 0;background:var(--h3-panel)}
+#home3d-root .h3-space-toolbar>button,
+#home3d-root .h3-space-toolbar>span>button,
+#home3d-root .h3-space-toolbar>details>summary{display:flex;align-items:center;justify-content:center;gap:5px;min-width:60px;min-height:44px;margin:0;padding:8px 12px;box-sizing:border-box;border:1px solid transparent;border-radius:8px;background:transparent;box-shadow:none;backdrop-filter:none;color:var(--h3-text);font:inherit;font-size:13px;font-weight:500;line-height:1.3;white-space:nowrap;cursor:pointer;list-style:none}
+#home3d-root .h3-space-toolbar>span{display:flex;align-items:center;min-width:0}
+#home3d-root .h3-space-toolbar>details{position:relative;margin:0;min-width:0}
+#home3d-root .h3-space-toolbar>details>summary::-webkit-details-marker{display:none}
+#home3d-root .h3-space-toolbar>details>summary::after{content:'⌄';font-size:12px;color:var(--h3-muted)}
+#home3d-root .h3-space-toolbar>details[open]>summary,
+#home3d-root .h3-space-toolbar>button[aria-pressed="true"]{background:var(--active-surface);color:var(--h3-accent)}
+#home3d-root .h3-space-toolbar>button:hover:not(:disabled),
+#home3d-root .h3-space-toolbar>span>button:hover:not(:disabled),
+#home3d-root .h3-space-toolbar>details>summary:hover{background:var(--field-bg)}
+#home3d-root .h3-space-toolbar :is(button,summary,select):focus-visible{outline:2px solid var(--h3-accent);outline-offset:2px}
+#home3d-root .h3-space-toolbar :is(button,select):disabled{opacity:.45;cursor:default}
+#home3d-root .h3-space-view-menu,
+#home3d-root .h3-space-more-menu{position:absolute;z-index:30;top:calc(100% + 8px);display:grid;gap:3px;width:220px;max-width:calc(100vw - 40px);max-height:min(60dvh,480px,max(88px,calc(100dvh - 210px)));overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:6px;border:1px solid var(--h3-line);border-radius:12px;background:var(--h3-panel);box-shadow:0 10px 28px #0004}
+#home3d-root .h3-space-view-menu{left:0;right:auto}
+#home3d-root .h3-space-more-menu{left:auto;right:0;width:280px}
+#home3d-root .h3-space-toolbar>details:not([open])>div{display:none}
+#home3d-root .h3-space-toolbar :is(.h3-space-view-menu,.h3-space-more-menu) :is(button,select){display:flex;align-items:center;justify-content:flex-start;width:100%;max-width:none;min-width:0;min-height:44px;box-sizing:border-box;margin:0;padding:9px 11px;border:1px solid transparent;border-radius:7px;background:transparent!important;box-shadow:none;backdrop-filter:none;font-size:13px;font-weight:400;text-align:left;white-space:normal;overflow-wrap:anywhere}
+#home3d-root .h3-space-toolbar .h3-space-view-menu button[aria-pressed="true"]{background:var(--active-surface)!important;color:var(--h3-accent)}
+#home3d-root .h3-space-toolbar .h3-space-more-menu :is(.h3-popup-links,.rx-header,.rx-calibration){position:static;inset:auto;display:grid;gap:3px;width:auto;max-width:none;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none}
+#home3d-root .h3-space-toolbar .rx-extra-views,
+#home3d-root .h3-space-toolbar .rx-extra-actions{display:contents;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+#home3d-root .h3-space-toolbar .rx-extra-views>summary{display:none}
+#home3d-root .h3-space-toolbar .rx-extra-views>div{position:static;inset:auto;display:contents;width:auto;min-width:0;max-width:none;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+#home3d-root .h3-space-toolbar .rx-calibration>span{display:block;margin:0;padding:5px 10px;color:var(--h3-muted);font-size:11px;line-height:1.5}
+#home3d-root .h3-space-toolbar .rx-calibration>span:empty{display:none}
+#home3d-root .h3-space-toolbar [hidden]{display:none!important}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .h3-workspace:has(>.h3-stage-shell:not([hidden])){height:var(--h3-workspace-height,calc(100dvh - 84px));min-height:0}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .h3-stage-shell{flex:1 1 auto;height:auto;min-height:0;border-radius:0 0 14px 14px}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .hc-room-context{position:relative;inset:auto;flex:0 0 auto;justify-self:stretch;width:auto;max-width:none;min-height:44px;box-sizing:border-box;margin:0;padding:0 12px;border:0;border-bottom:1px solid var(--h3-line);border-radius:0;box-shadow:none;background:transparent;backdrop-filter:none;color:var(--h3-muted)}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .hc-room-context>.hc-context-status{flex:1 1 auto;min-width:0}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .hc-room-context>.hc-insights>summary{min-height:44px;padding:10px 2px}
+
+#home3d-root[data-unified-toolbar="true"][data-edit="false"][data-space-view="real"] .rx-status{position:relative;inset:auto;justify-self:stretch;width:auto;max-width:none;margin:8px 12px 0;padding:6px 10px;border-radius:8px;box-shadow:none;background:transparent;backdrop-filter:none}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"][data-space-view="real"] .rx-panel{min-height:0;padding:12px}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .rx-workspace:has(>.rx-devices:not([open]))>.rx-visual{grid-row:auto}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .rx-workspace>.rx-devices:not([open]){display:contents}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .rx-devices:not([open])>summary,
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .rx-devices:not([open])>[data-rx-devices]{display:none}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .rx-scan-heading{display:grid;gap:5px;margin:0 0 14px}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .rx-scan-heading h2{margin:0;font-size:18px;line-height:1.4}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .rx-scan-heading p{margin:0;color:var(--h3-muted);font-size:12px;line-height:1.6}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .rx-scan-heading>div{display:none}
+@media(max-width:720px){
+ #home3d-root .h3-space-toolbar{min-height:58px;gap:2px;padding:6px;justify-content:stretch}
+ #home3d-root .h3-space-toolbar>button,#home3d-root .h3-space-toolbar>span,#home3d-root .h3-space-toolbar>details{flex:1 1 0;min-width:0}
+ #home3d-root .h3-space-toolbar>button,#home3d-root .h3-space-toolbar>span>button,#home3d-root .h3-space-toolbar>details>summary{width:100%;min-width:0;padding:8px 4px;font-size:12px}
+ #home3d-root .h3-space-toolbar>details>summary::after{font-size:10px}
+ #home3d-root .h3-space-more-menu{max-width:calc(100vw - 32px);width:260px}
+ #home3d-root .h3-space-view-menu{left:0;width:210px;max-width:calc(100vw - 96px)}
+ #home3d-root[data-unified-toolbar="true"][data-edit="false"] .h3-workspace:has(>.h3-stage-shell:not([hidden])){height:var(--h3-workspace-height,calc(100dvh - 246px));min-height:0}
+ #home3d-root[data-unified-toolbar="true"][data-edit="false"] .hc-room-context{padding-inline:10px;font-size:11px}
+
+ #home3d-root[data-unified-toolbar="true"][data-edit="false"][data-space-view="real"] .rx-status{margin-inline:10px}
+ #home3d-root[data-unified-toolbar="true"][data-edit="false"][data-space-view="real"] .rx-panel{padding:10px}
+}
+
+
+/* A restrained warm cue for reported-on lamps; other domains keep their own accent. */
+#home3d-root .rx-video-device[data-domain="light"][data-on="true"]{border-color:#d6a15d66;background:linear-gradient(130deg,#c88a3b1c,#ffffff04);box-shadow:inset 0 0 0 1px #d6a15d10}
+#home3d-root .rx-video-device[data-domain="light"][data-on="true"]>button:first-child span{color:#e7bc80}
+#home3d-root .rx-video-device[data-domain="light"][data-on="true"]>.rx-video-power{background:#c8903b24;color:#f4d09a}
+
+/* One measured viewport budget includes the toolbar and status, never the app navigation. */
+#home3d-root[data-unified-toolbar="true"][data-edit="false"]:is(:fullscreen,.h3-immersive-fallback){height:var(--h3-visible-height,100dvh);overflow:hidden;padding:10px;box-sizing:border-box}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"].h3-immersive-fallback{top:var(--h3-visible-top,0px);bottom:auto}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"]:is(:fullscreen,.h3-immersive-fallback) .h3-workspace:has(>.h3-stage-shell:not([hidden])){height:var(--h3-workspace-height,calc(100dvh - 20px));min-height:0}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"]:is(:fullscreen,.h3-immersive-fallback) .h3-stage-shell{flex:1 1 0;height:auto;min-height:0;max-height:none}
+@media(max-width:720px){
+ #home3d-root[data-unified-toolbar="true"][data-edit="false"]{margin-bottom:0}
+ /* The transparent border retains a 44px hit area around a quieter 30px label. */
+ #home3d-root .h3-labels>button.h3-room-label{min-height:44px;min-width:44px;padding:3px 8px;border:7px solid transparent;background-clip:padding-box;border-radius:14px;font-size:11px;box-shadow:none;gap:4px}
+ #home3d-root .h3-room-label .h3-presence-badge{font-size:9px;padding:2px 3px}
+}
+
+#home3d-root[data-unified-toolbar="true"][data-edit="false"][data-space-view="real"] .h3-workspace{height:var(--h3-workspace-height,calc(100dvh - 84px));min-height:0}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"][data-space-view="real"] .rx-panel{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"][data-space-view="real"]:is(:fullscreen,.h3-immersive-fallback) .h3-workspace{height:var(--h3-workspace-height,calc(100dvh - 20px));min-height:0}
+
+#home3d-root .h3-space-toolbar :is(.h3-space-view-menu,.h3-space-more-menu){max-height:min(480px,max(88px,calc(var(--h3-workspace-height, var(--h3-visible-height,100dvh)) - 68px)))}
+
+/* A selected room has one nonmodal device rail. The scene and its labels share
+   the remaining rectangle so the room stays visible while devices are used. */
+#home3d-root[data-edit="false"] .h3-stage-shell:has(>.h3-inspector[data-room-cards="true"]:not([hidden])){--h3-room-rail:clamp(260px,32%,360px)}
+#home3d-root[data-edit="false"] .h3-stage-shell:has(>.h3-inspector[data-room-cards="true"]:not([hidden]))>:is(.h3-scene,.h3-labels){right:calc(var(--h3-room-rail) + 12px)}
+#home3d-root[data-edit="false"] .h3-inspector[data-room-cards="true"]{top:8px;bottom:8px;right:8px;left:auto;width:var(--h3-room-rail);height:auto;max-height:none;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;border-radius:14px;background:var(--panel);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 4px 18px #0002}
+#home3d-root[data-edit="false"] .h3-inspector[data-room-cards="true"][hidden]{display:none!important}
+#home3d-root .h3-inspector[data-room-cards="true"]>.h3-panel-header{position:relative;flex:0 0 auto;padding:6px 10px;gap:2px}
+#home3d-root .h3-inspector[data-room-cards="true"]>.h3-inspector-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px;scroll-padding-block:12px;touch-action:pan-y}
+#home3d-root .h3-inspector[data-room-cards="true"] .h3-inspector-body>h2{font-size:19px;margin-bottom:4px}
+#home3d-root [data-room-sheet-expand]{display:none}
+#home3d-root .h3-room-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+#home3d-root .h3-room-card-grid>.h3-room-device{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;min-width:0;margin:0;padding:7px;border:1px solid transparent;border-radius:12px;background:color-mix(in srgb,var(--field-bg) 72%,transparent);box-sizing:border-box;overflow:hidden}
+#home3d-root .h3-room-card-grid>.h3-room-device>button[data-room-device-control]{display:flex;align-items:center;min-width:0;min-height:64px;width:100%;padding:3px;margin:0;border:0;background:transparent!important;box-shadow:none;text-align:left}
+#home3d-root .h3-room-card-grid>.h3-room-device>button[data-room-device-control]>span:last-child:not(:first-child){display:none}
+#home3d-root .h3-room-card-grid .h3-room-card-name{display:block;min-width:0;color:var(--h3-text);font-size:13px;line-height:1.45;font-weight:600;overflow-wrap:anywhere;white-space:normal}
+#home3d-root .h3-room-card-grid .h3-room-card-state{display:block;white-space:normal;overflow-wrap:anywhere;font-size:11px;line-height:1.5;color:var(--h3-muted);margin-top:4px}
+#home3d-root .h3-room-card-grid .h3-room-power{min-width:44px}
+#home3d-root .h3-room-card-grid .h3-room-power button{width:44px;min-width:44px;min-height:44px;padding:6px;font-size:21px;border-color:transparent;background:transparent!important}
+#home3d-root .h3-room-card-grid .h3-room-device>.device-inline-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0}
+#home3d-root .h3-room-card-grid .device-inline-actions button{min-width:44px;min-height:44px;margin:0;padding:6px;font-size:11px;flex:1}
+#home3d-root .h3-room-card-grid .h3-room-feedback{margin:0;padding:6px;font-size:11px}
+#home3d-root .h3-room-card-grid .h3-room-device[data-domain="light"][data-on="true"]{background:color-mix(in srgb,#d79a44 13%,var(--field-bg));border-color:color-mix(in srgb,#d79a44 48%,var(--h3-line))}
+#home3d-root .h3-room-card-grid .h3-room-device[data-domain="light"][data-on="true"] .h3-room-power button{color:#e5b76e;background:color-mix(in srgb,#d79a44 16%,var(--panel))!important}
+#home3d-root .h3-room-card-grid button:focus-visible{outline:2px solid var(--h3-accent);outline-offset:-2px}
+@media(max-width:720px){
+ #home3d-root[data-edit="false"] .h3-stage-shell:has(>.h3-inspector[data-room-cards="true"]:not([hidden])){--h3-room-sheet:46%}
+ #home3d-root[data-edit="false"][data-room-panel="expanded"] .h3-stage-shell:has(>.h3-inspector[data-room-cards="true"]:not([hidden])){--h3-room-sheet:76%}
+ #home3d-root[data-edit="false"] .h3-stage-shell:has(>.h3-inspector[data-room-cards="true"]:not([hidden]))>:is(.h3-scene,.h3-labels){right:0;bottom:calc(var(--h3-room-sheet) + 8px)}
+ #home3d-root[data-edit="false"] .h3-inspector[data-room-cards="true"]{left:0;right:0;top:auto;bottom:0;width:100%;height:var(--h3-room-sheet);max-height:none;border-radius:16px 16px 0 0;border-bottom:0;box-shadow:0 -5px 18px #0002}
+ #home3d-root .h3-inspector[data-room-cards="true"]>.h3-panel-header{padding:4px 10px}
+ #home3d-root .h3-inspector[data-room-cards="true"]>.h3-panel-header::before{content:'';position:absolute;top:4px;left:calc(50% - 15px);width:30px;height:3px;border-radius:4px;background:var(--h3-line);pointer-events:none}
+ #home3d-root .h3-inspector[data-room-cards="true"]>.h3-inspector-body{padding:8px 12px 12px}
+ #home3d-root .h3-inspector[data-room-cards="true"] [data-room-sheet-expand]{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;font-size:12px}
+ #home3d-root .h3-room-card-grid{gap:7px}
+}
+@media(max-width:359px){#home3d-root .h3-room-card-grid{grid-template-columns:minmax(0,1fr)}}
+/* Multi-action devices need a full row; their open/stop/close targets remain
+   side by side rather than forming a tall stack in a narrow half-width card. */
+#home3d-root .h3-room-card-grid>.h3-room-device:has(>.device-inline-actions){grid-column:1/-1}
+#home3d-root .h3-room-card-grid>.h3-room-device:has(>.device-inline-actions)>button[data-room-device-control]{grid-column:1/-1;min-height:48px}
+#home3d-root .h3-room-card-grid>.h3-room-device>.device-inline-actions{flex-direction:row}
+#home3d-root .h3-labels>button.h3-room-label[data-selected="true"]{color:var(--h3-accent);box-shadow:inset 0 0 0 1px var(--h3-accent)}
+/* Short phones reserve enough height to expose useful device rows; expanded
+   mode retains its ordinary 76% budget. */
+@media(max-width:720px) and (max-height:740px){
+ #home3d-root[data-edit="false"][data-room-panel="open"] .h3-stage-shell:has(>.h3-inspector[data-room-cards="true"]:not([hidden])){--h3-room-sheet:56%}
+}
+
+/* Keep one visual hierarchy: selected room, device name, then its current state.
+   Short labels live in accessible names/tooltips rather than repeated buttons. */
+#home3d-root .h3-inspector[data-room-cards="true"]>.h3-panel-header{min-height:56px;padding:6px 12px;box-sizing:border-box;border-bottom-color:transparent}
+#home3d-root .h3-room-card-heading{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;margin-right:auto}
+#home3d-root .h3-inspector .h3-room-card-heading select[data-room-card-select]{display:block;width:auto;max-width:100%;min-width:0;min-height:44px;margin:0;padding:5px 24px 5px 0;border:0;border-radius:4px;background-color:transparent;color:var(--h3-text);font-size:18px;font-weight:600;line-height:1.3;text-overflow:ellipsis}
+#home3d-root .h3-room-card-count{flex:0 0 auto;white-space:nowrap;color:var(--h3-muted);font-size:11px;font-weight:400}
+#home3d-root .h3-inspector[data-room-cards="true"] .h3-room-card-grid .h3-room-power button:hover:not(:disabled){background:var(--field-bg)!important}
+#home3d-root .h3-inspector[data-room-cards="true"] [data-room-sheet-expand]{font-size:21px}
+@media(max-width:720px){
+ #home3d-root .h3-inspector[data-room-cards="true"]>.h3-panel-header{padding:6px 10px}
+ #home3d-root .h3-inspector[data-room-cards="true"] .h3-inspector-fold{display:none}
+ #home3d-root .h3-inspector[data-room-cards="true"]>.h3-panel-header::before{display:none}
+ #home3d-root .h3-inspector[data-room-cards="true"]>.h3-inspector-body{padding-top:0}
+ #home3d-root .h3-inspector[data-room-cards="true"] [data-room-sheet-expand]{font-size:21px}
+}
+#home3d-root .h3-room-card-heading[hidden]{display:none!important}
+#home3d-root[data-edit="false"] .h3-room-label[data-focus-context="other"]{opacity:.48;box-shadow:none}
+#home3d-root[data-edit="false"] .h3-room-label[data-focus-context="other"] .h3-presence-badge{display:none}
+#home3d-root[data-edit="false"] .h3-room-label[data-focus-context="other"]:is(:hover,:focus-visible){opacity:1}
+#home3d-root[data-edit="false"] .h3-room-label[data-focus-context="selected"]{background-color:color-mix(in srgb,var(--h3-accent) 12%,var(--h3-panel));color:var(--h3-text)}
+#home3d-root .h3-inspector[data-room-cards="true"]>.h3-panel-header>button{flex:0 0 44px;min-width:44px;min-height:44px;white-space:nowrap}
+#home3d-root .h3-room-card-grid>.h3-room-device>button[data-room-device-control]>.h3-room-card-name{color:var(--h3-text);font-size:13px;font-weight:600}
+/* The view itself remains the dominant surface; three touch-sized tools. */
+#home3d-root[data-unified-toolbar="true"] .h3-space-toolbar{min-height:48px;padding:2px 8px;gap:4px;justify-content:flex-end;background:transparent}
+#home3d-root[data-unified-toolbar="true"] .h3-space-toolbar>details,
+#home3d-root[data-unified-toolbar="true"] .h3-space-toolbar>span{flex:0 0 auto}
+#home3d-root[data-unified-toolbar="true"] .h3-space-toolbar>details>summary{min-width:56px;min-height:44px;width:auto;padding:6px 10px}
+#home3d-root[data-unified-toolbar="true"] .h3-space-toolbar>[data-space-immersive]>button{min-width:44px;min-height:44px;width:44px;padding:6px;font-size:20px}
+/* Portrait tablets need a useful canvas rather than two narrow columns. */
+@media(min-width:721px) and (max-width:900px){
+ #home3d-root[data-edit="false"] .h3-stage-shell:has(>.h3-inspector[data-room-cards="true"]:not([hidden])){--h3-room-sheet:42%}
+ #home3d-root[data-edit="false"][data-room-panel="expanded"] .h3-stage-shell:has(>.h3-inspector[data-room-cards="true"]:not([hidden])){--h3-room-sheet:72%}
+ #home3d-root[data-edit="false"] .h3-stage-shell:has(>.h3-inspector[data-room-cards="true"]:not([hidden]))>:is(.h3-scene,.h3-labels){right:0;bottom:calc(var(--h3-room-sheet) + 8px)}
+ #home3d-root[data-edit="false"] .h3-inspector[data-room-cards="true"]{left:0;right:0;top:auto;bottom:0;width:100%;height:var(--h3-room-sheet);border-radius:14px 14px 0 0}
+ #home3d-root .h3-inspector[data-room-cards="true"] [data-room-sheet-expand]{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
+ #home3d-root .h3-room-card-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #home3d-root .h3-inspector[data-room-cards="true"] .h3-inspector-fold{display:none}
+}
+
+/* One quiet canvas header: live context on the left, view tools on the right. */
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .h3-workspace{border-color:color-mix(in srgb,var(--h3-line) 70%,transparent);box-shadow:none;border-radius:12px}
+#home3d-root[data-unified-toolbar="true"] .h3-space-toolbar{min-height:52px;gap:4px;padding:3px 10px;background:transparent;border-bottom-color:color-mix(in srgb,var(--h3-line) 65%,transparent);border-radius:12px 12px 0 0}
+#home3d-root[data-unified-toolbar="true"] .h3-space-toolbar>.h3-space-context{display:block;flex:1 1 auto;min-width:0;margin-right:auto}
+#home3d-root[data-unified-toolbar="true"] .h3-space-toolbar>.h3-space-quick{display:flex;flex:0 0 auto;align-items:center;gap:4px;padding-right:8px;margin-right:4px;border-right:1px solid var(--h3-line)}
+#home3d-root[data-unified-toolbar="true"] .h3-space-toolbar>.h3-space-quick:empty{display:none}
+#home3d-root[data-unified-toolbar="true"] .h3-space-quick>button{min-width:44px;min-height:44px;width:auto;margin:0;padding:6px 10px;border:0;border-radius:6px;background:transparent;color:var(--h3-text);font-size:13px;line-height:1.3;white-space:nowrap;box-shadow:none}
+#home3d-root[data-unified-toolbar="true"] .h3-space-quick>button:hover:not(:disabled){background:var(--field-bg)}
+@media(min-width:900px){#home3d-root[data-unified-toolbar="true"] .h3-space-toolbar>.h3-space-context{max-width:320px}}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .h3-space-context>.hc-room-context{position:static;inset:auto;display:flex;align-items:center;justify-content:flex-start;gap:8px;width:auto;max-width:none;min-height:44px;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;font-size:12px;color:var(--h3-muted)}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .h3-space-context .hc-context-status{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow:hidden}
+#home3d-root[data-unified-toolbar="true"] .h3-space-context .hc-context-status strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:400;line-height:1.4;color:var(--h3-muted)}
+#home3d-root[data-unified-toolbar="true"] .h3-space-context .hc-context-status>span{display:none}
+#home3d-root[data-unified-toolbar="true"] .h3-space-context [data-hc-retry]{flex:0 0 auto;min-width:44px;min-height:44px;padding:4px;font-size:11px}
+#home3d-root[data-unified-toolbar="true"] .h3-space-context .hc-insights{position:static;flex:0 0 auto;margin:0;padding:0;border:0}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .h3-space-context .hc-insights>summary{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;box-sizing:border-box;padding:6px;border:0;border-radius:6px;background:transparent;font-size:12px;color:var(--h3-muted);list-style:none;white-space:nowrap;cursor:pointer}
+#home3d-root[data-unified-toolbar="true"] .h3-space-context .hc-insights>summary::-webkit-details-marker{display:none}
+#home3d-root[data-unified-toolbar="true"] .h3-space-context .hc-insights[open]>summary{color:var(--h3-text);background:var(--field-bg)}
+#home3d-root[data-unified-toolbar="true"][data-edit="false"] .h3-space-context .hc-insights-body{position:absolute;top:calc(100% + 6px);left:0;right:auto;bottom:auto;z-index:40;width:min(420px,calc(100vw - 28px));max-width:calc(100vw - 28px);max-height:min(62dvh,520px);box-sizing:border-box;overflow:auto;overscroll-behavior:contain;margin:0;padding:16px;border:1px solid var(--h3-line);border-radius:12px;background:var(--h3-panel);box-shadow:0 12px 36px #0003;backdrop-filter:none}
+#home3d-root[data-unified-toolbar="true"] .h3-space-toolbar>details>summary{min-width:52px;padding-inline:8px;font-size:12px;color:var(--h3-muted)}
+#home3d-root[data-unified-toolbar="true"] .h3-space-toolbar>[data-space-immersive]>button{color:var(--h3-muted);font-size:18px}
+@media(max-width:720px){
+ #home3d-root[data-unified-toolbar="true"] .h3-space-toolbar{padding:3px 6px;gap:2px}
+ #home3d-root[data-unified-toolbar="true"] .h3-space-toolbar>.h3-space-context{margin-right:2px}
+ #home3d-root[data-unified-toolbar="true"] .h3-space-context .hc-context-status strong{font-size:11px}
+ #home3d-root[data-unified-toolbar="true"] .h3-space-context .hc-room-context{gap:2px}
+ #home3d-root[data-unified-toolbar="true"] .h3-space-toolbar>details>summary{min-width:48px;padding-inline:5px}
+}
+
+/* Airers share the room card and dispatch path; nested controls need their own layout. */
+#home3d-root .h3-room-card-grid>.h3-room-device:has(>.h3-airer-controls){grid-column:1/-1}
+#home3d-root .h3-room-card-grid>.h3-room-device:has(>.h3-airer-controls)>button[data-room-device-control]{grid-column:1/-1;min-height:44px}
+#home3d-root .h3-airer-controls{grid-column:1/-1;min-width:0;width:100%;box-sizing:border-box;padding:8px 6px 4px;font-size:13px;line-height:1.4}
+#home3d-root .h3-airer-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px;color:var(--h3-muted)}
+#home3d-root .h3-airer-heading strong{font-size:14px;font-weight:600;color:var(--h3-text);text-align:right}
+#home3d-root .h3-airer-height{height:8px;overflow:hidden;border-radius:8px;background:color-mix(in srgb,var(--h3-text) 12%,transparent)}
+#home3d-root .h3-airer-height>span{display:block;width:var(--airer-height);height:100%;border-radius:inherit;background:var(--accent,#69c4ab)}
+#home3d-root .h3-airer-height[data-known="false"]{background:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--h3-text) 13%,transparent) 5px 10px)}
+#home3d-root .h3-airer-scale{display:flex;justify-content:space-between;margin:4px 0 8px;color:var(--h3-muted);font-size:11px}
+#home3d-root .h3-airer-controls .h3-airer-position{margin:0 0 10px;font-size:11px;line-height:1.5;color:var(--h3-muted)}
+#home3d-root .h3-airer-controls .device-inline-actions{display:flex;flex-wrap:nowrap;gap:6px;margin:0;padding:0}
+#home3d-root .h3-airer-controls .device-inline-actions .h3-airer-action{display:flex;align-items:center;justify-content:center;gap:7px;flex:1;min-width:0;width:auto;min-height:44px;margin:0;padding:8px 10px;border:1px solid var(--h3-line);border-radius:9px;background:var(--panel);color:var(--h3-text);font-size:13px;line-height:1.3;text-align:center;cursor:pointer}
+#home3d-root .h3-airer-controls .h3-airer-action::before{content:"";display:block;flex:none;width:16px;height:16px;background:currentColor;mask:var(--airer-icon) center/contain no-repeat}
+#home3d-root .h3-airer-action[data-airer-direction="up"]{--airer-icon:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="m5 11 7-7 7 7-1.4 1.4L13 7.8V21h-2V7.8l-4.6 4.6z"/%3E%3C/svg%3E')}
+#home3d-root .h3-airer-action[data-airer-direction="down"]{--airer-icon:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="m5 13 7 7 7-7-1.4-1.4-4.6 4.6V3h-2v13.2l-4.6-4.6z"/%3E%3C/svg%3E')}
+#home3d-root .h3-airer-action[data-airer-direction="stop"]{--airer-icon:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Crect x="5" y="5" width="14" height="14" rx="2"/%3E%3C/svg%3E')}
+#home3d-root .h3-airer-action[data-airer-direction="light"]{--airer-icon:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M12 2a7 7 0 0 0-4 12.75V18h8v-3.25A7 7 0 0 0 12 2m2 11.7V16h-4v-2.3a5 5 0 1 1 4 0M9 20h6v2H9z"/%3E%3C/svg%3E')}
+#home3d-root .h3-airer-controls .h3-airer-action:hover:not(:disabled){border-color:var(--accent,#69c4ab);background:color-mix(in srgb,var(--accent,#69c4ab) 10%,var(--panel))}
+#home3d-root .h3-airer-controls .h3-airer-action:focus-visible{outline:2px solid var(--accent,#69c4ab);outline-offset:2px}
+#home3d-root .h3-airer-controls .h3-airer-action:disabled{opacity:.45;cursor:default}
+#home3d-root .h3-airer-light{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--h3-line);color:var(--h3-muted)}
+#home3d-root .h3-airer-light .device-inline-actions{flex:0 0 auto}
+#home3d-root .h3-airer-light[data-on="true"] .h3-airer-action{color:#dbad61;border-color:color-mix(in srgb,#dbad61 50%,var(--h3-line));background:color-mix(in srgb,#dbad61 12%,var(--panel))}
+@media(max-width:420px){#home3d-root .h3-airer-controls{padding:6px 3px 3px}#home3d-root .h3-airer-controls .device-inline-actions .h3-airer-action{padding:8px 7px;font-size:12px}}
+/* Keep detailed height semantics available to assistive technology without repeating them visually. */
+#home3d-root .h3-room-card-grid>.h3-room-device:has(>.h3-airer-controls) .h3-room-card-state,
+#home3d-root .h3-airer-controls .h3-airer-position,
+#home3d-root .h3-airer-heading>span:first-child{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+#home3d-root .h3-airer-heading strong{text-align:left}
+
+/* Ongoing local household questions and goal planning share the room workspace. */
+.hc-assistant{min-width:0;border-top:1px solid var(--h3-line,var(--line));margin-top:12px;padding-top:12px}
+.hc-assistant h4{font-size:13px;font-weight:600;margin:0 0 10px}
+.hc-assistant label{display:grid;gap:6px;font-size:12px}
+.hc-assistant input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;font:inherit;padding:8px;border:1px solid var(--h3-line,var(--line));border-radius:6px;background:var(--field-bg);color:inherit}
+.hc-assistant ol{padding-left:20px;overflow-wrap:anywhere;font-size:12px;line-height:1.6}
+.hc-assistant [data-ha-handoff]{min-height:44px;max-width:100%;white-space:normal}
+.hc-assistant a{display:block;margin:8px 0}.hc-assistant [hidden]{display:none!important}
+
+/* Keep the existing diagnostic task directly discoverable in the 3D workspace. */
+#home3d-root .h3-space-toolbar [data-space-diagnostics]{flex:0 0 auto}
+#home3d-root .h3-space-toolbar [data-space-diagnostics]>button{min-height:44px;min-width:60px;padding:6px;font-size:12px}
+#home3d-root .h3-navigation-guide{position:absolute;left:12px;bottom:12px;margin:0;padding:6px 10px;max-width:calc(100% - 24px);box-sizing:border-box;z-index:3;border-radius:8px;background:var(--h3-panel,#202826);color:var(--h3-muted,#bcc6c0);font-size:12px;line-height:1.5;pointer-events:none}
+#home3d-root .h3-space-toolbar [data-h3="navigationBack"]{min-height:44px;white-space:nowrap;padding-inline:6px;font-size:12px}
+#home3d-root .h3-space-toolbar :is([data-h3="navigationBack"],[data-h3="interior"]){min-width:44px;min-height:44px;padding-inline:6px}
+#home3d-root .h3-navigation-map{position:absolute;top:10px;right:10px;z-index:8;width:176px;max-width:calc(100% - 20px);box-sizing:border-box;margin:0;border:1px solid var(--h3-line);border-radius:10px;background:var(--h3-panel,#202826);color:var(--h3-text,#eef2ee);overflow:hidden}
+#home3d-root .h3-navigation-map[hidden]{display:none!important}
+#home3d-root .h3-navigation-map>summary{display:flex;align-items:center;gap:7px;min-height:44px;box-sizing:border-box;padding:8px 10px;font-size:12px;cursor:pointer;list-style:none}
+#home3d-root .h3-navigation-map>summary::-webkit-details-marker{display:none}
+#home3d-root .h3-navigation-map>summary::before{content:'▸';color:var(--h3-muted)}
+#home3d-root .h3-navigation-map[open]>summary::before{content:'▾'}
+#home3d-root .h3-navigation-map svg{display:block;width:100%;height:112px;overflow:hidden}
+#home3d-root .h3-map-room{cursor:pointer}
+#home3d-root .h3-map-room path{fill:var(--h3-bg,#17212c);stroke:var(--h3-muted,#b4c0bd);stroke-width:1;vector-effect:non-scaling-stroke}
+#home3d-root .h3-map-room[data-current] path{fill:color-mix(in srgb,var(--h3-accent,#8abaff) 25%,var(--h3-bg,#17212c));stroke:var(--h3-accent,#8abaff);stroke-width:2}
+#home3d-root .h3-map-room text{fill:var(--h3-text,#eef2ee);font-family:inherit}
+#home3d-root .h3-map-eye,#home3d-root .h3-map-heading{fill:var(--h3-accent,#8abaff);stroke:var(--h3-panel,#202826);stroke-width:1;vector-effect:non-scaling-stroke}
+#home3d-root .h3-map-waypoint{fill:var(--h3-muted,#b4c0bd)}
+#home3d-root .h3-navigation-map select{display:block;width:calc(100% - 12px);min-height:44px;margin:6px;box-sizing:border-box;font-size:12px}
+#home3d-root .h3-map-feedback{margin:6px 10px;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+#home3d-root .h3-navigation-map :is(summary,select,.h3-map-room):focus-visible{outline:2px solid var(--h3-accent,#8abaff);outline-offset:-2px}
+@media(max-width:720px){#home3d-root .h3-navigation-map{top:8px;right:8px;width:152px}#home3d-root .h3-navigation-map svg{height:96px}}
+
+/* Keep the destination visible while navigating an editing draft on phones. */
+@media(max-width:720px){
+ #home3d-root[data-edit-navigation] .h3-actions>button:not(:is([data-h3="edit"],[data-h3="save"],[data-h3="editCamera"],[data-h3="editFocus"],[data-h3="positionPick"],[data-h3="more"])){display:none}
+ #home3d-root[data-edit-navigation] .h3-toolbar{box-sizing:border-box;max-width:calc(100% - 20px);gap:4px}
+ #home3d-root[data-edit-navigation] .h3-toolbar .h3-brand{display:none}
+ #home3d-root[data-edit-navigation] .h3-toolbar .h3-actions{min-width:0;gap:4px;justify-content:flex-start}
+ #home3d-root[data-edit-navigation] .h3-toolbar .h3-actions button{min-height:44px;padding:6px 8px}
+}
+@media(min-width:721px){
+ #home3d-root[data-edit-navigation]:has(.h3-inspector:not([hidden])) .h3-navigation-map{right:calc(min(320px,30%) + 28px);top:112px}
+}
+
+/* An object task owns the inspector area. Keep the optional locator out of
+   both its header and its folded restore control; explicit edit navigation
+   retains its dedicated locator placement above. */
+#home3d-root:not([data-edit-navigation]) .h3-stage-shell:has(> .h3-inspector:not([hidden]),> .h3-inspector-restore:not([hidden])) .h3-navigation-map{display:none}
+@media(min-width:721px){
+ #home3d-root[data-edit="false"] .h3-inspector:not([data-room-cards="true"]){bottom:auto;height:auto}
+}
+
+/* A connected refrigerator keeps reported temperatures and common functions
+   together; all commands remain the shared native device controls. */
+.h3-fridge-panel{--fridge-cyan:#83dfed;display:grid;gap:16px;padding:2px 0 12px;min-width:0}
+.h3-fridge-identity{display:flex;align-items:center;gap:12px;min-width:0;padding:14px;border:1px solid #83dfed28;border-radius:16px;background:linear-gradient(135deg,#83dfed0d,transparent)}
+.h3-fridge-identity svg{width:38px;height:54px;flex:0 0 38px;fill:none;stroke:var(--fridge-cyan);stroke-width:1.5}
+.h3-fridge-identity>div{display:grid;gap:3px;min-width:0;flex:1}.h3-fridge-identity>div>span{font-size:10px;color:var(--fridge-cyan);letter-spacing:.12em}.h3-fridge-identity strong{font-size:17px;line-height:1.4;overflow-wrap:anywhere}.h3-fridge-identity small{font-size:10px;line-height:1.5;color:var(--h3-muted)}
+.h3-fridge-live{align-self:flex-start;font-size:10px;color:var(--fridge-cyan);white-space:nowrap;border:1px solid #83dfed38;border-radius:20px;padding:4px 6px}
+.h3-fridge-temperatures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.h3-fridge-temperature{position:relative;overflow:hidden;padding:15px 14px;display:grid;gap:5px;border:1px solid #83dfed25;border-radius:16px;background:linear-gradient(145deg,#83dfed10,#83dfed03);min-width:0}
+.h3-fridge-temperature>span{font-size:12px;color:var(--h3-muted)}.h3-fridge-temperature strong{display:flex;align-items:baseline;gap:4px;z-index:1}.h3-fridge-temperature b{font-size:38px;line-height:1.15;font-weight:500;font-variant-numeric:tabular-nums;color:var(--fridge-cyan)}.h3-fridge-temperature strong small{font-size:15px;color:var(--fridge-cyan)}.h3-fridge-temperature>small{font-size:10px;color:var(--h3-muted)}.h3-fridge-temperature[data-stale=true] strong{opacity:.65}
+.h3-fridge-zone{position:absolute;right:-9px;bottom:15px;width:56px;height:56px;border:1px solid #83dfed15;border-radius:50%;box-shadow:0 0 0 8px #83dfed05}.h3-fridge-zone.freeze{border-radius:8px;transform:rotate(45deg)}
+.h3-fridge-doors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.h3-fridge-doors>span{display:flex;align-items:center;flex-wrap:wrap;gap:4px 5px;padding:8px 9px;border-radius:9px;background:var(--field-bg);font-size:10px;color:var(--h3-muted);line-height:1.5;min-width:0;overflow-wrap:anywhere}.h3-fridge-doors i{width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:var(--h3-muted);opacity:.7}.h3-fridge-doors b{font-weight:500;color:var(--h3-text)}.h3-fridge-doors [data-open=true]{background:#d6a66414}.h3-fridge-doors [data-open=true] i{background:#e6b16a;opacity:1}.h3-fridge-doors [data-open=true] b{color:#e6b16a}
+.h3-fridge-section-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}.h3-fridge-section-heading h3{font-size:13px;margin:0!important}.h3-fridge-section-heading>span{font-size:10px;color:var(--h3-muted)}
+.h3-fridge-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.h3-fridge-control{padding:12px 10px;border:1px solid var(--h3-line);border-radius:13px;background:var(--field-bg);min-width:0;transition:border-color .15s,background .15s}.h3-fridge-control[data-active=true]{border-color:#83dfed5c;background:#83dfed0c}.h3-fridge-control-heading{display:grid;gap:4px;min-height:39px;margin-bottom:8px}.h3-fridge-control-heading h3{font-size:12px;line-height:1.4;margin:0!important;overflow-wrap:anywhere}.h3-fridge-control-heading>span{font-size:10px;color:var(--h3-muted)}.h3-fridge-control[data-active=true] .h3-fridge-control-heading>span{color:var(--fridge-cyan)}
+.h3-fridge-control .h3-panel-device-controls{padding:0;border:0;margin:0}.h3-fridge-control .device-inline-actions{display:flex;margin:0}.h3-fridge-control .device-inline-actions button{flex:1;min-width:44px;min-height:44px!important;font-size:12px;border-radius:9px}.h3-fridge-control[data-active=true] .device-inline-actions button{color:var(--fridge-cyan);border-color:#83dfed50}.h3-fridge-control .h3-panel-mode{margin:0;font-size:11px}.h3-fridge-control .h3-panel-mode select{width:100%;min-width:0;min-height:44px;font-size:12px}
+.h3-fridge-advanced{border-top:1px solid var(--h3-line);padding-top:10px}.h3-fridge-advanced summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:12px;color:var(--h3-muted)}.h3-fridge-advanced summary::before{content:'›';font-size:20px;margin-right:8px}.h3-fridge-advanced[open] summary::before{transform:rotate(90deg)}.h3-fridge-advanced>div{display:grid;gap:8px}.h3-fridge-empty{font-size:12px;color:var(--h3-muted);grid-column:1/-1}.h3-fridge-feedback{font-size:11px;line-height:1.5;margin-top:8px;color:var(--fridge-cyan)}
+@media(max-width:360px){.h3-fridge-live{display:none}.h3-fridge-identity{padding:12px;gap:9px}.h3-fridge-temperature{padding:12px}.h3-fridge-temperature b{font-size:34px}.h3-fridge-control{padding:10px 8px}.h3-fridge-doors{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.h3-fridge-control{transition:none}}
+.h3-fridge-controls>.h3-fridge-control:has(select){grid-column:1/-1}
+
+/* Appliance operation is a scrollable task in the existing inspector, not the
+   short furniture-description sheet. Keep its header reachable while the
+   native commands scroll inside the available canvas height. */
+#home3d-root[data-edit="false"] .h3-stage-shell>.h3-inspector:not([hidden]):has([data-fridge-panel]){display:flex;flex-direction:column;top:124px;bottom:76px;height:auto;min-height:0;max-height:none;overflow:hidden}
+#home3d-root[data-edit="false"] .h3-inspector:has([data-fridge-panel])>.h3-panel-header{flex:0 0 auto;position:relative}
+#home3d-root[data-edit="false"] .h3-inspector:has([data-fridge-panel])>.h3-inspector-body{flex:1 1 0%;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;padding-bottom:16px;scroll-padding-block:12px 24px}
+@media(max-width:720px){
+ #home3d-root[data-edit="false"] .h3-stage-shell>.h3-inspector:not([hidden]):has([data-fridge-panel]){top:auto;bottom:76px;height:min(70vh,calc(100% - 88px));max-height:calc(100% - 88px);left:8px;right:8px;width:auto}
+}
+
+/* Device-specific operating surfaces share native actions and reported facts. */
+#home3d-root .h3-panel-device-controls[data-presentation="full"]{--device-panel-accent:#85d9e6;display:grid;gap:12px;padding:0;border:0;min-width:0}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="light"]{--device-panel-accent:#ebcd8d}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="fan"]{--device-panel-accent:#8bddbd}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="climate"]{--device-panel-accent:#99c6ef}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="media_player"]{--device-panel-accent:#b6b3ef}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="vacuum"]{--device-panel-accent:#c9b5e7}
+.h3-panel-summary{display:grid;gap:10px;min-width:0}
+.h3-panel-summary-top{display:flex;gap:12px;align-items:center;padding:14px;border:1px solid color-mix(in srgb,var(--device-panel-accent) 24%,var(--h3-line));border-radius:15px;background:linear-gradient(140deg,color-mix(in srgb,var(--device-panel-accent) 8%,transparent),transparent);min-width:0}
+.h3-panel-glyph{display:grid;place-items:center;flex:0 0 42px;width:42px;height:48px;font-size:31px;color:var(--device-panel-accent);line-height:1}
+.h3-panel-summary-top>div{display:grid;gap:5px;min-width:0}.h3-panel-summary-top>div>span{font-size:11px;color:var(--device-panel-accent)}.h3-panel-summary-top strong{font-size:19px;line-height:1.4;font-weight:500;overflow-wrap:anywhere}.h3-panel-summary-top small{font-size:10px;line-height:1.5;color:var(--h3-muted)}
+.h3-panel-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.h3-panel-facts>div{display:grid;gap:8px;min-width:0;padding:13px;border-radius:13px;border:1px solid var(--h3-line);background:var(--field-bg)}.h3-panel-facts span{font-size:11px;color:var(--h3-muted)}.h3-panel-facts strong{font-size:22px;line-height:1.25;font-weight:500;font-variant-numeric:tabular-nums;color:var(--device-panel-accent);overflow-wrap:anywhere}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] .device-inline-actions{display:flex;gap:7px;margin:0;flex-wrap:wrap}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] .device-inline-actions button{flex:1 1 80px;min-height:48px;min-width:44px;border-radius:11px;font-size:13px}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="cover"] .device-inline-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] [data-panel-action="stop"]{border-color:var(--device-panel-accent);color:var(--device-panel-accent)}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] .h3-panel-range{border:1px solid var(--h3-line);border-radius:13px;padding:13px;background:var(--field-bg);margin:0;min-width:0}
+#home3d-root .h3-panel-range input[type="range"]{min-height:44px;touch-action:pan-y}
+#home3d-root .h3-panel-temperature{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;margin:10px 0}
+#home3d-root .h3-panel-temperature strong{font-size:25px;text-align:center;font-weight:500;font-variant-numeric:tabular-nums;color:var(--device-panel-accent,var(--h3-accent))}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] .h3-panel-mode{padding:12px;border:1px solid var(--h3-line);border-radius:12px;background:var(--field-bg);min-width:0}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] .h3-panel-mode select{min-width:0;min-height:44px;width:100%}
+.h3-panel-readonly{font-size:12px;color:var(--h3-muted);line-height:1.6;margin:0}
+@media(max-width:360px){.h3-panel-summary-top{padding:12px;gap:8px}.h3-panel-glyph{flex-basis:32px;width:32px;font-size:27px}.h3-panel-facts>div{padding:11px}.h3-panel-facts strong{font-size:20px}}
+/* A selected device's controls scroll inside the same inspector. Read-only
+   observations stay short; control-heavy panels cannot be clipped by the
+   compact furniture-description sizing rule. */
+#home3d-root[data-edit="false"] .h3-stage-shell>.h3-inspector:not([hidden]):has(.h3-panel-device-controls[data-presentation="full"]){display:flex;flex-direction:column;top:124px;bottom:auto;height:auto;min-height:0;max-height:calc(100% - 200px);overflow:hidden}
+#home3d-root[data-edit="false"] .h3-inspector:has(.h3-panel-device-controls[data-presentation="full"])>.h3-panel-header{flex:0 0 auto}
+#home3d-root[data-edit="false"] .h3-inspector:has(.h3-panel-device-controls[data-presentation="full"])>.h3-inspector-body{flex:0 1 auto;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;padding-bottom:16px;scroll-padding-block:12px 24px}
+@media(max-width:720px){#home3d-root[data-edit="false"] .h3-stage-shell>.h3-inspector:not([hidden]):has(.h3-panel-device-controls[data-presentation="full"]){top:auto;bottom:76px;max-height:calc(100% - 88px);left:8px;right:8px;width:auto}}
+
+/* Daily device controls lead; installation and circuit configuration stay secondary. */
+.h3-inspector .h3-device-quick-actions {display:flex;justify-content:flex-end;margin:8px 0 12px;}
+#home3d-root .h3-inspector .h3-device-quick-actions button {min-height:44px;padding:8px 12px;background:transparent;border-color:transparent;color:var(--h3-muted);font-size:12px;}
+.h3-inspector .h3-device-settings {margin-top:12px;border-top:1px solid var(--h3-line);}
+.h3-device-settings>summary {display:flex;align-items:center;justify-content:space-between;list-style:none;cursor:pointer;min-height:48px;padding:8px 0;color:var(--h3-muted);font-size:13px;}
+.h3-device-settings>summary::-webkit-details-marker {display:none;}
+.h3-device-settings>summary::after {content:'⌄';font-size:16px;}
+.h3-device-settings[open]>summary::after {content:'⌃';}
+.h3-device-settings-body {padding:0 0 8px;}
+.h3-inspector .h3-device-settings-body>.h3-row-actions {display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px;}
+#home3d-root .h3-inspector .h3-device-settings-body button {min-height:44px;font-size:13px;}
+.h3-inspector .h3-circuit-setting {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--h3-line);font-size:13px;}
+.h3-circuit-setting>span {min-width:0;}
+.h3-circuit-setting small {display:block;color:var(--h3-muted);font-size:12px;}
+#home3d-root .h3-inspector .h3-circuit-setting button {width:auto;flex:0 1 auto;min-height:44px;padding:8px 12px;font-size:12px;}
+.h3-device-settings>summary:focus-visible {outline:2px solid var(--h3-accent);outline-offset:2px;border-radius:6px;}
+
+/* Pointer capability covers touch tablets in both orientations. */
+@media(any-pointer:coarse){
+ #home3d-root .h3-workspace :is(button,select,summary){min-height:44px}
+ #home3d-root .h3-workspace button{min-width:44px}
+}
+@media(min-width:721px) and (max-width:1100px){
+ #home3d-root .h3-stage-shell>.h3-inspector:not([data-room-cards="true"]){width:min(320px,calc(100% - 32px))}
+}
+/* Short landscape screens reuse the side rail instead of a tiny bottom sheet.
+   The canvas receives its own remaining rectangle; controls scroll internally. */
+@media(any-pointer:coarse) and (min-width:560px) and (max-height:500px){
+ #home3d-root[data-edit="false"] .h3-stage-shell:has(>.h3-inspector[data-room-cards="true"]:not([hidden])){--h3-room-rail:min(280px,44%)}
+ #home3d-root[data-edit="false"] .h3-stage-shell:has(>.h3-inspector[data-room-cards="true"]:not([hidden]))>:is(.h3-scene,.h3-labels){right:calc(var(--h3-room-rail) + 12px);bottom:0}
+ #home3d-root[data-edit="false"] .h3-stage-shell>.h3-inspector:not([hidden]),
+ #home3d-root[data-edit="false"] .h3-stage-shell>.h3-inspector:not([hidden]):has(.h3-panel-device-controls[data-presentation="full"],[data-fridge-panel]){top:8px;bottom:max(8px,env(safe-area-inset-bottom,0px));right:max(8px,env(safe-area-inset-right,0px));left:auto;width:min(320px,44%);height:auto;max-height:none;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box}
+ #home3d-root[data-edit="false"] .h3-stage-shell>.h3-inspector[data-room-cards="true"]{width:var(--h3-room-rail);border-radius:14px}
+ #home3d-root .h3-inspector>.h3-panel-header{flex:0 0 auto}
+ #home3d-root .h3-inspector>.h3-inspector-body{flex:1 1 auto;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+ #home3d-root .h3-room-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #home3d-root .h3-room-card-grid>.h3-room-device:only-child{grid-column:1/-1}
+ #home3d-root .h3-inspector[data-room-cards="true"] [data-room-sheet-expand]{display:none}
+}

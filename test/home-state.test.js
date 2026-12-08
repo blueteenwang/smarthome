@@ -108,7 +108,8 @@ test('one reliable fresh source can confirm occupied or vacant', () => {
   assert.equal(engine.snapshot().spaces.balcony.occupancy.value, 'vacant');
 });
 
-test('newer Xiaomi no-one duration overrides an older occupied status from the same sensor', () => {
+test('newer Xiaomi no-one duration enters stable absence confirmation instead of keeping old occupied status', () => {
+  const observedAt = Date.now();
   const engine = new HomeStateEngine({ persist: false });
   const stem = 'sensor.xiaomi_cn_example_presence';
   engine.ingestHaStates([
@@ -127,9 +128,13 @@ test('newer Xiaomi no-one duration overrides an older occupied status from the s
       last_updated: '2026-08-15T13:53:39.719Z',
       attributes: { friendly_name: '公卫人在传感器 有人持续时长', device_class: 'enum' }
     }
-  ], Date.now());
+  ], observedAt);
 
-  const space = engine.snapshot().spaces['公卫'];
+  const pending = engine.snapshot().spaces['公卫'];
+  assert.equal(pending.occupancy.value, 'unknown');
+  assert.equal(pending.occupancy.phase, 'absence-pending');
+  engine.expire(observedAt + 30001);
+  const space = engine.state.spaces['公卫'];
   assert.equal(space.occupancy.value, 'vacant');
   assert.equal(space.occupancy.decision.negativeEvidence, 1);
   assert.equal(space.occupancy.decision.positiveEvidence, 0);
@@ -188,4 +193,14 @@ test('event history enforces limit and supports type filter', () => {
   engine.emit({ type: 'system.three' });
   assert.equal(engine.recentEvents({ limit: 10 }).length, 3);
   assert.equal(engine.recentEvents({ limit: 10, type: 'system.two' }).length, 2);
+});
+
+test('a successful HA read refreshes unchanged device evidence without inventing state changes',()=>{
+ const e=new HomeStateEngine({persist:false});
+ const states=[{entity_id:'light.fixture_stable',state:'off',attributes:{friendly_name:'演示稳定灯'}}];
+ e.ingestHaStates(states,100000);const revision=e.snapshot().revision;
+ e.ingestHaStates(states,160000);const current=e.snapshot();
+ assert.equal(current.devices['light.fixture_stable'].state.updatedAt,160000);
+ assert.equal(current.devices['light.fixture_stable'].state.since,100000);
+ assert.equal(current.revision,revision);
 });
