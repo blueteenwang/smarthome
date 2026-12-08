@@ -117,7 +117,7 @@ export function validateProtectedExpansion({baseline,auxiliary,candidate,targetI
  if(!target||!source)return {safe:false,reason:'missing-source'};
  if(baseline.some(row=>row!==target&&overlapsContours(points(row),points(candidate))))return {safe:false,reason:'protected-room-overlap'};
  const targetMask=raster(target.polygon,width,height),sourceMask=raster(source.polygon,width,height),resultMask=raster(candidate.polygon,width,height),boundaries=[target,source].map(row=>row.polygon.map(([x,z])=>({x:x/1000*width,z:z/1000*height})));
- const distance=p=>Math.min(...boundaries.flatMap(polygon=>polygon.map((a,i)=>{const b=polygon[(i+1)%polygon.length],dx=b.x-a.x,dz=b.z-a.z,den=dx*dx+dz*dz,t=den?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/den)):0;return Math.hypot(p.x-a.x-t*dx,p.z-a.z-t*dz);}))); 
+ const distance=p=>Math.min(...boundaries.flatMap(polygon=>polygon.map((a,i)=>{const b=polygon[(i+1)%polygon.length],dx=b.x-a.x,dz=b.z-a.z,den=dx*dx+dz*dz,t=den?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/den)):0;return Math.hypot(p.x-a.x-t*dx,p.z-a.z-t*dz);})));
  let targetPixels=0,retained=0,sourceDriftPixels=0,maxSourceDriftPixels=0;
  for(let p=0;p<resultMask.length;p++){
   if(targetMask[p]){targetPixels++;if(resultMask[p])retained++;}

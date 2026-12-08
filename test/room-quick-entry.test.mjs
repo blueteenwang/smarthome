@@ -70,4 +70,3 @@ test('real scene pointer handling only enters the same room on a short primary t
  const portal=sceneFixture({hit:{type:'room',id:'synthetic-a',wall:1,walkPortal:true,world:{x:2,y:1,z:0}}});portal.scene.layout=layout;portal.scene.focusedRoomId='synthetic-a';portal.scene.down(event());portal.scene.up(event());assert.deepEqual(portal.calls.entry,[],'a door never starts movement into the adjacent room');assert.equal(portal.calls.select[0].id,'synthetic-a');
  const wall=sceneFixture({hit:{type:'room',id:'synthetic-a',wall:1,world:{x:2,y:1,z:0}}});wall.scene.down(event());wall.scene.up(event());assert.equal(wall.calls.entry.length,0,'wall faces never become floor destinations');
 });
-
