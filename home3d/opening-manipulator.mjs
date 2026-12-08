@@ -1,0 +1,15 @@
+import * as LayoutModule from '../home-layout-model.js';
+const G=()=>globalThis.HomeLayout||LayoutModule.default;
+/** Display-only wall rail and three ground handles; the scene owns drag/commit. */
+export class OpeningManipulator{
+ constructor(T,parent){this.T=T;this.parent=parent;this.group=new T.Group();this.group.name='opening-manipulator';parent.add(this.group);this.geometry={rail:new T.CylinderGeometry(1,1,1,8),handle:new T.SphereGeometry(1,14,10),center:new T.BoxGeometry(1,1,1)};this.material={rail:new T.MeshBasicMaterial({color:0x72cbb3,transparent:true,opacity:.7,depthTest:false,depthWrite:false}),handle:new T.MeshBasicMaterial({color:0x9ef4d8,depthTest:false,depthWrite:false}),center:new T.MeshBasicMaterial({color:0x54c6a9,depthTest:false,depthWrite:false})};this.rail=new T.Mesh(this.geometry.rail,this.material.rail);this.group.add(this.rail);this.handles={};for(const kind of['body','start','end']){const mesh=new T.Mesh(kind==='body'?this.geometry.center:this.geometry.handle,kind==='body'?this.material.center:this.material.handle);mesh.renderOrder=30;this.handles[kind]=mesh;this.group.add(mesh);}this.rail.renderOrder=29;this.group.visible=false;this.disposed=false;}
+ set(layout,selection,active=true){if(this.disposed)return false;const room=layout?.rooms?.find(r=>r.id===selection?.roomId),opening=room?.openings?.[selection?.index],a=opening&&room.points[opening.wall],b=opening&&room.points[(opening.wall+1)%room.points.length];if(!active||!a||!b||!Number.isFinite(opening.offset)||!Number.isFinite(opening.width)){this.clear();return false;}
+  const worldA=G().localToWorld(room,a),worldB=G().localToWorld(room,b),dx=worldB.x-worldA.x,dz=worldB.z-worldA.z,length=Math.hypot(dx,dz);if(!(length>.01)){this.clear();return false;}const x=dx/length,z=dz/length,center=opening.offset*length,start=center-opening.width/2,end=center+opening.width/2,radius=Math.min(.14,Math.max(.085,opening.width*.055));
+  const point=(t,y=.25)=>new this.T.Vector3(worldA.x+x*t,y,worldA.z+z*t);
+  this.rail.position.copy(point(length/2));this.rail.scale.set(.018,length,.018);this.rail.quaternion.setFromUnitVectors(new this.T.Vector3(0,1,0),new this.T.Vector3(x,0,z));
+  for(const [kind,t]of[['body',center],['start',start],['end',end]]){const mesh=this.handles[kind];mesh.position.copy(point(t,kind==='body'?.27:.25));if(kind==='body'){mesh.scale.set(Math.min(.4,opening.width*.4),.12,.18);mesh.rotation.y=-Math.atan2(z,x);}else mesh.scale.setScalar(radius);mesh.userData={type:'openingHandle',id:room.id,openingIndex:selection.index,handle:kind,wall:opening.wall};}
+  if(this.group.parent!==this.parent)this.parent.add(this.group);this.group.visible=true;this.selection={roomId:room.id,index:selection.index};return true;
+ }
+ clear(){this.group.visible=false;this.selection=null;for(const mesh of Object.values(this.handles))mesh.userData={};}
+ dispose(){if(this.disposed)return;this.clear();this.disposed=true;for(const geometry of Object.values(this.geometry))geometry.dispose();for(const material of Object.values(this.material))material.dispose();this.group.removeFromParent();}
+}

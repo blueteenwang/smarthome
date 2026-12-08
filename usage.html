@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" /><meta name="referrer" content="no-referrer">
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>用量与账单 · HomeSense</title>
+    <link rel="stylesheet" href="/feature-theme.css" />
+    <link rel="stylesheet" href="/interaction.css" />
+    <script src="/appearance.js"></script><style>
+      .billing-filters {
+        display: flex;
+        gap: 16px;
+        align-items: end;
+        flex-wrap: wrap;
+        margin: 24px 0;
+      }
+      .billing-filters label {
+        margin: 0;
+        flex: 1;
+        min-width: 130px;
+      }
+      .billing-filters input,
+      .billing-filters select {
+        width: 100%;
+      }
+      .billing-metrics {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .billing-metric {
+        border-bottom: 1px solid var(--line);
+        padding: 16px 0 24px;
+      }
+      .billing-metric span {
+        display: block;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .billing-metric strong {
+        display: block;
+        font-size: 28px;
+        line-height: 1.4;
+        font-weight: 600;
+        margin: 6px 0;
+      }
+      .billing-metric small {
+        font-size: 13px;
+      }
+      .table-wrap {
+        overflow: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 14px 12px;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+      }
+      th {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      td:first-child,
+      th:first-child {
+        padding-left: 0;
+      }
+      .bill-section {
+        margin-top: 32px;
+      }
+      .bill-note {
+        font-size: 13px;
+        line-height: 1.8;
+      }
+      .unpriced {
+        color: var(--amber, #edc37a);
+      }
+      @media (max-width: 640px) {
+        .billing-metrics {
+          grid-template-columns: 1fr;
+        }
+        .billing-metric {
+          padding: 12px 0;
+        }
+        .billing-metric strong {
+          font-size: 25px;
+        }
+        .billing-filters {
+          gap: 12px;
+        }
+        .billing-filters button {
+          margin: 0 !important;
+        }
+      }
+      .billing-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin: 20px 0;
+      }
+      .billing-pagination label,
+      .billing-pagination form,
+      .billing-page-buttons {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+      }
+      .billing-pagination select {
+        width: auto;
+        margin: 0;
+      }
+      .billing-pagination input {
+        width: 70px;
+        margin: 0;
+      }
+      .billing-pagination button {
+        margin: 0;
+        white-space: nowrap;
+      }
+      .billing-pagination #pageStatus {
+        font-size: 13px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .billing-page-buttons {
+        flex-wrap: wrap;
+      }
+      @media (max-width: 640px) {
+        .billing-pagination {
+          align-items: flex-start;
+        }
+        .billing-page-buttons {
+          order: 3;
+          width: 100%;
+          justify-content: space-between;
+          gap: 4px;
+        }
+        .billing-page-buttons button {
+          padding: 8px;
+          font-size: 12px;
+        }
+      }
+      .billing-analysis {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-top: 24px;
+      }
+      .billing-chart-card {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 20px;
+        min-width: 0;
+        background: var(--soft-surface, transparent);
+      }
+      .billing-chart-card h2 {
+        font-size: 16px;
+      }
+      .billing-chart-card .section-bar {
+        margin: 0 0 16px;
+      }
+      .billing-chart svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        min-height: 150px;
+      }
+      .billing-chart-legend {
+        display: flex;
+        gap: 16px;
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+      .billing-chart-legend span {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .billing-chart-legend i {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+      }
+      .billing-chart-card .hint {
+        font-size: 12px;
+      }
+      .billing-model-chart {
+        grid-column: 1/-1;
+      }
+      .billing-distribution {
+        display: grid;
+        grid-template-columns: minmax(100px, 240px) 1fr auto;
+        align-items: center;
+        gap: 12px;
+        margin: 12px 0;
+        font-size: 13px;
+      }
+      .billing-distribution-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .billing-distribution-track {
+        height: 8px;
+        background: var(--line);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .billing-distribution-fill {
+        height: 100%;
+        background: #8aaef7;
+        border-radius: 4px;
+        transition: width 0.3s;
+      }
+      .billing-chart-empty {
+        color: var(--muted);
+        padding: 45px 12px;
+        text-align: center;
+        font-size: 13px;
+      }
+      .billing-data-details {
+        margin-top: 12px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .billing-chart-tooltip {
+        color: var(--muted);
+        font-size: 12px;
+        min-height: 36px;
+        line-height: 1.6;
+      }
+      @media (max-width: 760px) {
+        .billing-analysis {
+          grid-template-columns: 1fr;
+        }
+        .billing-chart-card {
+          padding: 14px;
+        }
+        .billing-distribution {
+          grid-template-columns: minmax(80px, 140px) 1fr auto;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .billing-distribution-fill {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="page-head">
+      <div>
+        <h1>用量与账单</h1>
+        <p>查看模型调用、Token 用量及费用估算，重启后保留。</p>
+      </div>
+      <button id="pricing" class="secondary">设置计费单价</button>
+    </header>
+    <div class="billing-filters">
+      <label for="month"
+        >账单月份<select id="month">
+          <option value="">全部记录</option>
+        </select></label
+      ><label for="deployment"
+        >模型来源<select id="deployment">
+          <option value="">全部模型</option>
+          <option value="local">本地模型</option>
+          <option value="remote">远程模型</option>
+          <option value="unknown">来源未确认</option>
+        </select></label
+      ><button id="refresh" class="secondary">刷新账单</button>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div class="billing-metrics">
+      <div class="billing-metric">
+        <span>模型调用</span><strong id="calls">—</strong
+        ><small id="sources">—</small>
+      </div>
+      <div class="billing-metric">
+        <span>已报告 Token</span><strong id="tokens">—</strong
+        ><small id="usageMissing">—</small>
+      </div>
+      <div class="billing-metric">
+        <span>远程费用估算 · CNY</span><strong id="cost">—</strong
+        ><small id="unpriced">—</small>
+      </div>
+    </div>
+    <p class="hint" id="latencySummary"></p>
+    <div class="billing-analysis" role="region" aria-label="账单分析">
+      <div class="billing-chart-card">
+        <div class="section-bar">
+          <h2>调用趋势</h2>
+          <span class="hint" id="trendScope">当前筛选全部记录 · UTC</span>
+        </div>
+        <div class="billing-chart-legend">
+          <span><i style="background: #75d4b0"></i>本地</span
+          ><span><i style="background: #8aaef7"></i>远程</span
+          ><span><i style="background: #d9b77a"></i>来源未确认</span>
+        </div>
+        <div id="callsChart" class="billing-chart"></div>
+      </div>
+      <div class="billing-chart-card">
+        <div class="section-bar"><h2>费用趋势</h2></div>
+        <div id="costChart" class="billing-chart"></div>
+        <p class="hint" id="costChartNote">
+          仅展示已知估算费用，待计价单独标注。
+        </p>
+      </div>
+      <div class="billing-chart-card billing-model-chart">
+        <div class="section-bar">
+          <h2>模型调用分布</h2>
+          <span class="hint">调用最多的 8 组模型与来源</span>
+        </div>
+        <div id="modelChart"></div>
+      </div>
+    </div>
+    <div class="bill-section">
+      <div class="section-bar"><h2>模型汇总</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>模型</th>
+              <th>来源</th>
+              <th>调用</th>
+              <th>输入 Token</th>
+              <th>输出 Token</th>
+              <th>估算费用</th>
+              <th>模型耗时</th>
+            </tr>
+          </thead>
+          <tbody id="models"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="bill-section">
+      <div class="section-bar">
+        <h2>调用明细</h2>
+        <span class="hint"
+          ><span id="recordRange">全部历史可分页查看</span></span
+        >
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>时间</th>
+              <th>用途 / 模型</th>
+              <th>来源</th>
+              <th>输入 / 输出 Token</th>
+              <th>估算费用</th>
+              <th>模型耗时</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+    <nav class="billing-pagination" aria-label="调用记录分页">
+      <label for="pageSize"
+        >每页<select id="pageSize">
+          <option value="25">25 条</option>
+          <option value="50" selected>50 条</option>
+          <option value="100">100 条</option>
+          <option value="200">200 条</option>
+        </select></label
+      >
+      <div class="billing-page-buttons">
+        <button id="firstPage" class="secondary" disabled>首页</button
+        ><button id="previousPage" class="secondary" disabled>上一页</button
+        ><span id="pageStatus" role="status" aria-live="polite">第 1 页</span
+        ><button id="nextPage" class="secondary" disabled>下一页</button
+        ><button id="lastPage" class="secondary" disabled>末页</button>
+      </div>
+      <form id="pageJump">
+        <label for="pageNumber"
+          >跳至<input
+            id="pageNumber"
+            type="number"
+            min="1"
+            value="1"
+            required
+            aria-label="跳转页码" /></label
+        ><button class="secondary" type="submit">跳转</button>
+      </form>
+    </nav>
+    <p class="hint">翻页时保持同一批记录与统计；点击“刷新账单”查看新增调用。</p>
+    <p class="bill-note" id="note"></p>
+    <p class="hint" id="since"></p>
+    <dialog
+      id="priceDialog"
+      class="hs-dialog hs-dialog-compact"
+      aria-labelledby="priceTitle"
+    >
+      <header class="hs-dialog-header">
+        <h2 id="priceTitle">设置计费单价</h2>
+        <button
+          class="hs-close"
+          type="button"
+          data-dialog-close
+          aria-label="关闭单价设置"
+        >
+          ×
+        </button>
+      </header>
+      <form id="priceForm">
+        <div class="hs-dialog-body" data-dialog-body>
+          <p>
+            填写供应商或你的套餐单价，仅用于此后调用的估算。历史记录保留调用时的单价，不追溯改价。
+          </p>
+          <label for="priceModel"
+            >模型名称<input
+              id="priceModel"
+              required
+              maxlength="128"
+              placeholder="填写完整模型名称"
+              list="modelNames" /></label
+          ><datalist id="modelNames"></datalist
+          ><label for="inputRate"
+            >输入单价 · 元 / 千 Token<input
+              id="inputRate"
+              type="number"
+              min="0"
+              max="100000"
+              step="any"
+              required /></label
+          ><label for="outputRate"
+            >输出单价 · 元 / 千 Token<input
+              id="outputRate"
+              type="number"
+              min="0"
+              max="100000"
+              step="any"
+              required
+          /></label>
+          <p class="hint">
+            例如供应商按百万 Token 报价，先除以
+            1000。音频、图片、缓存与阶梯计费可能有不同规则，请以供应商实际账单为准。
+          </p>
+        </div>
+        <footer class="hs-dialog-footer">
+          <button type="button" data-dialog-close class="secondary">取消</button
+          ><button type="submit">保存单价</button>
+        </footer>
+      </form>
+    </dialog>
+    <script src="/interaction.js"></script>
+    <script src="/usage-charts.js"></script>
+    <script>
+      const $ = (id) => document.getElementById(id),
+        source = { local: "本地", remote: "远程", unknown: "未确认" },
+        types = {
+          nl_command: "指令理解",
+          household_observation_plan: "家庭行动建议",
+        floorplan_understanding: "户型理解",
+        floorplan_verification: "户型复核",
+          visual_qa: "视觉问答",
+          voice_qa: "对话问答",
+          vision_analyze: "画面理解",
+          natural_reply: "执行回复",
+          audio_transcribe: "环境转写",
+          voice_asr_partial: "语音中间识别",
+          voice_asr_final: "语音识别",
+        };
+      const modelNames = $("modelNames"),
+        priceDialog = $("priceDialog"),
+        priceForm = $("priceForm"),
+        priceModel = $("priceModel"),
+        inputRate = $("inputRate"),
+        outputRate = $("outputRate");
+      let data,
+        request = 0,
+        currentPage = 1,
+        snapshotId = null,
+        loading = false;
+      function pageButtons() {
+        const p = data?.pagination;
+        for (const id of ["firstPage", "previousPage"])
+          $(id).disabled = loading || !p?.hasPrevious;
+        for (const id of ["nextPage", "lastPage"])
+          $(id).disabled = loading || !p?.hasNext;
+        $("pageJump").querySelector("button").disabled = loading || !p?.total;
+      }
+      const duration = (n) =>
+        n === null || n === undefined
+          ? "未记录"
+          : (n / 1000).toFixed(2) + " 秒";
+      const num = (n) => Number(n || 0).toLocaleString("zh-CN"),
+        money = (n) => (n === null ? "待计价" : "¥" + Number(n).toFixed(4));
+      function cell(row, value) {
+        const td = document.createElement("td");
+        td.textContent = value;
+        row.append(td);
+      }
+      async function api(url, body) {
+        const r = await fetch(url, {
+          method: body ? "POST" : "GET",
+          headers: { "Content-Type": "application/json" },
+          body: body ? JSON.stringify(body) : undefined,
+        });
+        if (r.status === 401) {
+          window.top.location.href = "/login";
+          throw Error("请先登录");
+        }
+        const d = await r.json();
+        if (!r.ok) throw Error(d.error || "读取失败");
+        return d;
+      }
+      async function load({ page = currentPage, reset = false } = {}) {
+        const seq = ++request;
+        if (reset) snapshotId = null;
+        loading = true;
+        pageButtons();
+        $("refresh").disabled = true;
+        $("status").textContent = "正在读取账单…";
+        try {
+          const d = await api(
+            "/api/usage?" +
+              new URLSearchParams({
+                month: $("month").value,
+                deployment: $("deployment").value,
+                page: String(page),
+                pageSize: $("pageSize").value,
+                ...(snapshotId === null
+                  ? {}
+                  : { snapshotId: String(snapshotId) }),
+              }),
+          );
+          if (seq !== request) return;
+          data = d;
+          UsageCharts.render(d);
+          const p = d.pagination;
+          currentPage = p.page;
+          snapshotId = p.snapshotId;
+          $("recordRange").textContent =
+            "第 " +
+            num(p.from) +
+            "–" +
+            num(p.to) +
+            " 条 / 共 " +
+            num(p.total) +
+            " 条";
+          $("pageStatus").textContent =
+            "第 " + p.page + " / " + p.totalPages + " 页";
+          $("pageNumber").value = p.page;
+          $("pageNumber").max = p.totalPages;
+          const selection = $("month").value;
+          $("month").replaceChildren(
+            new Option("全部记录", ""),
+            ...d.months.map((m) => new Option(m, m)),
+          );
+          $("month").value = selection;
+          $("calls").textContent = num(d.totalCalls);
+          $("latencySummary").textContent = d.latencySamples
+            ? "耗时样本 " +
+              d.latencySamples +
+              " 次 · 中位数 " +
+              duration(d.medianLatencyMs) +
+              " · P95 " +
+              duration(d.p95LatencyMs) +
+              "（模型请求至完整响应，不含取帧）"
+            : "暂无耗时样本；旧记录不会补造耗时。";
+          $("sources").textContent = ["local", "remote", "unknown"]
+            .map(
+              (k) =>
+                source[k] +
+                " " +
+                num(d.byDeployment.find((x) => x.deployment === k)?.calls),
+            )
+            .join(" · ");
+          $("tokens").textContent = num(d.totalTokens);
+          $("usageMissing").textContent = d.missingUsageCalls
+            ? d.missingUsageCalls + " 次未完整报告 Token"
+            : "输入 " +
+              num(d.promptTokens) +
+              " / 输出 " +
+              num(d.completionTokens);
+          $("cost").textContent = money(d.estimatedCostCNY);
+          $("unpriced").textContent = d.unpricedCalls
+            ? d.unpricedCalls + " 次待计价，合计尚不完整"
+            : "当前记录已计价 · 非实扣金额";
+          $("unpriced").className = d.unpricedCalls ? "unpriced" : "";
+          $("models").replaceChildren();
+          for (const item of d.byModel) {
+            const row = document.createElement("tr");
+            [
+              item.model,
+              source[item.deployment],
+              num(item.calls),
+              num(item.promptTokens),
+              num(item.completionTokens),
+              item.unpricedCalls === item.calls
+                ? "待计价"
+                : money(item.estimatedCostCNY) +
+                  (item.unpricedCalls ? " + 待计价" : ""),
+              duration(item.averageLatencyMs),
+            ].forEach((x) => cell(row, x));
+            $("models").append(row);
+          }
+          $("rows").replaceChildren();
+          for (const item of d.recent) {
+            const row = document.createElement("tr");
+            [
+              new Date(item.ts).toLocaleString("zh-CN"),
+              (types[item.type] || "其他推理") +
+                " / " +
+                item.model +
+                (item.status === "error" ? "（错误响应）" : ""),
+              source[item.deployment],
+              (item.prompt ?? "未报告") + " / " + (item.completion ?? "未报告"),
+              money(item.cost),
+              duration(item.latencyMs),
+            ].forEach((x) => cell(row, x));
+            $("rows").append(row);
+          }
+          if (!d.totalCalls) {
+            for (const id of ["models", "rows"]) {
+              const row = document.createElement("tr"),
+                td = document.createElement("td");
+              td.colSpan = 7;
+              td.textContent =
+                "当前筛选下暂无调用记录。新的模型响应会自动记入账单。";
+              row.append(td);
+              $(id).append(row);
+            }
+          }
+          $("note").textContent = d.note;
+          $("since").textContent = d.since
+            ? "记录始于 " +
+              new Date(d.since).toLocaleString("zh-CN") +
+              "；仅保存用量元数据，不保存提示词、画面或凭据。"
+            : "启用持久化前的内存统计无法恢复；新记录从现在开始保存。";
+          $("status").textContent = "账单已更新";
+          modelNames.replaceChildren(
+            ...[
+              ...new Set([
+                ...d.byModel.map((x) => x.model),
+                ...Object.keys(d.pricing),
+              ]),
+            ].map((m) => new Option(m, m)),
+          );
+        } catch (e) {
+          if (seq === request) $("status").textContent = e.message;
+        } finally {
+          if (seq === request) {
+            $("refresh").disabled = false;
+            loading = false;
+            pageButtons();
+          }
+        }
+      }
+      $("refresh").onclick = () => load({ page: 1, reset: true });
+      $("month").onchange =
+        $("deployment").onchange =
+        $("pageSize").onchange =
+          () => load({ page: 1, reset: true });
+      $("firstPage").onclick = () => load({ page: 1 });
+      $("previousPage").onclick = () => load({ page: currentPage - 1 });
+      $("nextPage").onclick = () => load({ page: currentPage + 1 });
+      $("lastPage").onclick = () => load({ page: data.pagination.totalPages });
+      $("pageJump").onsubmit = (e) => {
+        e.preventDefault();
+        load({ page: Number($("pageNumber").value) });
+      };
+      $("pricing").onclick = () => {
+        priceForm.reset();
+        HomeUI.open(priceDialog, $("pricing"));
+      };
+      priceModel.onchange = () => {
+        const rate = data?.pricing[priceModel.value];
+        inputRate.value = rate?.in ?? "";
+        outputRate.value = rate?.out ?? "";
+      };
+      priceForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const dialog = priceDialog;
+        HomeUI.busy(dialog, true);
+        try {
+          await api("/api/usage/pricing", {
+            model: priceModel.value.trim(),
+            inputRate: Number(inputRate.value),
+            outputRate: Number(outputRate.value),
+          });
+          HomeUI.busy(dialog, false);
+          HomeUI.close(dialog, { force: true });
+          await load();
+        } catch (error) {
+          HomeUI.busy(dialog, false);
+          HomeUI.error(dialog, error.message);
+        }
+      };
+      load();
+    </script>
+  </body>
+<script type="module" src="/product-analytics.mjs"></script></html>

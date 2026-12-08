@@ -1,0 +1,23 @@
+const test = require('node:test'), assert = require('node:assert/strict');
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), http = require('node:http');
+const { createUsageRoutes } = require('../lib/routes/usage');
+test('billing routes protect rates, persist valid prices and never mutate them on invalid requests', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bill-route-')), file = path.join(dir, 'config.json');
+  const config = { ai: { apiKey: 'synthetic-only' }, llmPricing: {} };
+  fs.writeFileSync(file, JSON.stringify(config));
+  const route = createUsageRoutes({ config, CONFIG_PATH: file, TokenUsage: { summary: () => ({ totalCalls: 0 }) } })[0];
+  const server = http.createServer((req,res) => { req.account = { role: req.headers['x-fixture-role'] || 'guest' }; const url = new URL(req.url, 'http://localhost'); route.handle(req,res,{ pathname: url.pathname, query: Object.fromEntries(url.searchParams) }); });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  t.after(async () => { server.closeAllConnections(); await new Promise(r => server.close(r)); fs.rmSync(dir, { recursive: true, force: true }); });
+  const base = 'http://127.0.0.1:' + server.address().port;
+  assert.equal((await fetch(base+'/api/usage')).status,403);
+  assert.equal((await fetch(base+'/api/usage',{headers:{'x-fixture-role':'member'}})).status,403);
+  const post = data => fetch(base+'/api/usage/pricing', { method:'POST',headers:{'x-fixture-role':'admin','Content-Type':'application/json'},body:JSON.stringify(data) });
+  assert.equal((await post({model:'fixture-model',inputRate:0.01,outputRate:0.02})).status,200);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file)).llmPricing['fixture-model'],{in:0.01,out:0.02});
+  assert.equal(JSON.parse(fs.readFileSync(file)).ai.apiKey, 'synthetic-only');
+  assert.equal((await post({model:'fixture-model',inputRate:-1,outputRate:0})).status,400);
+  assert.deepEqual(config.llmPricing['fixture-model'],{in:0.01,out:0.02});
+  assert.equal((await fetch(base+'/api/usage', {headers:{'x-fixture-role':'admin'}})).status,200);
+  assert.equal((await fetch(base+'/api/usage', {method:'DELETE',headers:{'x-fixture-role':'admin'}})).status,405);
+});

@@ -1,0 +1,35 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const fs=require('node:fs');
+const model=require('../device-model');
+test('group functions remain in one drawer and stale member navigation cannot change selection',async()=>{
+ const groups=await import('../home3d/device-groups.mjs');
+ const devices=[{entity_id:'fan.fixture',deviceId:'fixture',state:'off',attributes:{friendly_name:'Fixture fan'}},{entity_id:'light.fixture',deviceId:'fixture',state:'off',attributes:{friendly_name:'Fixture lamp'}}];
+ const document={addEventListener(){},body:{},activeElement:null};
+ const dialog={open:false,addEventListener(){}};
+ let members=[],opens=0,closes=0;
+ const close={};
+ const sheet={ownerDocument:document,contains:()=>false,querySelector:s=>s==='.device-close'?close:null,querySelectorAll:s=>s==='[data-group-member]'?members:[],set innerHTML(value){this.html=value;members=[...value.matchAll(/data-group-member="([^"]+)"/g)].map(match=>({dataset:{groupMember:match[1]},isConnected:true}));}};
+ const window={DeviceModel:model,HomeDeviceGroups:groups,HomeUI:{open(){opens++;dialog.open=true}},TelevisionMedia:{create:()=>({mount(){},close(){closes++}})}};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../device-controls'),'utf8'),{window,document,setInterval:()=>1,clearInterval(){},setTimeout});
+ const controls=window.DeviceControls.create({getDevices:()=>devices,request:async()=>{throw Error('unexpected service')},refresh:async()=>{},sheet,dialog,onToast(){}});
+ controls.open('fan.fixture');
+ assert.match(sheet.html,/Fixture lamp/);
+ const stale=members[1];stale.onclick();
+ assert.equal(opens,1);assert.equal(closes,1);
+ assert.match(sheet.html,/data-domain="light"/);
+ const current=members[0];current.onclick();
+ assert.match(sheet.html,/data-domain="fan"/);
+ stale.onclick();
+ assert.match(sheet.html,/data-domain="fan"/);
+ assert.equal(opens,1);
+});
+test('default list excludes technical sensors and retains read-only grouped laundry',async()=>{
+ const grouping=await import('../home3d/device-groups.mjs');
+ const devices=[{entity_id:'sensor.router_counter',deviceId:'router',state:'42',attributes:{friendly_name:'Router packets'}},{entity_id:'sensor.fixture_washer_status',deviceId:'washer',state:'idle',attributes:{friendly_name:'洗衣机 状态'}},{entity_id:'sensor.fixture_washer_remaining',deviceId:'washer',state:'10',attributes:{friendly_name:'洗衣机 剩余时间'}}];
+ const source=fs.readFileSync(require.resolve('../index-world.html'),'utf8');let html='';const start=source.indexOf('function renderDevices(){'),end=source.indexOf('const deviceController=',start);
+ const context={HomeDeviceGroups:grouping,DeviceModel:model,DeviceFeedbackPolicy:{},state:{devices,rooms:[],deviceQuery:'',selectedCategory:'all'},deviceController:{isBusy:()=>false},familyDeviceMatches:()=>true,$:id=>id==='#deviceGrid'?{set innerHTML(v){html=v}}:null,deviceDomain:d=>d.entity_id.split('.')[0],deviceRoom:()=>null,deviceOn:()=>false,isPrimaryAccessory:()=>true,isHomeSensor:()=>false,isAirConditioner:()=>false,esc:String,deviceIcon:()=>'',document:{querySelectorAll:()=>[]}};
+ vm.runInNewContext(source.slice(start,end)+';renderDevices();',context);
+ assert.doesNotMatch(html,/Router packets/);assert.match(html,/洗衣机/);
+});

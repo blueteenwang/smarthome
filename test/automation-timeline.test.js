@@ -31,3 +31,13 @@ test('legacy activity remains available during migration', () => {
   assert.equal(item.name, '旧规则');
   assert.equal(item.steps[0].type, 'legacy.activity');
 });
+
+test('harness lighting run explains verified canonical results without exposing an internal outcome code', () => {
+  const run = { id:'synthetic-handoff-run', kind:'lighting', mode:'auto', status:'succeeded', startedAt:1,
+    context:{harnessPlanId:'synthetic-plan'}, result:{verified:true,outcome:'verified'},
+    actions:[{entityId:'light.synthetic_handoff',status:'completed',verified:true}] };
+  const [item] = buildAutomationTimeline({runs:[run]});
+  assert.equal(item.name,'照明建议交接'); assert.equal(item.reply,'灯具状态已回读验证');
+  const [unknown] = buildAutomationTimeline({runs:[{...run,actions:[{...run.actions[0],verified:false}]}]});
+  assert.doesNotMatch(unknown.reply,/已回读验证/); assert.match(unknown.reply,/未通过/);
+});

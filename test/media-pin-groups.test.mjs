@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {mediaPinGroups} from '../home3d/display-policy.mjs';
+test('screen proximity groups nearby switches without merging IDs or altering saved positions',()=>{const a=[{entityId:'light.synthetic_a',x:.2,y:.3},{entityId:'light.synthetic_b',x:.23,y:.3},{entityId:'fan.synthetic_c',x:.8,y:.6}],before=JSON.stringify(a);const groups=mediaPinGroups(a,800,450);assert.deepEqual(groups.map(g=>g.indices),[[0,1],[2]]);assert.equal(JSON.stringify(a),before);});
+test('narrow view grouping is responsive, stable and unmeasured nodes remain individually accessible',()=>{const a=[{x:.1,y:.5},{x:.17,y:.5},{x:.24,y:.5}];assert.equal(mediaPinGroups(a,390,220).length,1);assert.equal(mediaPinGroups(a,1000,600).length,3);assert.equal(mediaPinGroups(a,0,0).length,3);});

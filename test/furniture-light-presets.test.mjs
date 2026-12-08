@@ -1,0 +1,27 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import * as T from '../vendor/three/three.module.min.js';
+import {createPhotoFurniture} from '../home3d/photo-furnishings.mjs';
+import {getCabinetLightPreset,generateShelfLights,STUDY_WALL_SHELF_LAYOUT} from '../home3d/furniture-light-presets.mjs';
+import {createDecorativeLightFixtures} from '../home3d/decorative-light-fixtures.mjs';
+test('study detail refinements keep every editable light slot under a physical shelf and behind grey glass',()=>{
+ const root=createPhotoFurniture(T,'study_wall_bookcase');root.updateMatrixWorld(true);const slots=getCabinetLightPreset({model:'study_wall_bookcase'}).slots;
+ for(const slot of slots){const ray=new T.Raycaster(new T.Vector3(slot.x,slot.y+slot.height/2,slot.z),new T.Vector3(0,1,0)),hit=ray.intersectObject(root,true)[0];assert.ok(hit,'slot has a real shelf above');assert.equal(hit.object.name,'study_graphite_frame_and_shelves');assert.ok(Math.abs(hit.distance-.002)<1e-5,'two-millimetre light-to-shelf gap');}
+ const glass=root.getObjectByName('study_smoked_upper_doors');assert.equal(glass.count,2);assert.equal(glass.material.userData.furnitureFinish,false);assert.equal(glass.material.depthWrite,false);
+ const geometries=new Set(),materials=new Set(),textures=new Set();root.traverse(n=>{if(n.geometry)geometries.add(n.geometry);if(n.material){materials.add(n.material);if(n.material.map)textures.add(n.material.map)}});for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();
+});
+test('canonical and legacy bookcases generate 12 strips under real shelves behind two grey-glass panes',()=>{
+ const preset=getCabinetLightPreset({appearance:{type:'bookcase',style:'study_wall',material:'default'}});assert.deepEqual(preset,getCabinetLightPreset({model:'study_wall_bookcase'}));assert.equal(getCabinetLightPreset({model:'bookcase'}),null);assert.equal(getCabinetLightPreset({appearance:{type:'bed'}}),null);assert.equal(preset.slots.length,12);
+ for(const col of STUDY_WALL_SHELF_LAYOUT.lightColumns){const slots=preset.slots.filter(x=>x.key.startsWith(col.key));assert.equal(slots.length,4);assert.ok(slots.every(x=>x.x===col.x&&x.width===col.width));for(let i=0;i<4;i++){assert.ok(Math.abs(slots[i].y+slots[i].height/2+.002-(STUDY_WALL_SHELF_LAYOUT.levels[i+1]-.0175))<1e-8);assert.ok(slots[i].z+slots[i].depth/2<.166);}}
+ let seq=0;const lights=generateShelfLights(preset,{makeId:()=>String(++seq),lightEntityId:'switch.synthetic_cabinet'});assert.equal(lights.length,12);assert.ok(lights.every(x=>x.lightEntityId==='switch.synthetic_cabinet'));assert.equal(new Set(lights.map(x=>x.id)).size,12);assert.ok(lights.every(x=>!Object.hasOwn(x,'key')));const root=createDecorativeLightFixtures(T,lights);assert.equal(root.children.length,12);root.traverse(x=>{assert.ok(!x.isLight);if(x.isMesh){assert.equal(x.material.emissiveIntensity,0);assert.equal(x.material.map,null);}});
+});
+test('regeneration skips equivalent edited slots without overriding their bindings and respects millimetre tolerance',()=>{
+ const preset=getCabinetLightPreset({model:'study_wall_bookcase'});let seq=0;const first=generateShelfLights(preset,{makeId:()=>String(++seq)}),before=structuredClone(first);assert.ok(first.every(x=>!Object.hasOwn(x,'lightEntityId')));assert.deepEqual(generateShelfLights(preset,{makeId:()=>{throw Error('unnecessary id')},existing:first,lightEntityId:'switch.synthetic_other'}),[]);assert.deepEqual(first,before);
+ const moved=structuredClone(first);moved[0].x+=.0009;assert.equal(generateShelfLights(preset,{makeId:()=>String(++seq),existing:moved}).length,0);moved[0].x+=.001;assert.equal(generateShelfLights(preset,{makeId:()=>String(++seq),existing:moved}).length,1);
+});
+test('capacity and malformed requests fail atomically, never silently truncate or mutate existing lights',()=>{
+ const preset=getCabinetLightPreset({model:'study_wall_bookcase'}),existing=Array.from({length:5},(_,i)=>({id:'existing_'+i,style:'panel'})),before=structuredClone(existing);let calls=0;assert.throws(()=>generateShelfLights(preset,{makeId:()=>{calls++;return 'new'},existing}),/16/);assert.equal(calls,0);assert.deepEqual(existing,before);assert.throws(()=>generateShelfLights(preset,{makeId:()=> 'same'}),/唯一/);assert.throws(()=>generateShelfLights(preset,{makeId:()=> 'x',color:'blue'}));assert.throws(()=>generateShelfLights(preset,{makeId:()=> 'x',lightEntityId:'sensor.synthetic'}));assert.throws(()=>generateShelfLights({slots:[{x:NaN}]},{makeId:()=> 'x'}));
+});
+
+test('layered background offers editable upper and right strips with one explicit source and no automatic lamps',()=>{
+ const preset=getCabinetLightPreset({appearance:{type:'wallpanel',style:'layered_headboard',material:'wood'}});assert.deepEqual(preset,getCabinetLightPreset({model:'layered_headboard_wall'}));assert.equal(preset.slots.length,2);assert.match(preset.buttonLabel,/背景/);let id=0;const lights=generateShelfLights(preset,{makeId:()=>String(++id),lightEntityId:'switch.synthetic_background'});assert.ok(lights.every(l=>l.lightEntityId==='switch.synthetic_background'));assert.ok(lights[0].width>lights[0].height*100);assert.ok(lights[1].height>lights[1].width*100);assert.deepEqual(generateShelfLights(preset,{makeId:()=>String(++id),existing:lights}),[]);const model=createPhotoFurniture(T,'layered_headboard_wall');model.traverse(n=>{assert.ok(!n.isLight);if(n.isMesh&&n.material.emissive)assert.equal(n.material.emissive.getHex(),0)});
+});

@@ -1,0 +1,20 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {LightingObserver}=require('../lib/lighting-observer');
+const {DatabaseSync}=require('node:sqlite');
+const {createAutomationRunStore}=require('../lib/automation-run-store');
+const {createAutomationRuntime}=require('../lib/lifecycle/automation-runtime');
+test('real-state adapter reads approved contextual memory and emits observation only',async(t)=>{
+ const now=new Date(2026,0,1,20).getTime();const value=v=>({value:v,updatedAt:now,since:now-20000});
+ const snapshot={revision:1,spaces:{'fixture-space':{occupancy:value('occupied'),environment:{illuminance:value(20)}}},devices:{'light.fixture':{domain:'light',spaceId:'fixture-space',state:value('off'),attributes:{supported_color_modes:['brightness']}}}};
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ const automationRuntime=createAutomationRuntime({journal:createAutomationRunStore({db,now:()=>now})});
+ const observer=new LightingObserver({automationRuntime,now:()=>now,readMemories:async()=>[{id:'memory-fixture',kind:'preference',status:'active',predicate:'preference.approved',scopeId:'member-fixture',value:40,metadata:{context:{spaceId:'fixture-space',scene:'evening-lighting',attribute:'brightness',timeWindow:'evening'}}}]});
+ const input={useMyPreference:true,snapshot,user:{role:'admin',memberId:'member-fixture'},spaceId:'fixture-space',entityId:'light.fixture'};
+ const result=await observer.observe(input);assert.equal(result.mode,'observe');assert.equal(result.deviceAction,false);assert.equal(result.effects[0].brightness,40);
+ assert.equal((await observer.observe(input)).runId,result.runId);
+ assert.equal(automationRuntime.records().list().length,1);
+ snapshot.revision=2;
+ assert.equal((await observer.observe(input)).reason,'ready');
+ snapshot.revision=3;snapshot.spaces['fixture-space'].occupancy.updatedAt=0;
+ assert.equal((await observer.observe(input)).reason,'unknown-evidence');
+ await assert.rejects(observer.observe({...input,user:{role:'member',memberId:'member-fixture'}}));
+});

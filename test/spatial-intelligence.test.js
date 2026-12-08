@@ -78,3 +78,27 @@ test('a quick state reversal after verification is recorded as a possible correc
   assert.equal(snapshot.corrections.length, 1);
   assert.equal(snapshot.corrections[0].correctedState, 'off');
 });
+
+
+test('space lifecycle recovers from pending absence and unknown to entering and staying',()=>{
+ const intelligence=new SpatialIntelligence(),now=Date.now();
+ const space={id:'synthetic-room',name:'示例空间',occupancy:{value:'occupied',phase:'presence',confidence:.8,decision:{status:'confirmed'}}};
+ const state={spaces:{'synthetic-room':space},devices:{},activities:{}};
+ assert.equal(intelligence.snapshot(state,now).contexts[0].state,'entering');
+ assert.equal(intelligence.snapshot(state,now+16000).contexts[0].state,'active');
+ space.occupancy={value:'unknown',phase:'absence-pending',confidence:0,decision:{status:'insufficient'}};
+ let context=intelligence.snapshot(state,now+20000).contexts[0];assert.equal(context.state,'uncertain');assert.equal(context.occupancyPhase,'absence-pending');
+ space.occupancy={value:'occupied',phase:'presence',confidence:.8,decision:{status:'confirmed'}};
+ assert.equal(intelligence.snapshot(state,now+21000).contexts[0].state,'entering');
+ assert.equal(intelligence.snapshot(state,now+37000).contexts[0].state,'active');
+ space.occupancy={value:'vacant',phase:'vacant',confidence:.8,decision:{status:'confirmed'}};
+ assert.equal(intelligence.snapshot(state,now+50000).contexts[0].state,'temporarily_away');
+ assert.equal(intelligence.snapshot(state,now+900000).contexts[0].state,'away');
+});
+
+
+test('held movement never creates a definite occupied dark-room suggestion',()=>{
+ const intelligence=new SpatialIntelligence(),now=Date.now();
+ const state={spaces:{synthetic:{id:'synthetic',name:'示例空间',occupancy:{value:'occupied',phase:'motion-held',confidence:.65,decision:{status:'confirmed'}},environment:{illuminance:{value:20}}}},devices:{},activities:{}};
+ const result=intelligence.snapshot(state,now);assert.equal(result.contexts[0].occupancyPhase,'motion-held');assert.equal(result.decisions.some(x=>x.id==='dark:synthetic'),false);
+});

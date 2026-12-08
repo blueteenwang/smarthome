@@ -1,0 +1,51 @@
+{
+  "manifestVersion": 1,
+  "source": {
+    "repository": "https://github.com/blueteenwang/memory-core",
+    "packageName": "memory-core",
+    "packageVersion": "0.1.0",
+    "upstreamRevision": null,
+    "releaseStatus": "unreleased-development-snapshot",
+    "license": {
+      "status": "undeclared",
+      "spdx": null
+    }
+  },
+  "protocol": {
+    "namespace": "/v1/preferences",
+    "version": "v1",
+    "status": "development",
+    "capabilities": [
+      "set",
+      "propose",
+      "propose-once",
+      "approve",
+      "reject",
+      "history",
+      "resolve",
+      "outcome",
+      "rollback",
+      "withdraw"
+    ]
+  },
+  "files": [
+    {
+      "path": "lib/memory-store.js",
+      "sha256": "29fcaff6cf4eed431b5cb8fcc2c9b409add063036c89cbff8b339a108d23a73c"
+    },
+    {
+      "path": "lib/preferences.js",
+      "sha256": "308d186eb34384c22bacedc1edafd22058ac7ba7162597700dc29017c2d555db"
+    }
+  ],
+  "payloadScope": {
+    "include": [
+      "lib/memory-store.js",
+      "lib/preferences.js"
+    ],
+    "nonPayloadFiles": [
+      "README.md",
+      "SNAPSHOT.json"
+    ]
+  }
+}

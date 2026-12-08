@@ -1,0 +1,456 @@
+.hs-dialog {
+  box-sizing: border-box;
+  width: min(680px, calc(100% - 40px));
+  max-width: 680px;
+  max-height: calc(100dvh - 48px);
+  padding: 0 !important;
+  margin: auto !important;
+  border: 1px solid var(--line, #26433a) !important;
+  border-radius: 24px !important;
+  background: var(--panel, #0d1917) !important;
+  color: var(--text, #edf8f3) !important;
+  box-shadow: var(--shadow-float, 0 28px 100px #0008);
+  font:
+    14px/1.6 -apple-system,
+    BlinkMacSystemFont,
+    "Helvetica Neue",
+    "PingFang SC",
+    sans-serif;
+  overflow: hidden;
+}
+.hs-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.hs-dialog:not([open]) {
+  display: none !important;
+}
+.hs-dialog::backdrop {
+  background: var(--scrim, rgba(20, 20, 26, 0.3));
+  backdrop-filter: blur(8px);
+}
+.hs-dialog-small {
+  max-width: 480px;
+}
+.hs-dialog-header,
+.hs-dialog-footer {
+  flex-shrink: 0;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px;
+  padding: 20px 24px !important;
+  background: var(--panel, #0d1917);
+}
+.hs-dialog-header {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line, #26433a);
+}
+.hs-dialog-header h2 {
+  margin: 0 !important;
+  font-size: 20px;
+  line-height: 1.4;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.hs-dialog-body {
+  padding: 20px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
+.hs-dialog-footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--line, #26433a);
+}
+.hs-dialog-body > p:first-child {
+  margin-top: 0;
+}
+.hs-dialog p,
+.hs-dialog small {
+  color: var(--muted, #8fa8a0);
+}
+.hs-dialog small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.hs-dialog form {
+  margin: 0;
+}
+.hs-dialog > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.hs-dialog > form > .hs-dialog-body {
+  flex: 1;
+}
+.hs-dialog .hs-choice-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  min-inline-size: 0;
+  margin: 0 0 22px;
+  padding: 0;
+  border: 0;
+}
+.hs-dialog .hs-choice-group legend {
+  padding: 0 0 10px;
+  color: var(--muted, #8fa8a0);
+  font-size: 13px;
+}
+.hs-dialog .hs-choice-group label {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 14px;
+  border: 1px solid var(--line, #26433a);
+  border-radius: 12px;
+  background: var(--panel2, #12211e);
+  cursor: pointer;
+}
+.hs-dialog .hs-choice-group label:has(:checked) {
+  border-color: var(--mint, #5cf0b2);
+  background: color-mix(in srgb, var(--mint, #5cf0b2) 8%, var(--panel2, #12211e));
+}
+.hs-dialog .hs-choice-group input[type="radio"] {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--mint, #5cf0b2);
+}
+.hs-dialog .hs-choice-group strong {
+  color: var(--text, #edf8f3);
+  font-size: 14px;
+  font-weight: 600;
+}
+.hs-dialog .hs-choice-group small {
+  margin-top: 4px;
+  line-height: 1.45;
+}
+.hs-dialog .form-grid,
+.hs-dialog .editor-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 20px;
+}
+.hs-dialog .wide {
+  grid-column: 1/-1;
+}
+.hs-dialog label {
+  display: block !important;
+  margin: 0 0 18px !important;
+  font-size: 13px;
+  color: var(--muted, #8fa8a0);
+}
+.hs-dialog input:not([type="checkbox"]):not([type="radio"]),
+.hs-dialog select,
+.hs-dialog textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100% !important;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 11px 13px !important;
+  margin: 8px 0 4px !important;
+  border: 1px solid var(--line, #26433a) !important;
+  border-radius: 10px !important;
+  color: var(--text, #edf8f3) !important;
+  background: var(--panel2, #12211e) !important;
+  font: inherit;
+  outline: none;
+}
+.hs-dialog input:focus,
+.hs-dialog select:focus,
+.hs-dialog textarea:focus {
+  border-color: var(--mint, #5cf0b2) !important;
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--mint, #5cf0b2) 15%, transparent);
+}
+.hs-dialog label:has(> input[type="checkbox"]) {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  color: var(--text, #edf8f3);
+  font-size: 14px;
+}
+.hs-dialog input[type="checkbox"] {
+  width: 18px !important;
+  height: 18px !important;
+  min-height: 18px !important;
+  margin: 0 !important;
+  accent-color: var(--mint, #5cf0b2);
+}
+.hs-dialog button {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 10px !important;
+  min-height: 42px;
+  padding: 10px 16px !important;
+  margin: 0 !important;
+  border: 1px solid var(--line, #26433a) !important;
+  background: var(--panel2, #12211e) !important;
+  color: var(--text, #edf8f3) !important;
+  box-sizing: border-box;
+}
+.hs-dialog button.hs-primary {
+  background: var(--mint, #5cf0b2) !important;
+  color: var(--accent-ink, #052419) !important;
+  border-color: transparent !important;
+}
+.hs-dialog button.hs-danger {
+  background: #b93242 !important;
+  color: #fff !important;
+  border-color: transparent !important;
+}
+.hs-dialog button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.hs-dialog button:focus-visible,
+.hs-dialog a:focus-visible {
+  outline: 2px solid var(--mint, #5cf0b2);
+  outline-offset: 3px;
+}
+.hs-dialog .hs-close {
+  width: 36px;
+  min-height: 36px;
+  padding: 6px !important;
+  font-size: 22px;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+.hs-dialog a {
+  color: var(--mint, #5cf0b2);
+  text-decoration: none;
+}
+.hs-dialog [data-dialog-error]:not([hidden]) {
+  display: block;
+  padding: 12px;
+  border: 1px solid #e6757580;
+  border-radius: 10px;
+  color: var(--text, #edf8f3) !important;
+  background: #ae34451a;
+}
+.hs-dialog [hidden] {
+  display: none !important;
+}
+.hs-dialog .source-options {
+  display: flex;
+  gap: 12px;
+  margin: 20px 0;
+}
+.hs-dialog .source-options button {
+  flex: 1;
+  min-width: 0;
+}
+.hs-dialog #discovered article {
+  padding: 14px !important;
+  margin: 8px 0 !important;
+  border: 1px solid var(--line, #26433a);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--panel2, #12211e);
+}
+.hs-dialog #discovered h3,
+.hs-dialog #discovered p {
+  margin: 0;
+}
+.hs-inline-confirm {
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line, #26433a);
+  flex-shrink: 0;
+  background: var(--panel2, #12211e);
+}
+.hs-inline-confirm h2 {
+  font-size: 17px;
+  margin: 0 0 8px;
+}
+.hs-inline-confirm .hs-dialog-body {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.hs-inline-confirm .hs-dialog-footer {
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+}
+.hs-dialog:has(.hs-inline-confirm) > [data-dialog-body] {
+  display: none;
+}
+.hs-dialog:has(.hs-inline-confirm) > .hs-dialog-footer {
+  display: none !important;
+}
+.hs-dialog:has(> .hs-inline-confirm) > form {
+  display: none;
+}
+@media (max-width: 640px) {
+  .hs-dialog {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0 !important;
+    border-radius: 0 !important;
+  }
+  .hs-dialog-small,
+  .hs-dialog:has(> .hs-inline-confirm) {
+    height: fit-content;
+    max-height: calc(100dvh - 32px);
+    width: calc(100% - 32px);
+    margin: auto !important;
+    border-radius: 16px !important;
+  }
+  .hs-dialog-header,
+  .hs-dialog-footer {
+    padding: 16px 20px !important;
+  }
+  .hs-dialog-body {
+    padding: 20px;
+    flex: 1;
+  }
+  .hs-dialog .form-grid,
+  .hs-dialog .editor-grid {
+    grid-template-columns: 1fr;
+  }
+  .hs-dialog .wide {
+    grid-column: auto;
+  }
+  .hs-dialog .source-options {
+    flex-direction: column;
+  }
+  .hs-dialog-footer button {
+    flex: 1;
+  }
+  .hs-dialog .hs-close {
+    flex: 0 0 auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hs-dialog {
+    scroll-behavior: auto;
+  }
+}
+.hs-dialog > .rule-editor {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  max-height: inherit;
+  padding: 0 !important;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: hidden;
+}
+.hs-dialog > .rule-editor > .hs-dialog-body {
+  flex: 1;
+}
+.hs-dialog.hs-drawer {
+  margin: 0 0 0 auto !important;
+  height: 100dvh;
+  max-height: 100dvh;
+  max-width: 460px;
+  border-radius: 20px 0 0 20px !important;
+}
+.hs-drawer > .device-sheet {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  overflow-y: auto;
+  transform: none;
+  right: auto;
+  top: auto;
+  padding: 28px;
+  background: var(--panel, #0d1917);
+  color: var(--text, #edf8f3);
+}
+.hs-drawer .sheet-close {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+}
+.hs-drawer .hero-control {
+  padding-top: 32px;
+}
+.hs-drawer input[type="range"] {
+  padding: 0 !important;
+}
+.hs-dialog .rule-editor-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 640px) {
+  .hs-dialog.hs-drawer {
+    max-width: none;
+    border-radius: 0 !important;
+  }
+  .hs-dialog .rule-editor-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hs-dialog-compact {
+  max-width: 480px;
+}
+.hs-dialog-compact .form-grid {
+  grid-template-columns: 1fr;
+}
+@media (max-width: 640px) {
+  .hs-dialog-compact {
+    max-width: none;
+  }
+}
+.hs-dialog > .rule-editor {
+  position: relative !important;
+  left: auto !important;
+  top: auto !important;
+  transform: none !important;
+}
+.hs-dialog .field {
+  display: block;
+  margin: 0 0 16px;
+}
+.hs-dialog .field label {
+  margin: 0 !important;
+}
+.hs-dialog:has(> .hs-inline-confirm) > .rule-editor {
+  display: none;
+}
+.hs-dialog button.hs-danger-secondary {
+  background: transparent !important;
+  border-color: #df647780 !important;
+  color: #ff9ba8 !important;
+}
+@media (max-width: 640px) {
+  .hs-dialog > .rule-editor {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hs-dialog[open] { animation: hs-dialog-in 240ms cubic-bezier(.2,.8,.2,1); }
+  .hs-dialog.hs-drawer[open] { animation-name: hs-drawer-in; }
+  @keyframes hs-dialog-in { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+  @keyframes hs-drawer-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+}
+
+@media(max-width:640px){.hs-dialog button{min-height:44px}.hs-dialog .hs-close{width:44px;min-width:44px;height:44px}}
+
+/* Camera installation task also appears in the parent application shell. */
+.camera-pose-enable{display:flex;align-items:center;gap:8px}.camera-pose-enable input{width:auto}#cameraPoseEditor svg{display:block;width:100%;height:240px;touch-action:none;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.camera-pose-controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}.camera-pose-controls label{display:grid;grid-template-columns:1fr auto;gap:6px;min-width:0}.camera-pose-controls input{grid-column:1/-1;width:100%;min-width:0}.camera-pose-controls output{font-size:12px;color:var(--muted)}@media(max-width:640px){.camera-pose-controls{grid-template-columns:1fr}#cameraPoseEditor svg{height:210px}}

@@ -14,7 +14,8 @@ async function main() {
   config.homeAssistant = { url: 'http://127.0.0.1:9', token: 'synthetic' };
   config.camera.rtspUrl = '';
   config.audio.enabled = false;
-  if (config.voiceControl) config.voiceControl.enabled = false;
+  config.perception = { ...(config.perception || {}), enabled: false };
+  config.voiceControl = { ...(config.voiceControl || {}), enabled: false };
   config.ai.baseUrl = 'http://127.0.0.1:9/v1/chat/completions';
   fs.writeFileSync(path.join(root, 'config/config.json'), JSON.stringify(config));
   const mountArgs = ['config', 'runtime', 'snapshots', 'audio'].flatMap(dir => ['-v', path.join(root, dir) + ':/app/' + dir]);
@@ -30,12 +31,15 @@ async function main() {
   try {
     start(); await ready();
     docker(['exec', name, 'node', '-e', "require('./lib/atomic-json').writeJsonAtomic(process.env.HOMESENSE_CONFIG_PATH, JSON.parse(require('fs').readFileSync(process.env.HOMESENSE_CONFIG_PATH)))"]);
-    docker(['exec', name, 'node', '-e', "require('fs').writeFileSync('/app/runtime/smoke-marker','retained')"]);
     docker(['stop', name]); docker(['rm', name]);
+    const offlineProbe = phase => docker(['run', '--rm', '--network', 'none', ...mountArgs,
+      '-e', 'HOMESENSE_DATA_DIR=/app/runtime', '-e', 'HOMESENSE_CONFIG_PATH=/app/config/config.json',
+      '--entrypoint', 'node', 'homesense:test', 'scripts/container-smoke-state.js', phase]);
+    offlineProbe('--seed');
     start(); await ready();
-    if (docker(['exec', name, 'cat', '/app/runtime/smoke-marker']) !== 'retained') throw new Error('Data did not persist');
-    if (!fs.existsSync(path.join(root, 'runtime/nova-runtime.sqlite'))) throw new Error('Ledger not persisted');
-    console.log('Container startup, atomic config save and recreation persistence passed');
+    docker(['stop', name]); docker(['rm', name]);
+    offlineProbe('--verify');
+    console.log('Container recreation preserved disabled perception, usage rows, common pause and interrupted run without execution grants');
   } finally {
     try { docker(['rm', '-f', name]); } catch {}
     fs.rmSync(root, { recursive: true, force: true });

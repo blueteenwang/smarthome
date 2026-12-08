@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
+import Model from '../home-layout-model.js';import {calibrateLayout} from '../home3d/plan-calibration.mjs';
+const source=fs.readFileSync(new URL('../home3d/app.mjs',import.meta.url),'utf8').replace(/^import[\s\S]*?;\n/gm,'').replace('export class Home3DApp','class Home3DApp');
+const ctx=vm.createContext({HomeLayout:Model,structuredClone,calibrateLayout,console});vm.runInContext(source+'\nglobalThis.App=Home3DApp;',ctx);
+function fixture(open){const app=Object.create(ctx.App.prototype),layout=Model.empty(),messages=[];layout.plan={imageId:'11111111-1111-4111-8111-111111111111',x:0,z:0,width:16,depth:12,rotation:31,opacity:.7};Object.assign(app,{active:true,edit:false,busy:false,layout:Model.validate(layout),planCalibration:{open},el:()=>({}),setEdit:async()=>{app.edit=true;return true;},scene:{fit(){}},status:v=>messages.push(v),commit:next=>{app.layout=next;app.commits=(app.commits||0)+1;}});return {app,messages};}
+const segment={start:{u:.123,v:.3},end:{u:.777,v:.3},lengthMeters:13.143};
+test('calibration enters editing and leaves a confirmed undoable draft without saving or invoking a model',async()=>{
+ const f=fixture(async()=>segment);f.app.api=()=>{throw Error('calibration must remain local');};assert.equal(await f.app.calibratePlan(),true);assert.equal(f.app.edit,true);assert.equal(f.app.commits,1);assert.equal(f.app.layout.plan.calibration.method,'segment');assert.equal(f.app.layout.revision,0);
+});
+test('cancellation preserves the existing calibration and reports its actual state',async()=>{const f=fixture(async()=>null);f.app.layout=calibrateLayout(f.app.layout,segment,Model).layout;const before=structuredClone(f.app.layout);assert.equal(await f.app.calibratePlan(),false);assert.deepEqual(f.app.layout,before);assert.match(f.messages.at(-1),/原有尺寸保持/);});
+test('a late measurement cannot overwrite newer edits or a closed workspace',async()=>{for(const kind of ['newer','inactive']){const f=fixture(async()=>{if(kind==='newer')f.app.layout.name='示例新草稿';else f.app.active=false;return segment;});assert.equal(await f.app.calibratePlan(),false);assert.equal(f.app.commits,undefined);assert.match(f.messages.at(-1),/未覆盖/);}});

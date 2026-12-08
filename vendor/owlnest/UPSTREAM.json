@@ -1,0 +1,28 @@
+{
+  "repository": "https://github.com/MestrieEsteban/ha-owlnest",
+  "revision": "c2985bd5995c9ca8bfedc35a6c0e820d96cad0f4",
+  "license": "MIT",
+  "sourceSha256": {
+    "src/plan/types.ts": "b465228c9fc0cac2c61c81169fcc3c027bb12c2d2889b9ac668bd26130d71443",
+    "src/plan/geometry.ts": "714083628e188dcdec10e020acdd6474b57ed0d44dc514d3c6a06a5522aba3fa",
+    "src/plan/graph.ts": "fc95c433fe91dbbadef3c480673d0cb2d4c69e9410adf47bf0d947daab2b03f8",
+    "src/plan/footprint.ts": "c33a7fddf23a116293559a5cc1b4b8a482e0cbc8b6c78afbc13e0b2abb85bc32",
+    "src/plan/textures.ts": "90db3315facbab76260a2c11f944ec166ec432c9ef954e26b4185bc827ed24e3",
+    "src/plan/low-walls.ts": "2ae730627bc5cd34d25fa80e6e18672cfe0dd984433b6584cb065d13abfaa476",
+    "src/plan/build.ts": "e0f812f93d4b654bd0df791df7306500e46756e81f47292c19e03c08ed7c3ce3",
+    "src/plan/procedural.ts": "90d50fb9a0807933278f68fd22e659613354ba096835488992e3fa46665cf4c5"
+  },
+  "transformation": {
+    "tool": "node:module stripTypeScriptTypes",
+    "nodeVersion": "24.18.0",
+    "mode": "strip",
+    "sourceMap": false,
+    "localModifications": [
+      "Extract unchanged WALL_ATTR and tagWall only from low-walls.ts",
+      "Rewrite Three import to existing vendor/three module",
+      "Append .mjs to local runtime imports",
+      "Keep left and right wall faces separate even when paint matches, for independent room lighting",
+      "Annotate wall and plinth meshes with source wall index and side for existing selection and lighting adaptation"
+    ]
+  }
+}

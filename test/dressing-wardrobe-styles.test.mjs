@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import * as T from '../vendor/three/three.module.min.js';
+import A from '../home-appearance-model.js';
+import G from '../home-layout-model.js';
+import {PHOTO_FURNITURE,createPhotoFurniture} from '../home3d/photo-furnishings.mjs';
+const variants=[['flat_doors','flat_door_wardrobe'],['smoked_double_hanging','smoked_double_hanging_wardrobe']];
+const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'synthetic-dressing-wardrobe-')),origin=new URL('../home3d/objects.mjs',import.meta.url);
+fs.writeFileSync(path.join(tmp,'objects.mjs'),fs.readFileSync(origin,'utf8').replace(/(from\s+["'])([^"']+)(["'])/g,(_,a,s,b)=>a+(s.startsWith('/vendor/')?new URL('..'+s,import.meta.url):new URL(s,origin)).href+b));
+const {furnishingObject,disposeTree}=await import(pathToFileURL(path.join(tmp,'objects.mjs')));globalThis.HomeLayout=G;test.after(()=>fs.rmSync(tmp,{recursive:true,force:true}));
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-5,`${a} ≈ ${b}`);
+function instancePositions(mesh){return Array.from({length:mesh.count},(_,i)=>{const m=new T.Matrix4();mesh.getMatrixAt(i,m);return new T.Vector3().setFromMatrixPosition(m);});}
+function room(style){return G.validate({...G.empty(),rooms:[{id:'synthetic-room',name:'Synthetic room',spaceId:null,x:0,z:0,rotation:0,height:3,points:[{x:-4,z:-4},{x:4,z:-4},{x:4,z:4},{x:-4,z:4}],openings:[],decor:{kind:'none',items:[{id:'synthetic_wardrobe',appearance:{type:'wardrobe',style,material:'default'},x:.5,z:-.3,rotation:90,color:'#d0d7e1',axisScale:{x:1.1,y:.9,z:1.2}}]}}]}).rooms[0];}
+test('dressing cabinets are additional styles of one existing wardrobe type and roundtrip canonical and legacy layout edits',()=>{
+ const row=A.catalog('furniture').find(r=>r.id==='wardrobe');for(const[style,model]of variants){assert.equal(row.styles.filter(s=>s.id===style).length,1);assert.deepEqual(A.normalizeFurniture({model}),{type:'wardrobe',style,material:'default'});assert.equal(A.furnitureModel({appearance:{type:'wardrobe',style}}),model);assert.deepEqual(PHOTO_FURNITURE[model],[1.2,2.4,.6]);const layout=G.validate({...G.empty(),rooms:[room(style)]});assert.deepEqual(G.validate(A.toLegacyLayout(layout)),layout);}for(const[style,model]of[['standard','wardrobe'],['smoked_hanging','smoked_hanging_wardrobe'],['rounded_end','rounded_end_wardrobe'],['flat_drawers','flat_drawer_wardrobe'],['multi_door','multi_door_wardrobe']])assert.equal(A.furnitureModel({appearance:{type:'wardrobe',style}}),model);
+});
+test('flat doors are two full-height handleless panels with a narrow fixed centre reveal and floor plinth rather than a stretched short cabinet',()=>{
+ const root=createPhotoFurniture(T,'flat_door_wardrobe');try{root.updateMatrixWorld(true);const faces=root.getObjectByName('flat_doors_handleless_fronts');assert.equal(faces.count,2);const ps=instancePositions(faces);near(ps[0].x,-.3);near(ps[1].x,.3);near(ps[0].y,1.214);const gap=new T.Raycaster(new T.Vector3(0,1.2,1),new T.Vector3(0,0,-1)).intersectObject(root,true)[0];assert.equal(gap.object.name,'flat_doors_recessed_reveals');near(gap.point.z,.29);const metadata=root.getObjectsByProperty('type','Group').find(n=>n.userData.flatDoorWardrobe).userData.flatDoorWardrobe;assert.equal(metadata.handles,false);assert.equal(metadata.drawers,false);assert.equal(metadata.front,'+z');root.traverse(n=>assert.doesNotMatch(n.name,/handle$|drawer|pull$/i));
+ }finally{disposeTree(root)}
+});
+test('smoked cabinet has two physical hanging levels, top storage and divider, two transparent dark-framed doors, and unlit shelf inlays',()=>{
+ const root=createPhotoFurniture(T,'smoked_double_hanging_wardrobe');try{root.updateMatrixWorld(true);const rods=root.getObjectByName('double_hanging_upper_and_lower_rods'),clothes=root.getObjectByName('double_hanging_two_rows_of_generic_clothing'),glass=root.getObjectByName('double_hanging_smoked_glass_doors');assert.equal(rods.count,4);assert.equal(clothes.count,16);assert.equal(glass.count,2);const railY=[...new Set(instancePositions(rods).map(p=>Math.round(p.y*100)))];assert.deepEqual(railY,[99,199]);const clothY=[...new Set(instancePositions(clothes).map(p=>Math.round(p.y*100)))];assert.deepEqual(clothY,[66,166]);assert.equal(root.getObjectByName('double_hanging_storage_and_dividers').count,4);assert.equal(root.getObjectByName('double_hanging_unlit_linear_inlays').count,2);assert.equal(root.getObjectByName('double_hanging_fixed_dark_door_frames').count,10);assert.deepEqual(root.getObjectByName('double_hanging_fixed_dark_door_frames').userData.handleInstances,[8,9]);assert.ok(glass.material.transparent&&glass.material.opacity>.1&&glass.material.opacity<.65);assert.equal(glass.material.depthWrite,false);assert.equal(glass.castShadow,false);assert.equal(glass.material.userData.furnitureFinish,false);assert.ok(clothes.instanceColor);const inlay=root.getObjectByName('double_hanging_unlit_linear_inlays').material;assert.equal(inlay.emissive.getHexString(),'000000');assert.equal(inlay.userData.furnitureFinish,false);assert.equal(clothes.material.userData.furnitureFinish,false);
+ }finally{disposeTree(root)}
+});
+test('real furniture renderer keeps independent dimensions and chosen casing tint without recolouring glass, clothing or dark frames',()=>{
+ for(const[style]of variants){const root=furnishingObject(room(style));try{root.updateMatrixWorld(true);const b=new T.Box3().setFromObject(root),s=b.getSize(new T.Vector3());near(s.x,.6*1.2);near(s.y,2.4*.9);near(s.z,1.2*1.1);near(b.min.y,.12);near(b.getCenter(new T.Vector3()).x,.5);near(b.getCenter(new T.Vector3()).z,-.3);let adjustable=0;root.traverse(n=>{for(const m of Array.isArray(n.material)?n.material:n.material?[n.material]:[]){if(m.userData.furnitureFinish){adjustable++;assert.equal(m.color.getHexString(),'d0d7e1');}else if(m.name==='double_hanging_fixed_smoked_glass')assert.equal(m.color.getHexString(),'5c5c5c');else if(m.name==='double_hanging_fixed_clothing')assert.equal(m.color.getHexString(),'ffffff');else if(m.name==='double_hanging_fixed_dark_structure')assert.equal(m.color.getHexString(),'292e30');}});assert.ok(adjustable>0);
+ }finally{disposeTree(root)}}
+});
+test('new cabinet modules retain exact centred floor metre envelopes with bounded mobile geometry and no lighting, texture, animation or household image',()=>{
+ for(const[,model]of variants){const root=createPhotoFurniture(T,model);try{root.updateMatrixWorld(true);const b=new T.Box3().setFromObject(root),s=b.getSize(new T.Vector3());[s.x,s.y,s.z].forEach((v,i)=>near(v,PHOTO_FURNITURE[model][i]));near(b.min.y,0);near(b.getCenter(new T.Vector3()).x,0);near(b.getCenter(new T.Vector3()).z,0);let draws=0,triangles=0;root.traverse(n=>{assert.ok(!n.isLight);assert.equal(n.onBeforeRender,T.Object3D.prototype.onBeforeRender);if(n.isMesh){draws++;triangles+=(n.geometry.index?.count||n.geometry.attributes.position.count)/3*(n.count||1);}for(const m of Array.isArray(n.material)?n.material:n.material?[n.material]:[]){assert.equal(m.emissive.getHexString(),'000000');for(const value of Object.values(m))assert.ok(!value?.isTexture);}});assert.equal(draws,model==='flat_door_wardrobe'?3:8);assert.ok(triangles<1500);
+ }finally{disposeTree(root)}}
+});

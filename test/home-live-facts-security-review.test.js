@@ -1,0 +1,48 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {EventEmitter}=require('node:events');
+const {createHomeFactsStream}=require('../lib/services/home-facts-stream');
+function fixture(options={}){
+ let sourceThrows=false,client={},authorized=true,ready=true,revision=1,stamp='one',subscribed=0,removed=0,reads=0,next=0,closed=0,callback;const frames=[],timers=new Map(),heartbeats=new Map(),req=new EventEmitter(),res=new EventEmitter();
+ res.write=bytes=>{frames.push(JSON.parse(bytes.slice(6)));return options.backpressureAt!==frames.length};res.end=()=>{res.writableEnded=true;res.emit('close')};
+ const stream=createHomeFactsStream({req,res,subscribe(fn){subscribed++;callback=fn;if(options.syncEmit)fn({type:'environment.observed'});return()=>{removed++;callback=null}},readSnapshot(){reads++;return{revision}},projectSpaces(snapshot,{sourceReady}){return options.project?options.project({sourceReady,snapshot,changeClient(){client={}},changeStamp(){stamp='two'}}):[{id:'synthetic-room',occupancyEvidence:sourceReady?{value:'occupied',updatedAt:1}:null,environment:sourceReady?{illuminance:{value:20,unit:'lx',updatedAt:1}}:null}]},getSourceClient:()=>{if(sourceThrows)throw Error('synthetic source getter failed');return client},getSourceRevision:()=>client.id||'synthetic-source',getRegistryStamp:()=>stamp,sourceReady:()=>ready,isLive:()=>false,assertAuthorized(){if(!authorized)throw Error('synthetic revoked')},canStream:()=>true,projectDevice:e=>e,readRevision:()=>revision,onClose(){closed++},setTimer(fn,delay){timers.set(++next,{fn,delay});return next},clearTimer:id=>timers.delete(id),setHeartbeat(fn){heartbeats.set(++next,fn);return next},clearHeartbeat:id=>heartbeats.delete(id)});
+ return{stream,frames,timers,heartbeats,get subscribed(){return subscribed},get removed(){return removed},get reads(){return reads},get closed(){return closed},emit(){callback?.({type:'environment.observed'})},flush(){for(const [id,{fn}]of [...timers]){timers.delete(id);fn()}},heartbeat(){for(const fn of [...heartbeats.values()])fn()},revoke(){authorized=false},replace(){client={id:'synthetic-replacement'}},throwSource(){sourceThrows=true},ready(value){ready=value},revision(value){revision=value}};
+}
+test('stream construction is inert and event bursts share one fixed 200ms latest snapshot deadline',()=>{
+ const f=fixture();assert.equal(f.subscribed,0);assert.equal(f.reads,0);f.stream.start();assert.equal(f.subscribed,1);assert.equal(f.frames[0].type,'connected');assert.equal(f.frames[1].type,'facts');assert.equal(f.frames[1].live,false,'REST evidence remains usable without event transport live');
+ f.emit();const first=[...f.timers.keys()][0];for(let i=0;i<100;i++)f.emit();assert.equal(f.timers.size,1);assert.equal([...f.timers.keys()][0],first);assert.equal(f.timers.get(first).delay,200);assert.equal(f.reads,1);f.revision(2);f.flush();assert.equal(f.reads,2);assert.equal(f.frames.at(-1).householdRevision,2);f.stream.close();assert.equal(f.removed,1);assert.equal(f.heartbeats.size,0);
+});
+test('initial connected and baseline backpressure each release subscription and every timer exactly once',()=>{
+ for(const backpressureAt of [1,2]){const f=fixture({backpressureAt});f.stream.start();assert.equal(f.closed,1);assert.equal(f.removed,1);assert.equal(f.timers.size,0);assert.equal(f.heartbeats.size,0);const before=f.frames.length;f.emit();f.flush();f.heartbeat();assert.equal(f.frames.length,before);f.stream.close();assert.equal(f.closed,1);}
+});
+test('captured authority revocation closes before subsequent writes even when stream policy remains true',()=>{
+ const f=fixture();f.stream.start();f.emit();const before=f.frames.length;f.revoke();f.flush();assert.equal(f.frames.length,before);assert.equal(f.closed,1);assert.equal(f.removed,1);assert.equal(f.heartbeats.size,0);
+});
+test('pending and reentrant source changes cannot attach old facts to a new source',()=>{
+ const pending=fixture();pending.stream.start();pending.emit();const before=pending.frames.length;pending.replace();pending.flush();assert.equal(pending.frames.length,before);assert.equal(pending.closed,1);
+ const reentrant=fixture({project({changeClient}){changeClient();return[{id:'old'}]}});reentrant.stream.start();assert.equal(reentrant.frames.filter(p=>p.type==='facts').length,0);assert.equal(reentrant.closed,1);
+});
+test('oversized room counts and UTF8 payloads are rejected in full rather than truncated',()=>{
+ for(const project of [()=>Array.from({length:513},(_,i)=>({id:'synthetic-'+i})),()=>[{id:'synthetic-room',environment:{note:'界'.repeat(90000)}}]]){const f=fixture({project});f.stream.start();assert.equal(f.frames.filter(p=>p.type==='facts').length,0);assert.equal(f.closed,1);assert.equal(f.removed,1);}
+});
+test('readiness changes without a household revision change produce fresh invalidation and recovery facts',()=>{
+ const f=fixture();f.stream.start();assert.equal(f.frames.at(-1).sourceReady,true);f.ready(false);f.heartbeat();f.flush();assert.equal(f.frames.at(-1).type,'facts');assert.equal(f.frames.at(-1).householdRevision,1);assert.equal(f.frames.at(-1).sourceReady,false);assert.equal(f.frames.at(-1).spaces[0].occupancyEvidence,null);f.ready(true);f.heartbeat();f.flush();assert.equal(f.frames.at(-1).sourceReady,true);assert.equal(f.frames.at(-1).spaces[0].environment.illuminance.value,20);f.stream.close();
+});
+test('a direct source getter failure closes only its own stream without escaping the source-check caller',()=>{
+ const f=fixture(),other=fixture();f.stream.start();other.stream.start();f.throwSource();assert.doesNotThrow(()=>f.stream.checkSource());assert.equal(f.closed,1);assert.equal(f.removed,1);other.emit();other.flush();assert.equal(other.closed,0);assert.equal(other.frames.at(-1).type,'facts');other.stream.close();
+});
+test('synchronous subscribe events and registry projection invalidation retain at most one deadline',()=>{
+ const f=fixture({syncEmit:true});f.stream.start();assert.equal(f.subscribed,1);assert.equal(f.timers.size,1);f.flush();assert.equal(f.timers.size,0);assert.equal(f.reads,2);f.stream.close();assert.equal(f.removed,1);
+ let changed=false;const reentrant=fixture({project({changeStamp}){if(!changed){changed=true;changeStamp()}return[{id:'synthetic-room'}]}});reentrant.stream.start();assert.equal(reentrant.frames.filter(p=>p.type==='facts').length,0);assert.equal(reentrant.timers.size,1);reentrant.flush();assert.equal(reentrant.frames.filter(p=>p.type==='facts').length,1);assert.equal(reentrant.timers.size,0);reentrant.stream.close();
+});
+test('actual HTTP SSE ends after real session revocation without a directory or device read',async t=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),http=require('node:http');
+ const {Accounts}=require('../lib/accounts'),{createAdminRecheck}=require('../lib/admin-recheck'),{createHome3dRoutes}=require('../lib/routes/home3d'),{createHttpServer}=require('../lib/http/server'),{createRouter}=require('../lib/http/router');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'synthetic-live-authority-')),accounts=new Accounts(path.join(dir,'accounts.json'));await accounts.add({username:'synthetic_live_admin',password:'synthetic-live-password',role:'admin'});const token=await accounts.login('synthetic_live_admin','synthetic-live-password','synthetic-local'),security={localOnly:true,accessToken:''},subscriptions=new Set();let haReads=0;
+ const state={revision:1,spaces:{room:{id:'room',name:'Synthetic room',environment:{illuminance:{value:20,unit:'lx',updatedAt:Date.now()}}}}};
+ const routes=createHome3dRoutes({store:{},SpatialRegistry:{rooms:[{id:'room',name:'Synthetic room'}],allRooms:()=>[{id:'room',name:'Synthetic room'}],haBindings:new Map(),resolve:()=>null},HomeState:{state,snapshot:()=>structuredClone(state),subscribe(fn){subscriptions.add(fn);return()=>subscriptions.delete(fn)}},getHaRealtime:()=>null,haRequest:async()=>{haReads++;throw Error('forbidden directory read')},authorizeAdmin:createAdminRecheck({accounts,security}),canStream:()=>true});
+ const server=createHttpServer({root:path.resolve(__dirname,'..'),version:'synthetic',accounts,security,dispatchRoutes:createRouter(routes)});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(async()=>{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));fs.rmSync(dir,{recursive:true,force:true})});
+ const base='http://127.0.0.1:'+server.address().port;let response,request,wire='',resolveBaseline,resolveEnd;const baseline=new Promise(resolve=>resolveBaseline=resolve),ended=new Promise(resolve=>resolveEnd=resolve);
+ await new Promise((resolve,reject)=>{request=http.get(base+'/api/home3d/events',{headers:{Cookie:'homesense_session='+token}},res=>{response=res;assert.equal(res.statusCode,200);res.on('data',chunk=>{wire+=chunk;if(wire.includes('"type":"facts"'))resolveBaseline()});res.on('end',resolveEnd);resolve()});request.on('error',reject)});
+ await Promise.race([baseline,new Promise((_,reject)=>{const timer=setTimeout(()=>reject(Error('baseline timed out')),1500);timer.unref()})]);assert.equal(subscriptions.size,1);assert.equal(haReads,0);const before=wire;accounts.sessions.delete(token);for(const callback of [...subscriptions])callback({type:'environment.observed'});
+ await Promise.race([ended,new Promise((_,reject)=>{const timer=setTimeout(()=>reject(Error('revoked stream did not end')),1500);timer.unref()})]);assert.equal(wire,before);assert.equal(subscriptions.size,0);assert.equal(haReads,0);assert.equal((await fetch(base+'/api/home3d/events',{headers:{Cookie:'homesense_session='+token}})).status,401);request.destroy();response.destroy();
+});
