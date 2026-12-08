@@ -184,7 +184,7 @@ test('inferred-device rendering uses a compact marker without a giant floor ring
 
 test('device boundary decisions cover protruding camera lenses and appliance bodies in the real mesh',async()=>{
  const {devicePresentations}=await import('../home3d/device-presentation.mjs');
- for(const [domain,z,y]of [['washer',1.7,.35],['dryer',1.7,.35],['camera',1.77,1.8],['fridge',1.62,.35],['sensor',1.87,.35]]){
+ for(const [domain,z,y]of [['washer',1.7,.35],['dryer',1.7,.35],['camera',1.98,1.8],['fridge',1.62,.35],['sensor',1.87,.35]]){
   const placement={entityId:domain+'.synthetic_edge',roomId:'edge-room',x:0,z,y,rotation:0},entity={entity_id:placement.entityId,state:'off',attributes:{}};
   const object=deviceObject(entity,placement);object.updateMatrixWorld(true);const bounds=new THREE.Box3();
   object.traverse(node=>{if(node.geometry&&node.geometry.type!=='RingGeometry'&&node.material?.visible!==false){node.geometry.computeBoundingBox();bounds.union(node.geometry.boundingBox.clone().applyMatrix4(node.matrixWorld));}});

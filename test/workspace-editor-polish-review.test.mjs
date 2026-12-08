@@ -1,3 +1,5 @@
+import * as fridgeBinding from '../home3d/fridge-binding.mjs';
+import * as lightCircuit from '../home3d/light-circuit.mjs';
 import * as laundryPolicy from '../home3d/laundry-groups.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,18 +13,18 @@ import {devicePanelMarkup,bindDevicePanelControls,syncDevicePanelControls} from 
 import {furnitureSizeMarkup,bindFurnitureSize} from '../home3d/furniture-size-editor.mjs';
 import {lightEditorMarkup,bindLightEditor} from '../home3d/light-editor.mjs';
 const source=fs.readFileSync('home3d/app.mjs','utf8');
-const realm=vm.createContext({...laundryPolicy,HomeLayout,DeviceModel,FurnitureLibrary,resolvedDeviceModel,devicePanelMarkup,bindDevicePanelControls,syncDevicePanelControls,furnitureSizeMarkup,bindFurnitureSize,lightEditorMarkup,bindLightEditor,appearanceColor:(_id,appearance)=>appearance.color||'#aabbcc'});
+const realm=vm.createContext({...fridgeBinding,...lightCircuit,...laundryPolicy,HomeLayout,DeviceModel,FurnitureLibrary,resolvedDeviceModel,devicePanelMarkup,bindDevicePanelControls,syncDevicePanelControls,furnitureSizeMarkup,bindFurnitureSize,lightEditorMarkup,bindLightEditor,appearanceColor:(_id,appearance)=>appearance.color||'#aabbcc'});
 vm.runInContext(source.replace(/^import[\s\S]*?;\n/gm,'').replace('export class Home3DApp','class Home3DApp')+'\nglobalThis.App=Home3DApp;',realm);
 function fixture({edit=true,kind='climate',available=true}={}){
  const device={entity_id:kind+'.synthetic_polish',state:available?'off':'unavailable',available,attributes:{friendly_name:'Synthetic fixture',device_class:kind==='media_player'?'tv':undefined,supported_features:128+256+16384,temperature:24,min_temp:16,max_temp:30,hvac_modes:['off','cool']}};
  const room={id:'synthetic-room',name:'Synthetic room',spaceId:null,height:2.7,points:[{x:-3,z:-3},{x:3,z:-3},{x:3,z:3},{x:-3,z:3}]};
  const placement={entityId:device.entity_id,roomId:room.id,name:'Synthetic custom',nameSource:'custom',x:1.237,z:-.875,y:1.95,rotation:37.25,appearance:{type:kind==='climate'?'climate':kind==='media_player'?'media_player':'light',style:'standard',material:'default',color:'#aabbcc'}};
  const buttons=new Map(),elements=new Map(),commands=[];
- const node=()=>({innerHTML:'',hidden:false,textContent:'',setAttribute(){},removeAttribute(){},querySelectorAll:()=>[],querySelector(selector){
+ const node=()=>({dataset:{},innerHTML:'',hidden:false,textContent:'',setAttribute(){},removeAttribute(){},querySelectorAll:()=>[],querySelector(selector){
    if(selector==='[data-edit-object]'&&this.innerHTML.includes('data-edit-object')){if(!buttons.has(selector))buttons.set(selector,{addEventListener(type,fn){this[type]=fn;}});return buttons.get(selector);}
    return null;
  }});
- const app=Object.assign(Object.create(realm.App.prototype),{edit,active:true,busy:false,selected:{type:'device',id:device.entity_id},layout:{rooms:[room],devices:[placement]},catalog:{spaces:[],devices:[device]},controlBusy:new Set(),scene:{deviceNodes:new Map(),devicePresentation:new Map()},visibleDevices:()=>[],clearAnglePreview(){},furnitureSizeState:()=>({shape:{width:.65,depth:.2,height:.24},scale:1,device:true}),televisionSupports:()=>[{id:'synthetic-room::cabinet',label:'Synthetic cabinet'}],el(key){if(!elements.has(key))elements.set(key,node());return elements.get(key);},api(){commands.push('api');throw Error('Rendering cannot execute');},setEdit(value){commands.push(['edit',value]);return false;}});
+ const app=Object.assign(Object.create(realm.App.prototype),{syncRoomCardPanel(){},syncRoomPowerIcons(){},edit,active:true,busy:false,selected:{type:'device',id:device.entity_id},layout:{rooms:[room],devices:[placement]},catalog:{spaces:[],devices:[device]},controlBusy:new Set(),scene:{deviceNodes:new Map(),devicePresentation:new Map()},visibleDevices:()=>[],clearAnglePreview(){},furnitureSizeState:()=>({shape:{width:.65,depth:.2,height:.24},scale:1,device:true}),televisionSupports:()=>[{id:'synthetic-room::cabinet',label:'Synthetic cabinet'}],el(key){if(!elements.has(key))elements.set(key,node());return elements.get(key);},api(){commands.push('api');throw Error('Rendering cannot execute');},setEdit(value){commands.push(['edit',value]);return false;}});
  return {app,device,placement,elements,buttons,commands};
 }
 const html=f=>{f.app.renderProperties();return f.elements.get('properties').innerHTML;};

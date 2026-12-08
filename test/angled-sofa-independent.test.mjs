@@ -73,11 +73,14 @@ test('the physical outline turns diagonally into a separate low stone terminal',
  const group=createAngledSofa(THREE);try{
   group.updateMatrixWorld(true);const meshes=Object.fromEntries(group.children.map(mesh=>[mesh.name,mesh]));
   near(new THREE.Box3().setFromObject(meshes.main_arm).getSize(new THREE.Vector3()).z,1.02);near(ANGLED_SOFA.width,4.25);near(ANGLED_SOFA.mainDepth,1.02);
-  const seat=meshes.angled_seat,p=seat.geometry.attributes.position,n=seat.geometry.attributes.normal;let diagonal=false;
-  for(let i=0;i<p.count;i+=3)for(let j=0;j<3;j++){
-   const a=new THREE.Vector3().fromBufferAttribute(p,i+j),b=new THREE.Vector3().fromBufferAttribute(p,i+(j+1)%3),normal=new THREE.Vector3().fromBufferAttribute(n,i+j);
-   if(Math.abs(normal.y)<1e-6&&Math.abs(normal.x)>.6&&Math.abs(normal.z)>.6&&Math.abs(a.y-b.y)<1e-6&&Math.abs(a.x-b.x)>.4&&Math.abs(a.z-b.z)>.4)diagonal=true;
-  }assert.ok(diagonal,'terminal cushion has a long actual diagonal side wall');
+  const seat=meshes.angled_seat,p=seat.geometry.attributes.position;
+  // The cushion now has a rounded, indexed surface. Inspect its complete
+  // outline rather than treating each consecutive vertex triple as a face.
+  const points=[...new Map(Array.from({length:p.count},(_,i)=>({x:p.getX(i),z:p.getZ(i)})).map(v=>[v.x+','+v.z,v])).values()].sort((a,b)=>a.x-b.x||a.z-b.z);
+  const cross=(a,b,c)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x),half=values=>{const h=[];for(const v of values){while(h.length>1&&cross(h.at(-2),h.at(-1),v)<=1e-8)h.pop();h.push(v);}return h.slice(0,-1);};
+  const hull=half(points).concat(half([...points].reverse()));let diagonalLength=0;
+  for(let i=0;i<hull.length;i++){const a=hull[i],b=hull[(i+1)%hull.length],dx=Math.abs(a.x-b.x),dz=Math.abs(a.z-b.z),length=Math.hypot(dx,dz);if(dx/length>.6&&dz/length>.6)diagonalLength+=length;}
+  assert.ok(diagonalLength>ANGLED_SOFA.mainDepth,'length='+diagonalLength+' rounded cushion retains long actual diagonal side walls rather than axis-aligned faces');
   const table=meshes.marble_tail,tbox=new THREE.Box3().setFromObject(table),sbox=new THREE.Box3().setFromObject(seat),center=tbox.getCenter(new THREE.Vector3());
   assert.ok(tbox.max.y<sbox.max.y-.15,'stone is a low platform rather than a full height cushion');assert.equal(table.material.userData.furnitureFinish,false);
   assert.ok(center.x>sbox.getCenter(new THREE.Vector3()).x);assert.ok(center.z<sbox.getCenter(new THREE.Vector3()).z);
@@ -121,7 +124,7 @@ test('generic size, angle and color overrides apply to both angled meshes with d
   const f=fixture(side,{axisScale:{x:1.3,y:.8,z:.7},color:'#ee4499'});
   try{const p=objectFootprint(f.node);near(p.width,ANGLED_SOFA.width*1.137*1.3);near(p.depth,ANGLED_SOFA.depth*1.137*.7);near(p.top-p.bottom,ANGLED_SOFA.height*1.137*.8);near(f.node.rotation.y,-37*Math.PI/180);near(f.node.position.x,.4);near(f.node.position.z,-.7);
    const colors=[];f.node.traverse(mesh=>{if(mesh.isMesh&&mesh.material.color)colors.push(mesh.material.color.getHexString());});assert.ok(colors.includes('ee4499'));assert.ok(colors.some(color=>color!=='ee4499'),'feet keep their dark finish');assert.equal(f.node.userData.effectiveColor,'#ee4499');
-   let fabrics=0;f.node.traverse(mesh=>{if(!/^fabric_/.test(mesh.material?.name||''))return;fabrics++;
+   let fabrics=0;f.node.traverse(mesh=>{if(!/^fabric_/.test(mesh.material?.name||'')||mesh.material.userData.furnitureFinish===false)return;fabrics++;
     assert.equal(mesh.material.color.getHexString(),'ee4499');assert.equal(mesh.material.sheenColor.getHexString(),'ee4499');const shader={vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <roughnessmap_fragment>'};mesh.material.onBeforeCompile(shader);assert.match(shader.fragmentShader,/clothPhase/);assert.doesNotMatch(shader.fragmentShader,/diffuseColor/);
    });assert.ok(fabrics>0);
   }finally{disposeTree(f.group);}

@@ -1,3 +1,4 @@
+const {installBackgroundReaders}=require('./helpers/homepage-background');
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const HomeOverviewState=require('../home-overview-state');
 const html=fs.readFileSync('index-world.html','utf8');
@@ -18,7 +19,7 @@ function fixture(){
  vm.runInContext(html.slice(html.indexOf('function deviceSyncFingerprint('),html.indexOf('\nconst syncDeviceButton=')),context);
  vm.runInContext(html.slice(html.indexOf('async function loadPulseState(){'),html.indexOf('\nconst hvacZh=')),context);
  vm.runInContext(html.slice(html.indexOf('async function loadEnv(){'),html.indexOf('\nfunction deviceSyncFingerprint(')),context);
- vm.runInContext(html.match(/setInterval\(\(\)=>Promise\.allSettled\(\[loadDevices\(\{background:true\}\)[^\n]+?\]\),15000\)/)[0],context);
+ installBackgroundReaders(html,context);
  return {context,state,homeConnection,calls,node,pending,fact,tick:()=>periodic(),advance:ms=>now+=ms,set:(value,phase)=>{revision++;current=fact(value,phase)},setFact:value=>{revision++;current=value},card:()=>node('#roomGrid').innerHTML.match(/room-presence[^>]*>([^<]+)/)?.[1],summary:()=>node('#presenceText').textContent,now:()=>now};
 }
 test('existing periodic catalog snapshot keeps overview summary and cards consistent through presence and vacancy',async()=>{

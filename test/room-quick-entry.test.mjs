@@ -1,3 +1,4 @@
+import Layout from '../home-layout-model.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,9 +11,9 @@ const start=source.indexOf('  renderLabels() {'),end=source.indexOf('\n  async f
 function fixture({edit=false}={}){
  const clock={value:0},calls={focus:[],choose:[],selection:[],overview:0},layer={children:[],replaceChildren(){this.children=[]},append(n){this.children.push(n)}};
  const node=tag=>({tag,dataset:{},attrs:{},children:[],style:{},classList:{toggle(){}},append(...n){this.children.push(...n)},setAttribute(k,v){this.attrs[k]=v},querySelector(selector){return selector==='[data-presence-badge]'?this.children.find(c=>Object.hasOwn(c.dataset||{},'presenceBadge')):null}});
- const context=vm.createContext({document:{createElement:node,hidden:false},performance:{now:()=>clock.value},matchMedia:()=>({matches:false}),devicePins,pinState,pinIcon,deviceVisualKind,DeviceChangeFeedback,deviceSelectionSummary,arrangeRoomLabels,arrangeDevicePins,unclutterLabels,bindDevicePin(){},G:{area:()=>9}});
+ const context=vm.createContext({document:{createElement:node,hidden:false},performance:{now:()=>clock.value},matchMedia:()=>({matches:false}),devicePins,pinState,pinIcon,deviceVisualKind,DeviceChangeFeedback,deviceSelectionSummary,arrangeRoomLabels,arrangeDevicePins,unclutterLabels,bindDevicePin(){},G:{...Layout,area:()=>9,interior:()=>({x:0,z:0})}});
  vm.runInContext('globalThis.View=class {'+source.slice(start,end)+'\n bindFit(){'+source.slice(fitStart,fitEnd)+'}}',context);
- const fit={},room={id:'synthetic-room',name:'示例空间',points:[]},app=Object.assign(new context.View(),{active:true,edit,labels:true,layout:{rooms:[room],devices:[]},catalog:{devices:[]},controlBusy:new Set(),selected:null,root:{dataset:{}},el:key=>key==='fit'?fit:layer,visibleDevices:()=>[],renderProperties(){},renderSpaces(){},clearLightPreview(){},renderDeviceResult(){},viewButtons(){},status(){},updateHouseholdContext(){},scene:{setSelection:s=>calls.selection.push(s),focusRoom:(id,o)=>{calls.focus.push({id,options:o});return true}}});
+ const fit={},room={id:'synthetic-room',name:'示例空间',points:[]},app=Object.assign(new context.View(),{active:true,edit,labels:true,layout:{rooms:[room],devices:[]},catalog:{devices:[]},controlBusy:new Set(),selected:null,root:{dataset:{}},el:key=>key==='fit'?fit:layer,visibleDevices:()=>[],renderProperties(){},renderSpaces(){},clearLightPreview(){},renderDeviceResult(){},viewButtons(){},status(){},updateHouseholdContext(){},syncEditNavigationControls(){},syncNavigationBack(){},scene:{setSelection:s=>calls.selection.push(s),focusRoom:(id,o)=>{calls.focus.push({id,options:o});return true}}});
  app.experience={lock:false,roomId:null,mode:'3d',onSelection(){assert.equal(this.lock,true,'quick entry suppresses duplicate experience selection fetch')},chooseRoom(id,options){calls.choose.push({id,options});this.roomId=id;this.mode=options.familyMode},showOverview(){calls.overview++;this.roomId=null;app.selected=null}};
  app.bindFit();app.renderLabels();return{app,calls,clock,room,fit,label:app.labelNodes[0].node};
 }

@@ -1,3 +1,4 @@
+const {assertCanonicalFurnitureCatalog}=require('./helpers/furniture-catalog-contract');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -15,7 +16,7 @@ function fixture(){
 }
 test('chaise and angled choices belong to the existing sofa type and resolve to distinct renderers',()=>{
   const catalog=A.catalog('furniture'),sofa=catalog.find(row=>row.id==='sofa');
-  assert.equal(catalog.length,23);assert.ok(catalog.some(row=>row.id==='dryer'));assert.ok(catalog.some(row=>row.id==='dryer'));
+  assertCanonicalFurnitureCatalog(assert,catalog);assert.ok(catalog.some(row=>row.id==='dryer'));assert.ok(catalog.some(row=>row.id==='dryer'));
   assert.deepEqual(sofa.styles.map(row=>row.id),['standard','armchair','chaise_left','chaise_right','angled_left','angled_right','lounge']);
   assert.deepEqual(sofa.materials.map(row=>row.id),['fabric','fabric_wood','fabric_marble']);
   for(const [style,label,model] of variants){

@@ -1,3 +1,4 @@
+import {assertCanonicalFurnitureCatalog} from './helpers/furniture-catalog-contract.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,7 +7,7 @@ import Layout from '../home-layout-model.js';
 import * as Library from '../home3d/furniture-library.mjs';
 const source=fs.readFileSync(new URL('../home3d/object-dialog.mjs',import.meta.url),'utf8');
 test('creation catalogue has one card per type while all legacy variants remain reachable as styles and materials',()=>{
- const rows=Library.appearanceCatalog('furniture');assert.equal(rows.length,23);assert.ok(rows.some(row=>row.id==='dryer'));assert.equal(new Set(rows.map(row=>row.id)).size,rows.length);
+ const rows=Library.appearanceCatalog('furniture');assertCanonicalFurnitureCatalog(assert,rows);assert.ok(rows.some(row=>row.id==='dryer'));assert.equal(new Set(rows.map(row=>row.id)).size,rows.length);
  assert.equal(rows.filter(row=>row.id==='table').length,1);assert.equal(rows.some(row=>['round_table','marble_table','armchair','single_bed'].includes(row.id)),false);
  for(const model of Layout.furnitureCatalog.map(row=>row.id)){const appearance=Library.furnitureAppearance(model);assert.ok(rows.some(row=>row.id===appearance.type));assert.equal(Library.furnitureMesh(appearance),model);}
  assert.equal(Library.furnitureMesh({type:'table',style:'round',material:'marble'}),'marble_round_table');

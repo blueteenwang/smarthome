@@ -1,3 +1,4 @@
+const {installBackgroundReaders}=require('./helpers/homepage-background');
 const HomeOverviewState=require('../home-overview-state');
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -130,12 +131,10 @@ test('actual loadCore and fifteen-second refresh preserve loaded history snapsho
   const loadCore = html.match(/^async function loadCore\(\).*$/m);
   assert.ok(loadCore, 'loadCore fixture requires the actual application function');
   vm.runInContext(loadCore[0], ui.context);
+  ui.context.document={hidden:false};
   let periodic;
   ui.context.setInterval = callback => { periodic = callback; };
-  const timerStart = html.indexOf('setInterval(()=>Promise.allSettled');
-  const timerEnd = html.indexOf(';setInterval(loadAnalysis', timerStart);
-  assert.ok(timerStart >= 0 && timerEnd > timerStart, 'periodic refresh fixture requires ordered JavaScript boundaries');
-  vm.runInContext(html.slice(timerStart, timerEnd), ui.context);
+  installBackgroundReaders(html,ui.context);
   await ui.context.loadCore(); await ui.load({ more: true }); await ui.load({ more: true });
   assert.equal(reads, 3); assert.equal(ui.state.history.length, 138); assert.equal(ui.state.historyCursor, null);
   ui.$('#historyStatus').value = 'success'; ui.render();

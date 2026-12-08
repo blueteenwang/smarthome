@@ -11,7 +11,7 @@ function fixture() {
   const context = vm.createContext({HomeOverviewState,state: {homeState: {}, devices: [], rooms: []},
     HomeOnboarding, homeConnection: {haConfig:null,restAt:null,live:false,cameraKind:'unknown',sourceEpoch:0}, $: id => id === '#homeOnboarding' ? null : node(id), esc: value => String(value), renderHomeBriefing() {},
     deviceRoom: () => '', isPrimaryAccessory: () => false, deviceOn: () => false,
-    document: {querySelectorAll: () => []}});
+    document: {hidden:false,documentElement:{dataset:{view:'home'}},querySelectorAll: () => []}});
   vm.runInContext(source.slice(source.indexOf('function renderHomeOnboarding(){'), source.indexOf('function toast(t)')), context);
   vm.runInContext(source.slice(source.indexOf('function homeOccupancyPresentation('), source.indexOf('const hvacZh=')), context);
   vm.runInContext(source.slice(source.indexOf('function homeMetricLabel('), source.indexOf('function diagnosticSection(')), context);

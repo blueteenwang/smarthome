@@ -4,18 +4,29 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import * as THREE from '../vendor/three/three.module.min.js';
 import G from '../home-layout-model.js';
+import {wallSectionMeshes,sharedOpeningShift,updateWallSectionCaps} from '../home3d/shared-wall-render.mjs';
+import {windowOpeningMetrics} from '../home3d/window-opening-metrics.mjs';
 import {openingCutawayHeight,OwlnestScene,slidingGlassOpening,cutawayWallHeight} from '../home3d/owlnest-scene.mjs';
 import {toOwlnestPlan,slidingOpeningHeight} from '../home3d/owlnest-adapter.mjs';
 import {duplicatedOpeningSources,passageBridges} from '../home3d/opening-model.mjs';
 const room=(id,z=0)=>({id,name:'Synthetic balcony',x:0,z,rotation:0,height:2.9,color:'#556677',points:[{x:0,z:0},{x:6,z:0},{x:6,z:4},{x:0,z:4}],openings:[],decor:{kind:'none'}});
 const disposeTree=group=>{const resources=new Set();group.traverse(n=>{if(n.geometry)resources.add(n.geometry);for(const m of [n.material].flat().filter(Boolean))resources.add(m);});for(const r of resources)r.dispose();};
 const source=fs.readFileSync(new URL('../home3d/scene.mjs',import.meta.url),'utf8').replace(/^import[\s\S]*?;\n/gm,'').replace('export class HomeScene','class HomeScene');
-const Scene=vm.runInNewContext(source+'\nHomeScene',{THREE,openingCutawayHeight,slidingGlassOpening,slidingOpeningHeight,cutawayWallHeight,globalThis:{HomeLayout:G}});
+const Scene=vm.runInNewContext(source+'\nHomeScene',{THREE,wallSectionMeshes,sharedOpeningShift,updateWallSectionCaps,windowOpeningMetrics,openingCutawayHeight,slidingGlassOpening,slidingOpeningHeight,cutawayWallHeight,globalThis:{HomeLayout:G}});
 function assertFixed(object,panels=4){
- assert.equal(object.userData.fixedPanels,panels);let panes=0;
- object.traverse(n=>{assert.ok(!/handle|sliding_leaf/.test(n.name));assert.equal(n.userData.owlnestLeaf,undefined);if(n.name.startsWith('smoked_glass_')){panes++;assert.equal(n.position.z,0);assert.equal(n.material.depthWrite,false);}if(n.name==='jamb_left')assert.equal(n.material.color.getHexString(),'34373a');});assert.equal(panes,panels);
+ assert.equal(object.userData.fixedPanels,panels);assert.deepEqual(object.userData.windowStructure,{lower:'fixed',upper:'window-sashes',splitHeight:1.05});
+ let lower=0,upper=0,handles=0;
+ object.traverse(n=>{
+  assert.ok(!/sliding_leaf|pull_handle/.test(n.name),'barrier windows are not sliding doors');assert.equal(n.userData.owlnestLeaf,undefined);
+  if(n.name.startsWith('fixed_lower_panel_'))assert.equal(n.userData.operable,false);
+  if(n.name.startsWith('upper_window_sash_')){assert.equal(n.userData.operable,true);assert.equal(n.userData.openingState,'unreported');}
+  if(n.name.startsWith('fixed_lower_glass_')){lower++;assert.equal(n.position.z,0);assert.ok(n.position.y+n.geometry.parameters.height/2<1.05);assert.equal(n.material.depthWrite,false);}
+  if(n.name.startsWith('upper_window_glass_')){upper++;assert.ok(n.position.y-n.geometry.parameters.height/2>1.05);assert.equal(n.material.depthWrite,false);}
+  if(n.name.startsWith('upper_window_handle_')){handles++;assert.ok(n.position.y>1.05);}
+  if(n.name==='jamb_left')assert.equal(n.material.color.getHexString(),'34373a');
+ });assert.equal(lower,panels);assert.equal(upper,panels);assert.equal(handles,panels);
 }
-test('fixed glazing uses coplanar tall panels and dark slim frames without operating hardware',()=>{
+test('floor glazing keeps its fixed lower barrier and separate upper architectural window sashes',()=>{
  for(const [width,panels] of [[1.5,2],[3.6,4]]){
   const object=slidingGlassOpening(width,2.8,{fixed:true}),bounds=new THREE.Box3().setFromObject(object);assertFixed(object,panels);assert.ok(Math.abs(bounds.min.y)<1e-6);assert.ok(Math.abs(bounds.max.y-2.8)<1e-6);disposeTree(object);
  }
@@ -25,8 +36,8 @@ test('glazing projection keeps conventional window sill and height while opening
  const layout={rooms:[r]},before=JSON.stringify(layout),projection=toOwlnestPlan(layout);assert.equal(projection.supported,true);
  for(const o of projection.plan.openings.slice(0,2)){assert.equal(o.kind,'window');assert.equal(o.sill,0);assert.equal(o.fixedGlazing,true);assert.ok(Math.abs(o.height-2.8)<1e-6);assert.ok(!o.renderHidden);}
  const ordinary=projection.plan.openings[2];assert.equal(ordinary.sill,.8);assert.equal(ordinary.height,1.25);assert.equal(ordinary.fixedGlazing,undefined);assert.equal(JSON.stringify(layout),before);
- const scene=Object.assign(Object.create(Scene.prototype),{compatibleClips:[],renderer:{}}),group=new THREE.Group();scene.wall(group,r,0,.55);const fixed=group.getObjectByName('fixed_glazing');assertFixed(fixed);const glassPlane=scene.compatibleClips.find(c=>c.fixedGlazing).plane;fixed.traverse(n=>{if(n.isMesh)assert.equal(n.material.clippingPlanes[0],glassPlane);});assert.ok(Math.abs(glassPlane.constant-3)<1e-6);assert.ok(Math.abs(scene.compatibleClips[0].plane.constant-.65)<1e-6);scene.reduced=true;scene.cutaway=true;scene.presentation=true;scene.updateCutaway(1);assert.ok(Math.abs(glassPlane.constant-3)<1e-6);scene.edit=true;scene.updateCutaway(1);assert.ok(Math.abs(glassPlane.constant-.28)<1e-6);
- const header=group.children.find(n=>n.isMesh&&Math.abs(n.geometry.parameters.width-3.6)<1e-6);assert.ok(Math.abs(header.geometry.parameters.height-.1)<1e-6);disposeTree(group);
+ const scene=Object.assign(Object.create(Scene.prototype),{compatibleClips:[],renderer:{},cutaway:true,presentation:true}),group=new THREE.Group();scene.wall(group,r,0,.55);const fixed=group.getObjectByName('fixed_glazing');assertFixed(fixed);const glassPlane=scene.compatibleClips.find(c=>c.fixedGlazing).plane;fixed.traverse(n=>{if(n.isMesh)assert.equal(n.material.clippingPlanes[0],glassPlane);});assert.ok(Math.abs(glassPlane.constant-3)<1e-6);assert.ok(Math.abs(scene.compatibleClips[0].plane.constant-.65)<1e-6);scene.reduced=true;scene.cutaway=true;scene.presentation=true;scene.updateCutaway(1);assert.ok(Math.abs(glassPlane.constant-3)<1e-6);scene.edit=true;scene.updateCutaway(1);assert.ok(Math.abs(glassPlane.constant-.28)<1e-6);
+ const header=group.children.find(n=>{if(!n.isMesh)return false;const box=new THREE.Box3().setFromObject(n),size=box.getSize(new THREE.Vector3());return Math.abs(size.x-3.6)<1e-6&&Math.abs(size.y-.1)<1e-6&&Math.abs(box.max.y-3)<1e-6;});assert.ok(header,'the full-width solid lintel remains above the glazing');disposeTree(group);
  scene.hiddenOpeningSources=new Set([r.id+'::0']);const hidden=new THREE.Group();scene.wall(hidden,r,0,.55);assert.equal(hidden.getObjectByName('fixed_glazing'),undefined);disposeTree(hidden);
 });
 test('Owlnest replaces its default window with the same full-height fixed panels while opaque walls cut away',()=>{

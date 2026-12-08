@@ -1,3 +1,4 @@
+import {assertCanonicalFurnitureCatalog} from './helpers/furniture-catalog-contract.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import A from '../home-appearance-model.js';
@@ -6,7 +7,7 @@ import {appearanceEditor,furnitureRows,furniturePalette} from '../home3d/furnitu
 const variants=[['washer','stacked','stacked_washer'],['sideboard','laundry','laundry_cabinet']];
 function fixture(){return G.validate({...G.empty(),rooms:[{id:'synthetic_balcony',name:'演示阳台',spaceId:null,x:0,z:0,rotation:0,height:3,points:[{x:0,z:0},{x:6,z:0},{x:6,z:4},{x:0,z:4}],openings:[],decor:{kind:'none',items:[]}}],devices:[{entityId:'cover.synthetic_airer',roomId:'synthetic_balcony',x:3,z:2,y:2.4,rotation:17}]});}
 test('balcony furnishings remain variants of existing catalogue cards with validated aliases',()=>{
- const rows=A.catalog('furniture');assert.equal(rows.length,23);assert.ok(rows.some(row=>row.id==='dryer'));
+ const rows=A.catalog('furniture');assertCanonicalFurnitureCatalog(assert,rows);assert.ok(rows.some(row=>row.id==='dryer'));
  for(const [type,style,model] of variants){
   const appearance={type,style,material:'default'};
   assert.deepEqual(A.normalizeFurniture({model}),appearance);

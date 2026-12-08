@@ -1,3 +1,4 @@
+const {installBackgroundReaders}=require('./helpers/homepage-background');
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const {createHomeLiveFacts}=require('../home-live-facts');
 function fixture({reconcile}={}){
@@ -57,12 +58,12 @@ test('actual live same-value revision retains focused room nodes and meaningful 
 });
 test('actual lifecycle hooks close and restore streams and remove unused raw environment requests',async()=>{
  const f=pageFixture(),listeners={},windowListeners={};f.document.addEventListener=(name,fn)=>listeners[name]=fn;
- f.context.window={addEventListener:(name,fn)=>windowListeners[name]=fn};f.context.releaseCameraConnection=()=>{};f.context.startCamera=()=>{};
+ f.context.window={addEventListener:(name,fn)=>windowListeners[name]=fn};f.context.releaseCameraConnection=()=>{};f.context.startCamera=()=>{};f.context.renderVisibleDeviceSurfaces=()=>{};
  const visibility=f.html.match(/document\.addEventListener\('visibilitychange',\(\)=>\{if\(document\.hidden\)releaseCameraConnection\(\);[^\n]+/)[0];vm.runInContext(visibility,f.context);
  const pageHooks=f.html.match(/window\.addEventListener\('pagehide',\(\)=>\{state\.homeLiveFacts\?\.stop\(\);releaseCameraConnection\(\)\}\);window\.addEventListener\('pageshow',\(\)=>state\.homeLiveFacts\?\.sync\(\)\);/)[0];vm.runInContext(pageHooks,f.context);
  f.document.hidden=true;listeners.visibilitychange();assert.equal(f.sources[0].closed,1);f.document.hidden=false;f.document.documentElement.dataset.view='settings';listeners.visibilitychange();await new Promise(resolve=>setImmediate(resolve));assert.equal(f.sources.length,1);f.document.documentElement.dataset.view='spaces';windowListeners.pageshow();assert.equal(f.sources.length,2);windowListeners.pagehide();assert.equal(f.sources[1].closed,1);windowListeners.pageshow();assert.equal(f.sources.length,3);f.state.homeLiveFacts.dispose();
  const order=[],core=f.html.match(/^async function loadCore\(\).*$/m)[0],context=vm.createContext(Object.fromEntries(['readHomeSettings','loadConfig','loadAnalysis','loadDevices','loadPulseState','loadRules','loadMemory','loadHistory','loadUsage','loadPerception'].map(name=>[name,async()=>order.push(name)])));context.loadEnv=()=>{throw Error('unused raw environment HTTP must not be requested')};vm.runInContext(core,context);await context.loadCore();assert.ok(order.includes('loadDevices'));assert.ok(!order.includes('loadEnv'));
- let periodic,interval;context.setInterval=(fn,ms)=>{periodic=fn;interval=ms};vm.runInContext(f.html.match(/setInterval\(\(\)=>Promise\.allSettled\(\[loadDevices\(\{background:true\}\)[^\n]+?\]\),15000\)/)[0],context);await periodic();assert.equal(interval,15000);assert.equal(order.filter(name=>name==='loadDevices').length,2);
+ let periodic,interval;context.setInterval=(fn,ms)=>{periodic=fn;interval=ms};context.document={hidden:false};installBackgroundReaders(f.html,context);await periodic();assert.equal(interval,15000);assert.equal(order.filter(name=>name==='loadDevices').length,2);
 });
 
 test('transport revision floor survives a cleared view batch and callback-only consumers do not render duplicates',()=>{

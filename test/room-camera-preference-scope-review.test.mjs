@@ -9,7 +9,7 @@ const handlerFactory=vm.runInNewContext('(function(){return '+expr+';})',{Promis
 const persist=vm.runInNewContext('(class {'+source.slice(source.indexOf('  async persist('),source.indexOf('  async analyze('))+'}).prototype.persist');
 function fixture(api){
  const error={textContent:'',hidden:false},retry={hidden:true};
- const app={roomId:'synthetic-room-a',sequence:1,state:null,stopLive(){},renderLive(){},q:s=>s.includes('error')?error:retry,app:{api},persist};
+ const app={roomId:'synthetic-room-a',sequence:1,state:null,stopLive(){},renderLive(){},updateActive(){},q:s=>s.includes('error')?error:retry,app:{api},persist};
  return{app,error,retry,change:handlerFactory.call(app)};
 }
 const tick=async()=>{await Promise.resolve();await Promise.resolve();await Promise.resolve();};

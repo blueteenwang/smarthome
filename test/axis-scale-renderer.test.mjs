@@ -1,3 +1,4 @@
+import {syncVacuumVisual} from '../home3d/vacuum-visual.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -65,6 +66,12 @@ test('device physical body uses independent axes while its ground locator and co
    try{assert.deepEqual(compact.scale.toArray(),[1,1,1]);assert.equal(compact.userData.markerOnly,true)}finally{disposeTree(compact)}
   }finally{disposeTree(original);disposeTree(edited)}
  }
+});
+
+test('vacuum state refresh preserves the floor anchor after independent body scaling',()=>{
+ const entity={entity_id:'vacuum.synthetic_floor',state:'idle',attributes:{}},placement={entityId:entity.entity_id,x:0,z:0,y:1.5,rotation:0,appearance:{axisScale:axis}};
+ const node=deviceObject(entity,placement);
+ try{const before=bounds(node.userData.modelRoot);for(let i=0;i<3;i++)syncVacuumVisual(node,entity,placement,{now:1000+i});const after=bounds(node.userData.modelRoot),declared=deviceModelDimensions(placement,{entity});near(after.min.y,before.min.y,'reported state cannot lower the robot');near(after.min.y,declared.bottom);near(after.max.y,declared.top);}finally{disposeTree(node)}
 });
 
 test('full-device dimensions and presentation footprints follow axes even when only a compact marker is displayed',()=>{

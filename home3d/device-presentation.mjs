@@ -1,3 +1,4 @@
+import {VACUUM_BODY} from './vacuum-visual.mjs';
 import {recessedRowMetrics} from './recessed-light-row.mjs';
 import {SMART_PLUG_BODIES,automaticSocketModel} from './smart-plug-visual.mjs';
 import {isCurtainEntity} from './cover-state.mjs';
@@ -52,7 +53,7 @@ const BODIES = Object.freeze({
   media_player: [1.20, .24, -.333, .46], switch: [.22, .12, -.14, .14],
   camera: [.1, .1, -.04825, .04825], fridge: [.65, .78, -.18, 1.62],
   towel_rack: [.55,.12,-.45,.45],
-  washer: [.65, .68, 0, .9], dryer: [.65, .68, 0, .9], vacuum: [.56, .56, .15, .35],
+  washer: [.65, .68, 0, .9], dryer: [.65, .68, 0, .9], vacuum: [VACUUM_BODY.width,VACUUM_BODY.depth,VACUUM_BODY.bottom,VACUUM_BODY.top],
   corner_strip_light:[3.02,.006,-1.05,1.05],paired_pendant_light:[.20,.09,-1.415,0],paired_flat_pendant_light:[.21,.10,-1.4,0],twin_recessed_light:[1.08,.18,-.02,.02],flush_disc_light:[.52,.52,-.0275,.0275],ceiling_light:[.5,.5,-.047,.035], downlight:[.18,.18,-.047,.035], strip_light:[1.2,.06,-.024,.013],
   wall_light:[.22,.28,-.12,.12],desk_bar_lamp:[.20,.20,0,.48],desk_1s_lamp:[.30,.24,0,.43],desk_lamp:[.54,.24,0,.38],linear_pendant:[1.2,.09,-.072,.2425],
   panel_light:[.6,.6,-.0395,.0275],chandelier:[.56,.56,-.095,.2625],spotlight:[.14,.23,-.135,.1125],

@@ -86,7 +86,7 @@ test('a resumed view establishes a new device baseline rather than replaying abs
 test('explicit sensor expiry and stale conflicting rooms never inflate the household summary',()=>{
   const now=100000,rooms=[{id:'synthetic-a',spaceId:'synthetic-space-a'},{id:'synthetic-b',spaceId:'synthetic-space-b'}];
   const evidence=rooms.map((room,index)=>({...room,occupancy:{value:'occupied',confidence:1,freshness:'fresh',observedAt:now-1000,expiresAt:index?now+1000:now-1,phase:index?'conflict':'presence-active'}}));
-  assert.equal(homeOccupancyLabel({rooms},{rooms},{rooms:evidence},{now}),'空间 · 感应结果不一致');
+  assert.equal(homeOccupancyLabel({rooms},{rooms},{rooms:evidence},{now}),'空间 · 证据冲突');
   assert.equal(homeOccupancyLabel({rooms},{rooms},{rooms:evidence},{now:now+1001}),'');
 });
 

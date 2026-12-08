@@ -498,7 +498,7 @@ export class FlatScene {
             ? { ...d0, ...this.previewPos.pos }
             : d0,
         r = this.layout.rooms.find((r) => r.id === d.roomId),
-        p = this.project(this.devicePosition(d.entityId)||G.localToWorld(r,d)),
+        p = this.project(this.previewPos?.type === "device" && this.previewPos.id === d.entityId ? G.localToWorld(r,d) : this.devicePosition(d.entityId)||G.localToWorld(r,d)),
         entity = this.catalog.devices.find((v) => v.entity_id === d.entityId),
         on =
           entity &&

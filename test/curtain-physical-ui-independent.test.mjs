@@ -1,3 +1,5 @@
+import * as fridgeBinding from '../home3d/fridge-binding.mjs';
+import * as lightCircuit from '../home3d/light-circuit.mjs';
 import * as laundryPolicy from '../home3d/laundry-groups.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,14 +12,14 @@ import {deviceVisualKind,resolvedDeviceModel} from '../home3d/device-presentatio
 import {DeviceChangeFeedback} from '../home3d/device-change-feedback.mjs';
 import {roomPresence} from '../home3d/spatial-presence.mjs';
 const source=fs.readFileSync('home3d/app.mjs','utf8'),css=fs.readFileSync('home3d/workspace.css','utf8');
-const realm=vm.createContext({...laundryPolicy,resolvedDeviceModel,HomeLayout:G,DeviceModel,DeviceChangeFeedback,roomPresence,document:{hidden:false},...policy,deviceVisualKind,matchMedia:()=>({matches:true}),visibleWorkspaceRects:()=>[],selectedAnchorGeometry:()=>null,lightEditorMarkup:()=>'',bindLightEditor(){},bindFurnitureSize(){}});
+const realm=vm.createContext({...fridgeBinding,...lightCircuit,...laundryPolicy,resolvedDeviceModel,HomeLayout:G,DeviceModel,DeviceChangeFeedback,roomPresence,document:{hidden:false},...policy,deviceVisualKind,matchMedia:()=>({matches:true}),visibleWorkspaceRects:()=>[],selectedAnchorGeometry:()=>null,lightEditorMarkup:()=>'',bindLightEditor(){},bindFurnitureSize(){}});
 vm.runInContext(source.replace(/^import[\s\S]*?;\n/gm,'').replace('export class Home3DApp','class Home3DApp')+'\nglobalThis.App=Home3DApp;',realm);
 function fixture({physical=true,edit=false,movement='opening',entityState=null}={}){
  const device={entity_id:physical?'cover.synthetic_ui':'fan.synthetic_ui',state:entityState||movement||'open',attributes:{friendly_name:'Synthetic named device',supported_features:15,current_position:50}},room={id:'synthetic-room',name:'Synthetic room',points:[{x:0,z:0},{x:4,z:0},{x:4,z:4}]},placement={entityId:device.entity_id,roomId:room.id,name:'Synthetic exact name',x:1,z:1,y:1.4,rotation:0};
  const caption={textContent:''},pin={dataset:{selected:'true'},attrs:{},style:{},classList:{toggle(){}},offsetWidth:260,querySelector:()=>caption,setAttribute(k,v){this.attrs[k]=v}};
- const element=()=>({hidden:false,innerHTML:'',textContent:'',querySelector:()=>null,querySelectorAll:()=>[],setAttribute(){},removeAttribute(){},contains:()=>false});const elements=new Map();
+ const element=()=>({dataset:{},hidden:false,innerHTML:'',textContent:'',querySelector:()=>null,querySelectorAll:()=>[],setAttribute(){},removeAttribute(){},contains:()=>false});const elements=new Map();
  const labels={clientWidth:390,clientHeight:600};elements.set('labels',labels);
- const app=Object.assign(Object.create(realm.App.prototype),{edit,labels:true,selected:{type:'device',id:device.entity_id},layout:{rooms:[room],devices:edit?[]:[placement]},catalog:{spaces:[],devices:[device]},root:{querySelector:()=>null},controlBusy:new Set(),scene:{presentation:true,project:()=>({x:195,y:200,visible:true}),deviceNodes:new Map([[device.entity_id,{userData:physical?{coverDisplay:{state:{movement}}}:{}}]])},pinNodes:[{placement,room,node:pin}],labelNodes:[],el(key){if(!elements.has(key))elements.set(key,element());return elements.get(key)},clearAnglePreview(){},clearLightPreview(){},inlineDeviceActions:()=>'',visibleDevices:()=>[],furnitureSizeState:()=>null});
+ const app=Object.assign(Object.create(realm.App.prototype),{syncRoomCardPanel(){},syncRoomPowerIcons(){},edit,labels:true,selected:{type:'device',id:device.entity_id},layout:{rooms:[room],devices:edit?[]:[placement]},catalog:{spaces:[],devices:[device]},root:{querySelector:()=>null},controlBusy:new Set(),scene:{presentation:true,project:()=>({x:195,y:200,visible:true}),deviceNodes:new Map([[device.entity_id,{userData:physical?{coverDisplay:{state:{movement}}}:{}}]])},pinNodes:[{placement,room,node:pin}],labelNodes:[],el(key){if(!elements.has(key))elements.set(key,element());return elements.get(key)},clearAnglePreview(){},clearLightPreview(){},inlineDeviceActions:()=>'',visibleDevices:()=>[],furnitureSizeState:()=>null});
  return {app,pin,device,elements};
 }
 test('real selected physical curtain projection remains a 44px target and retains its accessible name',()=>{

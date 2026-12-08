@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const Layout = require('../home-layout-model');
 function element() {
   const attrs = new Map();
-  return { hidden: false, inert: false, disabled: false, style: {}, dataset: {}, textContent: '', querySelector() { return null; }, querySelectorAll() { return []; }, setAttribute: (key, value) => attrs.set(key, value), removeAttribute: key => attrs.delete(key), getAttribute: key => attrs.get(key), replaceChildren(...children) { this.children = children; }, removeEventListener() {}, remove() {}, focus() {} };
+  return { hidden: false, inert: false, disabled: false, style: {}, dataset: {}, textContent: '', querySelector() { return null; }, querySelectorAll() { return []; }, setAttribute: (key, value) => attrs.set(key, value), removeAttribute: key => attrs.delete(key), getAttribute: key => attrs.get(key), append(...children){this.children=(this.children||[]).concat(children);},replaceChildren(...children) { this.children = children; }, removeEventListener() {}, remove() {}, focus() {} };
 }
 async function until(read) { for (let turn = 0; turn < 100; turn++) { if (read()) return; await new Promise(resolve => setImmediate(resolve)); } throw Error('Synthetic handoff deadline'); }
 async function fixture(t) {
@@ -14,7 +14,7 @@ async function fixture(t) {
   const { RoomLiveView } = await import('../home3d/room-live.mjs');
   const { RoomOverlayEditor } = await import('../home3d/room-overlay-editor.mjs');
   const oldDocument = globalThis.document, oldUI = globalThis.HomeUI, oldOption = globalThis.Option;
-  globalThis.document = { hidden: false }; globalThis.HomeUI = { confirm: async () => true };
+  globalThis.document = { hidden: false,createElement:element }; globalThis.HomeUI = { confirm: async () => true };
   globalThis.Option = function(text, value) { this.text = text; this.value = value; };
   t.after(() => { if (oldDocument === undefined) delete globalThis.document; else globalThis.document = oldDocument; if (oldUI === undefined) delete globalThis.HomeUI; else globalThis.HomeUI = oldUI; if (oldOption === undefined) delete globalThis.Option; else globalThis.Option = oldOption; });
   const source = fs.readFileSync(path.resolve(__dirname, '../home3d/app.mjs'), 'utf8').replace(/^import[\s\S]*?;\n/gm, '').replace('export class Home3DApp', 'class Home3DApp');

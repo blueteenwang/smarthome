@@ -1,16 +1,17 @@
+const {installBackgroundReaders}=require('./helpers/homepage-background');
 const HomeOverviewState=require('../home-overview-state');
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),http=require('node:http');
 const HomeOnboarding=require('../home-onboarding');
 const html=fs.readFileSync('index-world.html','utf8');
 const source=html.slice(html.indexOf('function deviceSyncFingerprint('),html.indexOf('\nconst syncDeviceButton'));
-const loop=html.match(/setInterval\(\(\)=>Promise\.allSettled\(\[loadDevices\(\{background:true\}\)[^\n]+?\]\),15000\)/)?.[0];
+
 function fixture(api){
  const elements=new Map(),timers=[],toasts=[],reads=[],intervals=[],listeners={};
  const state={devices:[{entity_id:'light.synthetic_recovery',state:'on',attributes:{friendly_name:'Synthetic light'}}],rooms:[{id:'synthetic-area',occupancy:'occupied'}],catalogSpaces:[{id:'synthetic-area',occupancy:'occupied'}],selectedRoom:'synthetic-area',selectedLayoutRoom:'synthetic-room'};
  const document={hidden:false,documentElement:{dataset:{view:'home'}},addEventListener:(name,fn)=>listeners[name]=fn};
- const context=vm.createContext({HomeOverviewState,state,document,HomeOnboarding,homeConnection:{haConfig:null,restAt:null,live:false,cameraKind:'unknown',sourceEpoch:0},$:id=>{if(id==='#homeOnboarding')return null;if(!elements.has(id))elements.set(id,{disabled:false,textContent:''});return elements.get(id)},renderRooms(){},renderRoomFilters(){},renderDevices(){},toast:message=>toasts.push(message),api:async(...args)=>{reads.push(args);return api(...args)},setTimeout:fn=>timers.push(fn),setInterval:(fn,ms)=>intervals.push({fn,ms}),loadEnv:async()=>{},loadHistory:async()=>{},loadUsage:async()=>{},loadPerception:async()=>{},startCamera(){},releaseCameraConnection(){}});
+ const context=vm.createContext({HomeOverviewState,state,document,HomeOnboarding,homeConnection:{haConfig:null,restAt:null,live:false,cameraKind:'unknown',sourceEpoch:0},$:id=>{if(id==='#homeOnboarding')return null;if(!elements.has(id))elements.set(id,{disabled:false,textContent:''});return elements.get(id)},renderRooms(){},renderRoomFilters(){},renderDevices(){},toast:message=>toasts.push(message),api:async(...args)=>{reads.push(args);return api(...args)},setTimeout:fn=>timers.push(fn),setInterval:(fn,ms)=>intervals.push({fn,ms}),loadEnv:async()=>{},loadHistory:async()=>{},loadUsage:async()=>{},loadPerception:async()=>{},startCamera(){},releaseCameraConnection(){},renderVisibleDeviceSurfaces(){}});
  vm.runInContext(html.slice(html.indexOf('function renderHomeOnboarding(){'),html.indexOf('function toast(t)')),context);
- vm.runInContext(source+'\nglobalThis.load=loadDevices;',context);assert.ok(loop,'exercise the production fifteen-second callback');vm.runInContext(loop,context);
+ vm.runInContext(source+'\nglobalThis.load=loadDevices;',context);installBackgroundReaders(html,context);
  return {load:context.load,state,document,elements,timers,toasts,reads,intervals,tick:()=>intervals[0].fn(),context,listeners};
 }
 const catalog=()=>({devices:[{entity_id:'light.synthetic_recovery',state:'off',attributes:{friendly_name:'Synthetic light'}}],spaces:[{id:'synthetic-area',occupancy:'unknown'}]});
@@ -48,4 +49,9 @@ test('actual isolated HTTP failure and recovery use the same read-only catalog e
  let online=false;const requests=[],server=http.createServer((req,res)=>{requests.push({method:req.method,path:req.url});res.setHeader('content-type','application/json');res.statusCode=online?200:503;res.end(JSON.stringify(online?catalog():{error:'synthetic_unavailable'}));});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>{server.closeAllConnections();server.close()});
  const base='http://127.0.0.1:'+server.address().port,f=fixture(async path=>{const response=await fetch(base+path);if(!response.ok)throw Error('Synthetic HA read unavailable');return response.json()});
  await assert.rejects(f.load());online=true;await f.tick();assert.equal(f.state.devices[0].state,'off');assert.deepEqual(requests,[{method:'GET',path:'/api/home3d/catalog'},{method:'GET',path:'/api/home3d/catalog'}]);assert.equal(f.toasts.length,0);
+});
+test('production startup gate postpones background reads until initial loading owns the view',async()=>{
+ const f=fixture(async()=>catalog());f.context.startBackgroundReaders.started=false;
+ await f.tick();assert.equal(f.reads.length,0,'an interval cannot compete with deferred initial loading');
+ f.context.startBackgroundReaders.started=true;await f.tick();assert.equal(f.reads.length,1);
 });

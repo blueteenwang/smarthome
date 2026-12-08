@@ -1,3 +1,5 @@
+import * as fridgeBinding from '../home3d/fridge-binding.mjs';
+import * as lightCircuit from '../home3d/light-circuit.mjs';
 import * as FurnitureLibrary from '../home3d/furniture-library.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,7 +24,7 @@ const {furnishingObject, tintFurniture, disposeTree} = await import(pathToFileUR
 test.after(() => fs.rmSync(dir, {recursive: true, force: true}));
 globalThis.HomeLayout = Layout;
 const strip = text => text.replace(/^import[\s\S]*?;\n/gm, '').replace('export class Home3DApp', 'class Home3DApp').replace('export class HomeScene', 'class HomeScene');
-const context = vm.createContext({HomeLayout:{...Layout,validate:value=>Layout.validate(JSON.parse(JSON.stringify(value)))},FurnitureLibrary, structuredClone, console, THREE, reconcileSave, lightEditorMarkup, bindLightEditor, furnitureSizeMarkup, bindFurnitureSize});
+const context = vm.createContext({...fridgeBinding,...lightCircuit,HomeLayout:{...Layout,validate:value=>Layout.validate(JSON.parse(JSON.stringify(value)))},FurnitureLibrary, structuredClone, console, THREE, reconcileSave, lightEditorMarkup, bindLightEditor, furnitureSizeMarkup, bindFurnitureSize});
 vm.runInContext('(()=>{' + strip(fs.readFileSync(path.join(root, 'home3d/scene.mjs'), 'utf8')) + '\nglobalThis.Scene=HomeScene;})();', context);
 vm.runInContext('(()=>{' + strip(fs.readFileSync(path.join(root, 'home3d/app.mjs'), 'utf8')) + '\nglobalThis.App=Home3DApp;})();', context);
 function room() {return {id: 'synthetic-color-room', name: 'Synthetic room', spaceId: null, x: 0, z: 0,
@@ -124,7 +126,7 @@ test('asynchronous local model replacement preserves the effective default color
 function appFixture() {
   const layout = Layout.validate({...Layout.empty(), rooms:[room()]}), app = Object.create(context.App.prototype), nodes = new Map();
   const reset = {listeners:{}, addEventListener(event, handler) {this.listeners[event]=handler;}};
-  const body = {html:'', fields:[], get innerHTML(){return this.html;}, set innerHTML(value){this.html=value;
+  const body = {dataset:{},html:'', fields:[], get innerHTML(){return this.html;}, set innerHTML(value){this.html=value;
     const color= /data-prop="color" type="color" value="([^"]+)"/.exec(value)?.[1];
     this.fields=color?[{dataset:{prop:'color'},type:'color',value:color,checkValidity:()=>true,
       matches:selector=>selector==='[data-prop]'||selector.includes('input[type=color]')}]:[];},
@@ -134,9 +136,9 @@ function appFixture() {
   const metadata = () => {const saved=app.layout.rooms[0].decor.items[0];return {id:'synthetic-color-room::synthetic_sofa',
     label:'Synthetic sofa',model:'sofa',x:0,z:0,rotation:0,scale:1,color:saved.color||null,
     defaultColor:'#446c70',effectiveColor:saved.color||'#446c70'};};
-  Object.assign(app,{layout,saved:structuredClone(layout),edit:true,busy:false,active:true,
+  Object.assign(app,{syncRoomCardPanel(){},syncRoomPowerIcons(){},layout,saved:structuredClone(layout),edit:true,busy:false,active:true,
     selected:{type:'furniture',id:'synthetic-color-room::synthetic_sofa'},catalog:{devices:[],spaces:[]},undo:[],redo:[],pendingProperties:false,
-    el:id=>id==='properties'?body:nodes.get(id)||nodes.set(id,{}).get(id),render(){},renderButtons(){},status(){},bindDeviceList(){},
+    el:id=>id==='properties'?body:nodes.get(id)||nodes.set(id,{dataset:{},querySelector:()=>null}).get(id),render(){},renderButtons(){},status(){},bindDeviceList(){},
     scene:{furnitureData:metadata,furnitureFits:()=>true,setDraft(){}}});
   return {app,body,reset};
 }

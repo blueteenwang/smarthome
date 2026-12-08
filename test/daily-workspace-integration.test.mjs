@@ -67,7 +67,7 @@ test('editing a selected object preserves a folded inspector, while selecting an
  for(const mode of ['same','other','browse']){
   let restored=0;const app=Object.create(Home3DApp.prototype);
   const selection={type:'furniture',id:'synthetic-room::synthetic_sofa'};
-  Object.assign(app,{edit:mode!=='browse',selected:selection,pendingProperties:false,inspectorToggle:{collapsed:true,restore(){restored++}},scene:{setSelection(){}},renderProperties(){},renderSpaces(){},updatePinStates(){},clearLightPreview(){}});
+  Object.assign(app,{edit:mode!=='browse',selected:selection,pendingProperties:false,inspectorToggle:{collapsed:true,restore(){restored++},fold(){}},scene:{setSelection(){}},renderProperties(){},renderSpaces(){},updatePinStates(){},syncEditNavigationControls(){},clearLightPreview(){}});
   assert.equal(app.select(mode==='other'?{...selection,id:'synthetic-room::other'}:selection),true);
   assert.equal(restored,mode==='same'?0:1);
  }

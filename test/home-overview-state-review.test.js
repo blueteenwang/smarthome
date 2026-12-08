@@ -33,7 +33,7 @@ function renderFixture(occupancy, clock = () => 100000) {
   const context = vm.createContext({ state, homeConnection: { sourceEpoch: 0 }, HomeOverviewState, Date: Clock,
     $: node, renderHomeOnboarding() {}, renderHomeBriefing() {}, esc: String, deviceRoom: () => '',
     isPrimaryAccessory: () => false, deviceOn: () => false, homeMetricValue: () => '',
-    document: { querySelectorAll: () => [] }, familyNavigation: null });
+    document: { hidden:false,documentElement:{dataset:{view:'home'}},querySelectorAll: () => [] }, familyNavigation: null });
   const start = html.indexOf('function homeOccupancyPresentation('), end = html.indexOf('\nconst hvacZh=', start);
   vm.runInContext(html.slice(start, end), context);
   return { state, render: () => context.renderRooms(), summary: () => node('#presenceText').textContent,

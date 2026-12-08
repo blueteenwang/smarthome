@@ -1,6 +1,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), net = require('node:net'), http = require('node:http');
 const { spawn } = require('node:child_process');
+const {sensorSpatialSignature}=require('../lib/sensor-spatial-scope');
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function poll(read, accept, description, limit = 18000) {
  const deadline = Date.now() + limit; let latest;
@@ -13,17 +14,20 @@ function eveningTimezone() {
 }
 
 const automaticLearning = process.env.HOMESENSE_TEST_AUTOMATIC_LEARNING === '1';
-test('isolated HTTP household journey: identity, bounded execution, ended-session feedback, private review and subsequent preference suggestion' + (automaticLearning ? ' including three independent automatic learning episodes' : ''), { timeout: automaticLearning ? 480000 : 150000 }, async t => {
- t.diagnostic(automaticLearning ? 'Three independent real-time HTTP feedback episodes; no explicit candidate proposal' : 'Single feedback episode with a separate explicit personal review');
+test('isolated HTTP household journey with a synthetic verified-coverage adapter: identity, bounded execution, ended-session feedback and preference review' + (automaticLearning ? ' including three independent automatic learning episodes' : ''), { timeout: automaticLearning ? 480000 : 150000 }, async t => {
+ t.diagnostic(automaticLearning ? 'Three independent HTTP feedback episodes with a controlled host clock; no explicit candidate proposal' : 'Single feedback episode with a separate explicit personal review');
  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'synthetic-household-journey-'));
  const probe = net.createServer(); await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
  const port = probe.address().port; await new Promise(resolve => probe.close(resolve));
  for (const name of ['server.js', 'package.json', 'lib', 'vendor', 'home3d', 'home-layout-model.js','home-appearance-model.js','home-device-identity.js', 'device-model.js', 'index-world.html', 'index.html', 'login.html', 'account.html', 'preferences.html', 'spaces.html']) fs.cpSync(path.resolve(name), path.join(dir, name), { recursive: true });
  const room = 'Synthetic验收室', target = 'light.synthetic_journey';
+ const fixtureFile=path.join(dir,'synthetic-journey-clock.json');let clockOffset=0,coverageProof=null;
+ const writeFixture=()=>{fs.writeFileSync(fixtureFile+'.next',JSON.stringify({offsetMs:clockOffset,coverageProof}));fs.renameSync(fixtureFile+'.next',fixtureFile);};
+ const advance=ms=>{clockOffset+=ms;writeFixture();};writeFixture();
  let lightState = 'off', brightness = 0, illuminance=20, occupancy='on', modelCalls = 0;
  const targetPosts = [];
  function states() {
-  const time = new Date().toISOString();
+  const time = new Date(Date.now()+clockOffset).toISOString();
   return [
    { entity_id: target, state: lightState, last_updated: time, last_changed: time, attributes: { friendly_name: room + ' 主灯', area_name: room, supported_color_modes: ['brightness'], brightness } },
    { entity_id: 'binary_sensor.synthetic_journey_occupancy', state: occupancy, last_updated: time, last_changed: time, attributes: { friendly_name: room + ' 存在', area_name: room, device_class: 'occupancy' } },
@@ -74,7 +78,8 @@ test('isolated HTTP household journey: identity, bounded execution, ended-sessio
  const env = { ...process.env, TZ: eveningTimezone(), HOMESENSE_CONFIG_PATH: path.join(dir, 'config.json'), HOMESENSE_DATA_DIR: path.join(dir, 'runtime'), HOMESENSE_HOST: '127.0.0.1' };
  for (const key of ['HOMESENSE_MEMORY_URL', 'HOMESENSE_MEMORY_APP_TOKEN', 'HOMESENSE_MEMORY_TOKEN', 'HOMESENSE_ACCESS_TOKEN']) delete env[key];
  let output = '';
- const child = spawn(process.execPath, ['server.js'], { cwd: dir, env, stdio: ['ignore', 'pipe', 'pipe'] });
+ env.HOMESENSE_TEST_JOURNEY_FIXTURE=fixtureFile;
+ const child = spawn(process.execPath, ['--require',path.resolve('test/helpers/household-journey-preload.js'),'server.js'], { cwd: dir, env, stdio: ['ignore', 'pipe', 'pipe'] });
  child.stdout.on('data', data => { output = (output + data).slice(-5000); }); child.stderr.on('data', data => { output = (output + data).slice(-5000); });
  t.after(async () => {
   if (child.exitCode === null) { const exit = new Promise(resolve => child.once('exit', resolve)); child.kill('SIGTERM'); await exit; }
@@ -97,6 +102,11 @@ test('isolated HTTP household journey: identity, bounded execution, ended-sessio
  await request('/api/spaces', { name: room }, 'POST', 201);
  const spaces = await request('/api/spaces'); assert.ok(spaces.spaces.some(space => space.id === room));
  for (const entityId of states().map(entity => entity.entity_id)) await request('/api/spatial/registry/bind', { entityId, spaceId: room });
+ const initialLayout=await request('/api/home3d/layout');
+ const testRoom={id:'synthetic-journey-room',spaceId:room,name:'Synthetic verification room',x:0,z:0,height:2.7,rotation:0,points:[{x:0,z:0},{x:4,z:0},{x:4,z:4},{x:0,z:4}],openings:[],decor:{kind:'none',items:[]}};
+ const savedLayout=await request('/api/home3d/layout',{revision:initialLayout.revision,layout:{...initialLayout,rooms:[testRoom],devices:[{entityId:'binary_sensor.synthetic_journey_occupancy',roomId:testRoom.id,x:2,y:2.5,z:2,rotation:0}] }},'PUT');
+ const scopeRoom=savedLayout.rooms[0],scopePlacement=savedLayout.devices[0];
+ const exactProof={verified:true,kind:'whole-room',entityId:scopePlacement.entityId,roomId:scopeRoom.id,geometrySignature:sensorSpatialSignature(states()[1],scopeRoom,scopePlacement)};
  const refreshed = await request('/api/home/state/refresh', {});
  assert.equal(refreshed.state.spaces[room].occupancy.value, 'occupied');
  assert.equal(refreshed.state.spaces[room].environment.illuminance.value, 20);
@@ -162,12 +172,28 @@ test('isolated HTTP household journey: identity, bounded execution, ended-sessio
  let ownMemory = await request('/api/personal-memory/list');
  assert.equal(ownMemory.memories.find(item => item.predicate === 'preference.approved').id, saved.result.id);
  assert.equal(targetPosts.length, 1, 'feedback does not execute or silently update a preference');
- // Shared presence needs 30s confirmation before the existing 60s lighting leave delay.
- pushOccupancy('off', 'synthetic-journey-departure');
- await poll(async () => {
-  await request('/api/home/state/refresh', {});
-  return (await request('/api/care/sessions?runId=' + execution.id)).session;
- }, session => Number.isFinite(session.endedAt), 'reliable vacancy must end the real execution session before feedback', 110000);
+ // A real unverified OFF must never be promoted to whole-room vacancy.
+ pushOccupancy('off', 'synthetic-journey-unverified-departure');
+ await request('/api/home/state/refresh',{});advance(31000);
+ let vacancy=await request('/api/home/state/refresh',{});
+ assert.equal(vacancy.state.spaces[room].occupancy.value,'unknown');
+ assert.equal((await request('/api/care/sessions?runId='+execution.id)).session.endedAt,undefined);
+ coverageProof={...exactProof,geometrySignature:'synthetic-mismatched-geometry'};writeFixture();
+ vacancy=await request('/api/home/state/refresh',{});
+ assert.equal(vacancy.state.spaces[room].occupancy.value,'unknown','mismatched coverage cannot grant negative authority');
+ assert.equal((await request('/api/care/sessions?runId='+execution.id)).session.endedAt,undefined);
+ // The explicit synthetic adapter supplies a geometry-bound certificate only
+ // for this fixture; the shipping server has no coverage-certificate write API.
+ coverageProof=exactProof;writeFixture();
+ async function finishVerifiedEpisode(runId){
+  await request('/api/home/state/refresh',{});advance(31000);
+  const vacant=await request('/api/home/state/refresh',{});
+  assert.equal(vacant.state.spaces[room].occupancy.value,'vacant');
+  assert.equal((await request('/api/care/sessions?runId='+runId)).session.endedAt,undefined,'the original lighting leave delay must still hold');
+  advance(61000);await request('/api/home/state/refresh',{});
+  return poll(async()=>{await request('/api/home/state/refresh',{});return(await request('/api/care/sessions?runId='+runId)).session;},session=>Number.isFinite(session.endedAt),'verified stable vacancy must end the session',8000);
+ }
+ await finishVerifiedEpisode(execution.id);
  const endedAdjustment = await request('/api/care/feedback', { runId: execution.id, verdict: 'adjust', value: 55 });
  assert.equal(endedAdjustment.preferenceChanged, false); assert.equal(endedAdjustment.candidateState, 'collecting');
  const duplicateAdjustment = await request('/api/care/feedback', { runId: execution.id, verdict: 'adjust', value: 55 });
@@ -197,10 +223,7 @@ test('isolated HTTP household journey: identity, bounded execution, ended-sessio
    assert.equal(evidenceRuns.has(run.id), false); assert.equal(occupancyStarts.has(run.context.occupancySince), false);
    evidenceRuns.add(run.id); occupancyStarts.add(run.context.occupancySince);
    pushOccupancy('off', 'synthetic-learning-departure-' + episode);
-   await poll(async () => {
-    await request('/api/home/state/refresh', {});
-    return (await request('/api/care/sessions?runId=' + run.id)).session;
-   }, session => Number.isFinite(session.endedAt), 'independent real vacancy must close each learning episode', 110000);
+   await finishVerifiedEpisode(run.id);
    const feedback = await request('/api/care/feedback', { runId: run.id, verdict: 'adjust', value: 55 });
    assert.equal(feedback.preferenceChanged, false);
    assert.equal(feedback.candidateState, episode === 3 ? 'pending' : 'collecting');

@@ -1,3 +1,6 @@
+import {roomDeviceSummary} from '../home3d/display-policy.mjs';
+import {laundryGroups} from '../home3d/laundry-groups.mjs';
+import {cameraPresenceRooms} from '../home3d/household-context.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,11 +13,12 @@ assert.ok(start>=0&&end>start,'production App context bridge exists');
 function bridge(){
  const document={hidden:false},sceneCalls=[],policyCalls=[];
  const roomPresence=(room,observed,options)=>{policyCalls.push({room,observed,options});return {kind:options.stale?'unknown':observed?.occupancy?.value==='occupied'?'occupied':'unknown',show:Boolean(observed),label:options.stale?'状态待确认':observed?.occupancy?.value==='occupied'?'有人':'待确认'};};
- const method=vm.runInNewContext('({'+appSource.slice(start,end)+'})',{document,Date,roomPresence}).updateHouseholdContext;
+ const methods=vm.runInNewContext('(class {'+appSource.slice(start,end)+'}).prototype',{document,Date,roomPresence,cameraPresenceRooms,roomDeviceSummary,laundryGroups});
+ const method=methods.updateHouseholdContext;
  const rooms=[{id:'synthetic-room-a',spaceId:'synthetic-space-a',name:'演示空间'},{id:'synthetic-room-b',spaceId:'synthetic-space-b',name:'演示空间'}];
- const labels=rooms.map(room=>{const badge={textContent:'',hidden:true,title:''};return {room,node:{dataset:{},querySelector:()=>badge},badge};});
+ const labels=rooms.map(room=>{const badge={textContent:'',hidden:true,title:''};return {room,node:{dataset:{},setAttribute(){},querySelector:()=>badge},badge};});
  const status={textContent:'',dataset:{}};
- const app={active:true,edit:false,dirty:false,saved:{rooms:structuredClone(rooms)},layout:{rooms:structuredClone(rooms)},selected:{type:'room',id:rooms[0].id},labelNodes:labels,scene:{setHouseholdContext(context,options){sceneCalls.push({context,options});}},el:()=>({querySelector:()=>status})};
+ const app={active:true,edit:false,dirty:false,saved:{rooms:structuredClone(rooms)},layout:{rooms:structuredClone(rooms)},selected:{type:'room',id:rooms[0].id},refreshRoomSummaries:methods.refreshRoomSummaries,labelNodes:labels,scene:{setHouseholdContext(context,options){sceneCalls.push({context,options});}},el:()=>({querySelector:()=>status})};
  const context={rooms:rooms.map(room=>({...room,occupancy:{value:'occupied',freshness:'fresh'}})),people:[{id:'synthetic-unbound-person'}],activityChanges:[]};
  return {app,context,document,sceneCalls,policyCalls,labels,status,update:(value=context,options)=>method.call(app,value,options)};
 }

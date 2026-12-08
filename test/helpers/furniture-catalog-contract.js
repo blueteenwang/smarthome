@@ -1,0 +1,4 @@
+// Canonical creation cards; styles/materials remain variants rather than duplicate cards.
+const EXPECTED_FURNITURE_TYPES=Object.freeze(['vacuum_station','track_socket','sleeping_mat','computer','bathtub','toilet','shower','vanity','mirror_cabinet','sofa','coffee_table','tvstand','bed','nightstand','wardrobe','table','chair','island','stool','bench','desk','bookcase','sideboard','shoe_cabinet','pillar','wallpanel','ottoman','console','air_purifier','coffee_machine','plant','rug','floor_lamp','fridge','tv','washer','dryer','ac']);
+function assertCanonicalFurnitureCatalog(assert,rows){const ids=rows.map(row=>row.id);assert.equal(new Set(ids).size,ids.length,'each furniture type has one creation card');assert.deepEqual([...ids].sort(),[...EXPECTED_FURNITURE_TYPES].sort(),'all supported canonical furniture types are available');}
+module.exports={EXPECTED_FURNITURE_TYPES,assertCanonicalFurnitureCatalog};

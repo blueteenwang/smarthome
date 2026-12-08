@@ -75,7 +75,9 @@ test('suggested cover locations can show recognizable bodies only after normal g
  const p={...placement(),inferredPosition:true},layout={rooms:[room()],devices:[p]},before=structuredClone(layout);
  const view=devicePresentations(layout).get(p.entityId);assert.equal(view.markerOnly,false);assert.equal(view.positionInferred,true);assert.deepEqual(layout,before);
  const tiny={...room(),points:[{x:-.2,z:-.2},{x:.2,z:-.2},{x:.2,z:.2},{x:-.2,z:.2}]};assert.equal(devicePresentations({rooms:[tiny],devices:[p]}).get(p.entityId).reason,'room-boundary');
- const collision=devicePresentations({rooms:[room()],devices:[p,{...p,entityId:'cover.synthetic_other',x:.1}]});assert.ok([...collision.values()].every(v=>v.reason==='device-overlap'));
+ const overlapping={rooms:[room()],devices:[p,{...p,entityId:'cover.synthetic_other',x:.1}]};
+ const soft=devicePresentations(overlapping);assert.ok([...soft.values()].every(v=>v.reason===null),'soft curtain envelopes retain both physical bodies during viewing');
+ const collision=devicePresentations(overlapping,{}, {strictDeviceCollisions:true});assert.ok([...collision.values()].every(v=>v.reason==='device-overlap'),'strict placement validation still rejects overlapping device bodies');
  const light={...p,entityId:'light.synthetic_other',appearance:{model:'auto'}};assert.equal(devicePresentations({rooms:[room()],devices:[light]}).get(light.entityId).reason,null);
  const many=Array.from({length:181},(_,i)=>({...p,entityId:'cover.synthetic_'+i,x:i-90})),large={...room(),points:[{x:-100,z:-5},{x:100,z:-5},{x:100,z:5},{x:-100,z:5}]};
  assert.ok([...devicePresentations({rooms:[large],devices:many}).values()].every(v=>v.reason==='render-budget'));

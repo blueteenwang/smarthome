@@ -16,7 +16,7 @@ function fixture(occupancy, { cameraOnly = false } = {}) {
   const context = vm.createContext({ state, homeConnection: { sourceEpoch: 0 }, Date: Clock, HomeOverviewState,
     $: node, renderHomeOnboarding() {}, renderHomeBriefing() {}, renderSuggestions() {}, esc: String,
     deviceRoom: () => '', isPrimaryAccessory: () => false, deviceOn: () => false, homeMetricValue: () => '',
-    familyNavigation: null, document: { querySelectorAll: () => [] },
+    familyNavigation: null, document: { hidden:false,documentElement:{dataset:{view:'home'}},querySelectorAll: () => [] },
     api() { assert.fail('Rendering must not fetch data or call a model'); } });
   const start = html.indexOf('function homeOccupancyPresentation('), end = html.indexOf('\nconst hvacZh=', start);
   vm.runInContext(html.slice(start, end), context);

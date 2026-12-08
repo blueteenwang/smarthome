@@ -10,7 +10,7 @@ import {createRecessedLightRow} from './recessed-light-row.mjs';
 import {createSmartPlugVisual,syncSmartPlugVisual,smartPlugOn,SMART_PLUG_BODIES} from './smart-plug-visual.mjs';
 import {attachDecorativeLightFixtures} from './decorative-light-fixtures.mjs';
 import {createWallTowelRack} from './bathroom-accessories.mjs';
-import {createVacuumVisual} from './vacuum-visual.mjs';
+import {createVacuumVisual,VACUUM_BODY} from './vacuum-visual.mjs';
 import {createDryingRackVisual,syncDryingRack} from './drying-rack.mjs';
 import * as THREE from "/vendor/three/three.module.min.js";
 import { deviceVisualKind,modelAxisScale,resolvedDeviceModel } from './device-presentation.mjs';
@@ -575,7 +575,7 @@ export function deviceObject(entity, placement, simple = false, options = {}) {
   } else if(domain === "washer" || domain === "dryer") {
     const appliance=createLaundryAppliance(THREE,{kind:domain});if(placement.appearance?.color)appliance.traverse(node=>{if(node.material?.userData?.furnitureFinish)node.material.color.set(placement.appearance.color)});group.add(appliance);group.userData.laundryAppliance={kind:domain};group.userData.physicalDisplay=domain;
   } else if(domain === "vacuum") {
-    const vacuum=createVacuumVisual(THREE);vacuum.root.position.y=-placement.y+.13;group.add(vacuum.root);group.userData.vacuumDisplay=vacuum;
+    const vacuum=createVacuumVisual(THREE);vacuum.root.position.y=-placement.y+VACUUM_BODY.anchor;group.add(vacuum.root);group.userData.vacuumDisplay=vacuum;
   } else {
     const compact=compactDevice(entity,placement,{},on,color);
     compact.position.set(0,0,0);compact.rotation.y=0;
@@ -598,7 +598,7 @@ export function deviceObject(entity, placement, simple = false, options = {}) {
   }
   modelRoot.scale.set(axis.x,axis.y,axis.z);
   if(domain==='camera'&&placement.appearance?.inverted===true)modelRoot.rotation.z=Math.PI;
-  if(domain==='vacuum')modelRoot.position.y=-placement.y+.15*(1-axis.y);
+  if(domain==='vacuum')modelRoot.position.y=-placement.y+VACUUM_BODY.bottom*(1-axis.y);
   group.add(modelRoot);
   if(!group.userData.physicalDisplay&&['light','ceiling_light','downlight','strip_light','floor_lamp','wall_light','desk_lamp','linear_pendant','panel_light','chandelier','ring_pendant','oval_pendant','globe_pendant','dome_pendant','spotlight','cover','roller_blind','sheer_curtain','camera','switch','speaker','fridge','washer','vacuum'].includes(domain))group.userData.physicalDisplay=domain;
   group.userData.modelRoot=modelRoot;group.userData.axisScale=axis;

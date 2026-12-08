@@ -1,6 +1,8 @@
 import * as Position from './vacuum-position.mjs';
 import * as FloorModule from '../lib/camera-floor-map.js';
 import * as LayoutModule from '../home-layout-model.js';
+// Floor-relative bounds of the authored robot, including side brushes and lidar.
+export const VACUUM_BODY=Object.freeze({anchor:.13,bottom:.062,top:.2485,width:.56,depth:.56});
 const floor=()=>globalThis.CameraFloorMap||FloorModule.default,layoutModel=()=>globalThis.HomeLayout||LayoutModule.default;
 export function createVacuumVisual(T){
  const root=new T.Group(),brushes=[],materials=[],geometries=[];
@@ -27,7 +29,8 @@ export function syncVacuumVisual(node,entity,placement,options={}){
  const opts=display.options,now=opts.now??Date.now(),map=placement.vacuumMap,selection={sourceKey:opts.sourceKey,field:map?.field,axes:map?.axes},info=Position.vacuumSourceInfo?.(entity,selection),sourceKey=Position.vacuumSourceKey?.(entity,selection);
  const result=Position.projectVacuumPosition(entity,map,{layout:opts.layout,geometry:opts.geometry||floor(),sourceKey,mapId:info?.mapId,now,allowStateTimestamp:opts.allowStateTimestamp===true});
  display.state=result.state;display.led.color.setHex(statusColor(result.state));display.led.emissive.setHex(statusColor(result.state));display.led.emissiveIntensity=['cleaning','returning','error'].includes(result.state)?.65:.15;display.arrow.visible=result.state==='returning'&&!opts.edit;
- display.root.position.y=-Number(placement.y||0)+.13;
+ // Once the body has an axis-scaled wrapper, that wrapper owns the installation offset.
+ display.root.position.y=host?.userData?.modelRoot===display.root.parent?VACUUM_BODY.anchor:-Number(placement.y||0)+VACUUM_BODY.anchor;
  const originalRoom=opts.layout?.rooms?.find(r=>r.id===placement.roomId),reliable=!opts.edit&&result.position&&originalRoom&&host&&Number.isFinite(result.observedAt);
  if(!reliable){if(host?.position){host.position.x=placement.x;host.position.z=placement.z;}display.target=null;display.lastPosition=null;display.root.rotation.y=0;display.heading=null;display.positionStatus='示意/待定位';}
  else{

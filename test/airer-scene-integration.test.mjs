@@ -15,8 +15,8 @@ fs.writeFileSync(path.join(dir,'objects.mjs'),fs.readFileSync(file,'utf8').repla
 const {deviceObject,tickDeviceVisual,disposeTree}=await import(pathToFileURL(path.join(dir,'objects.mjs')));
 test.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
 const text=fs.readFileSync(new URL('../home3d/scene.mjs',import.meta.url),'utf8');
-const methods=text.slice(text.indexOf('  refreshObservations(catalog) {'),text.indexOf('  project(point) {'));
-const proto=vm.runInNewContext('(class {'+methods+'}).prototype',{deviceObject,disposeTree,resolveAirerLight});
+const methods=text.slice(text.indexOf('  refreshObservations(catalog,'),text.indexOf('  project(point) {'));
+const proto=vm.runInNewContext(text.slice(text.indexOf('function deviceVisualSignature'),text.indexOf('// Touch tablets'))+'\n(class {'+methods+'}).prototype',{deviceObject,disposeTree,resolveAirerLight,tickDeviceVisual});
 const placement={entityId:'cover.synthetic_airer',roomId:'synthetic-room',x:2,z:2,y:2.8,rotation:17,appearance:{type:'airer',style:'standard',material:'default',axisScale:{x:1.2,y:.9,z:1.1}},airer:{liftMapping:'open_up',lightEntityId:'auto'}};
 const layout=()=>G.validate({...G.empty(),rooms:[{id:'synthetic-room',name:'演示空间',spaceId:null,x:0,z:0,rotation:0,height:3,points:[{x:0,z:0},{x:5,z:0},{x:5,z:5},{x:0,z:5}],openings:[]}],devices:[structuredClone(placement)]});
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} ≈ ${b}`);
@@ -38,7 +38,7 @@ function fixture(){
  const now=Date.now(),room=new THREE.Group();
  const cover=(position=20,at=now)=>({entity_id:placement.entityId,deviceId:'synthetic-appliance',state:'opening',available:true,attributes:{current_position:position},stateObservation:{status:'fresh',confirmedAt:at}});
  const lamp=(state='on',at=now)=>({entity_id:'light.synthetic_airer',deviceId:'synthetic-appliance',state,attributes:{brightness:220},stateObservation:{status:'fresh',confirmedAt:at}});
- const scene={layout:layout(),deviceNodes:new Map(),deviceFingerprints:new Map(),devicePresentation:new Map(),roomNodes:new Map([[placement.roomId,room]]),roomLighting:{sync(){}},motionMaxAgeMs:60000,deviceVisible:()=>true,refreshObservations:proto.refreshObservations};
+ const scene={layout:layout(),deviceNodes:new Map(),deviceFingerprints:new Map(),devicePresentation:new Map(),roomNodes:new Map([[placement.roomId,room]]),roomLighting:{sync(){}},syncFurnitureLightBindings(){},countPerformance(){},motionMaxAgeMs:60000,scaleCameraForView(){},deviceVisible:()=>true,refreshObservations:proto.refreshObservations};
  const update=(c=cover(),l=lamp())=>proto.updateDevices.call(scene,{devices:[c,...(l?[l]:[])]});
  update();return {now,scene,room,cover,lamp,update,node:()=>scene.deviceNodes.get(placement.entityId),cleanup:()=>disposeTree(room)};
 }
