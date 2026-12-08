@@ -121,3 +121,31 @@ test('empty frames cannot resurrect a located person retained from before view i
  f.result={...f.result,viewSignature:{view:'moved'},objects:[]};for(let i=0;i<3;i++){f.advance(500);await f.service.update();}f.result={...f.result,viewSignature:{view:'same'}};
  for(let i=0;i<3;i++){f.advance(500);await f.service.update();assert.equal(f.service.snapshot().tracks.length,0);}assert.equal(f.service.snapshot().cameras[0].calibrationState,'ready');assert.equal(f.service.snapshot().cameras[0].counts.person,0);f.service.stop();
 });
+
+test('unreliable frames break consecutive drift evidence without restoring coordinates',async()=>{
+ const f=fixture({compareViews:(a,b)=>({reliable:Boolean(a&&b&&b.view!=='uncertain'),changed:a?.view!==b?.view,reason:a?.view===b?.view?'distributed_background_match':'structural_view_changed'})});
+ f.service.start();try{
+  await f.prepare();await f.service.saveCalibration('cam',f.calibration(),{assertAuthorized:()=>true});
+  const observe=async view=>{f.result={...f.result,viewSignature:{view}};f.advance(500);await f.service.update();return f.service.snapshot();};
+  await observe('moved');await observe('moved');let s=await observe('uncertain');assert.equal(s.tracks.length,0);
+  for(let i=0;i<2;i++){s=await observe('moved');assert.equal(s.cameras[0].status,'view_verifying');assert.equal(s.tracks.length,0);}
+  s=await observe('moved');assert.equal(s.cameras[0].status,'view_changed');assert.equal(s.tracks.length,0);
+ }finally{f.service.stop();}
+});
+
+test('capture and detector failures reset both drift and recovery streaks while keeping the view latch',async()=>{
+ for(const failure of ['capture','detector']){
+  let clock=100000,failed=false;const f=fixture({readFrame:()=>failure==='capture'&&failed?null:{jpeg:Buffer.from('synthetic'),at:clock,healthy:true,signature:'synthetic-frame'},capture:async()=>{throw Error('synthetic-capture-unavailable');}});
+  f.options.detector.detect=async()=>{if(failure==='detector'&&failed)throw Error('synthetic-detector-unavailable');return f.result;};
+  const observe=async view=>{if(view)f.result={...f.result,viewSignature:{view}};clock+=500;f.advance(500);await f.service.update();return f.service.snapshot();};
+  f.service.start();try{
+   await f.prepare();await f.service.saveCalibration('cam',f.calibration(),{assertAuthorized:()=>true});
+   await observe('moved');await observe('moved');failed=true;let s=await observe();assert.equal(s.cameras[0].status,'unavailable');assert.equal(s.tracks.length,0);failed=false;
+   for(let i=0;i<2;i++){s=await observe('moved');assert.equal(s.cameras[0].status,'view_verifying');assert.equal(s.tracks.length,0);}
+   s=await observe('moved');assert.equal(s.cameras[0].status,'view_changed');
+   await observe('same');await observe('same');failed=true;s=await observe();assert.equal(s.cameras[0].status,'unavailable');assert.equal(s.tracks.length,0);assert.equal(s.cameras[0].calibrationState,'invalidated');failed=false;
+   for(let i=0;i<2;i++){s=await observe('same');assert.equal(s.cameras[0].status,'view_changed');assert.equal(s.tracks.length,0);}
+   s=await observe('same');assert.equal(s.cameras[0].status,'ready');assert.equal(s.tracks.length,1);assert.equal(s.tracks[0].frameAt,clock);
+  }finally{f.service.stop();}
+ }
+});
