@@ -14,5 +14,5 @@ test('quality gate rejects blank and lower-frame vertical smearing, accepts spat
 test('actual decoder gate rejects malformed JPEG and accepts synthetic healthy JPEG',async()=>{
   assert.equal((await inspectFrame(Buffer.from([255,216,255,217]))).usable,false);
   const result=spawnSync('ffmpeg',['-v','error','-f','lavfi','-i','testsrc2=size=320x240','-frames:v','1','-f','image2pipe','-c:v','mjpeg','pipe:1']);
-  assert.equal(result.status,0);assert.equal((await inspectFrame(result.stdout)).usable,true);
+  assert.equal(result.status,0,result.error?.message||result.stderr.toString());assert.equal((await inspectFrame(result.stdout)).usable,true);
 });
