@@ -36,7 +36,7 @@ WORKDIR /app
 
 # 复制项目源码
 # 注意：.dockerignore 把无关文件（before/, redesign/, *.bak, .DS_Store）排除掉
-COPY server.js package.json package-lock.json ./
+COPY server.js package.json package-lock.json LICENSE COMMERCIAL_LICENSE.md ./
 RUN ONNXRUNTIME_NODE_INSTALL=skip npm ci --omit=dev --no-audit --no-fund
 COPY lib ./lib
 COPY vendor ./vendor

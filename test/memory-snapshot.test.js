@@ -5,6 +5,9 @@ const { verifyMemorySnapshot } = require('../scripts/verify-memory-snapshot');
 function fixture(t) {
  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'memory-snapshot-synthetic-')), vendorDir = path.join(dir, 'vendor'), sourceDir = path.join(dir, 'source');
  fs.cpSync('vendor/memory-core', vendorDir, { recursive: true });
+ const manifestPath = path.join(vendorDir, 'SNAPSHOT.json'), manifest = JSON.parse(fs.readFileSync(manifestPath));
+ manifest.source.license = {status: 'undeclared', spdx: null}; fs.writeFileSync(manifestPath, JSON.stringify(manifest));
+ fs.rmSync(path.join(vendorDir, 'LICENSE'), {force: true});
  fs.mkdirSync(sourceDir); fs.cpSync(path.join(vendorDir, 'lib'), path.join(sourceDir, 'lib'), { recursive: true });
  fs.writeFileSync(path.join(sourceDir, 'package.json'), JSON.stringify({ name: 'memory-core', version: '0.1.0', private: true }));
  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));

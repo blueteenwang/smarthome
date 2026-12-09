@@ -10,6 +10,9 @@ function fixture(t) {
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const vendor = path.join(dir, 'payload'), source = path.join(dir, 'source');
   fs.cpSync(path.join(root, 'vendor/memory-core'), vendor, { recursive: true });
+  const manifestPath = path.join(vendor, 'SNAPSHOT.json'), declaration = JSON.parse(fs.readFileSync(manifestPath));
+  declaration.source.license = {status: 'undeclared', spdx: null}; fs.writeFileSync(manifestPath, JSON.stringify(declaration));
+  fs.rmSync(path.join(vendor, 'LICENSE'), {force: true});
   fs.mkdirSync(path.join(source, 'lib'), { recursive: true });
   for (const name of ['preferences.js', 'memory-store.js']) fs.copyFileSync(path.join(vendor, 'lib', name), path.join(source, 'lib', name));
   fs.writeFileSync(path.join(source, 'package.json'), JSON.stringify({ name: 'memory-core', version: '0.1.0', private: true }));

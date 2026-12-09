@@ -1,0 +1,65 @@
+HomeSense and memory-core Community License 1.0
+Effective date: 2026-12-09
+Copyright (c) 2026 blueteenwang. Other contributors retain their copyrights.
+
+1. Scope and acceptance
+These terms cover the copyright holders' original software and accompanying
+material distributed with this license (the Software), including HomeSense and
+memory-core. Use, copying, modification or distribution is permitted only within
+the grants below or a separate written license from the relevant rights holders.
+Third-party material is excluded and remains under its own license.
+
+2. Free personal and household use
+An individual may use, reproduce and modify the Software without charge solely
+for that individual's or household's private, non-commercial purposes. Personal
+study and non-commercial community contributions are permitted. Employment by a
+business does not prevent this grant for genuinely private household use.
+Individuals may share unmodified or modified copies without charge for the same
+permitted non-commercial purposes, provided this license and all copyright and
+third-party notices accompany them and modifications are identified. Recipients
+receive only the permissions granted by this license. No sublicensing under
+more permissive terms is granted.
+
+3. Paid commercial authorization required
+A separate written commercial license, including agreed fees, is required before:
+(a) deployment or operational use by or for any enterprise, company or other
+organization, including internal-only use, employee access and internal tools;
+(b) selling, licensing for a fee, reselling or commercially distributing copies;
+(c) integrating or bundling the Software into products, devices, solutions or
+services supplied to third parties as a commercial activity, including OEM and
+white-label offerings, even where no separate software fee is charged; or
+(d) providing paid hosting, managed deployments, SaaS, or other paid services
+whose functionality uses the Software.
+An individual acting for a business cannot rely on the personal-use grant.
+Public source access, downloading, paying a donation or buying unrelated services
+does not constitute commercial authorization. No price, revenue-share rate,
+support commitment or commercial license is implied by these terms. Those terms
+must be agreed separately in writing before the applicable use begins.
+
+4. Notices, ownership and separate rights
+Keep this license and applicable attribution with copies or substantial portions.
+Identify your modifications without implying endorsement. Copyright and other
+rights not expressly granted are reserved. No trademark rights are granted.
+This license does not override rights already validly granted for earlier copies
+under a different license, or any third-party license. It does not transfer rights
+to user data, home layouts, credentials or other user-provided content.
+Contributing does not transfer copyright or automatically authorize commercial
+relicensing of a contribution; any additional rights require a separate agreement.
+
+5. Termination
+Permissions terminate if you breach these terms. Stop the unauthorized use and
+distribution. Any reinstatement must be agreed with the relevant rights holders.
+Provisions protecting ownership and limiting warranty and liability survive.
+
+6. Warranty and liability
+To the extent permitted by applicable law, the Software is provided AS IS,
+without warranties, including merchantability, fitness for a particular purpose
+or non-infringement. To that extent, authors and copyright holders are not liable
+for claims, damages or other liability arising from the Software or its use.
+Mandatory rights and liabilities that cannot lawfully be excluded are unaffected.
+
+7. Commercial licensing and nature of this license
+Contact: https://github.com/blueteenwang
+This is a source-available license with use restrictions, not the MIT license or
+an OSI-approved open-source license. README summaries do not expand these grants.
+The English text of this LICENSE controls; translated summaries are informational.
