@@ -16,6 +16,8 @@ HomeSense 在 Home Assistant 之上，将空间、设备状态、摄像头观察
 
 ## Docker 开箱启动包
 
+**[下载 Docker 开箱启动包（预览版）](https://github.com/blueteenwang/smarthome/releases/download/docker-starter-preview-20261209/HomeSense-Docker-Starter-20261209.zip)** · [版本说明与校验文件](https://github.com/blueteenwang/smarthome/releases/tag/docker-starter-preview-20261209)
+
 新增网页初始化向导：启动包自动准备安全空白配置，网页填写一次性初始化码创建管理员，然后测试并保存 Home Assistant 地址与令牌，无需编辑配置文件。AI模型、摄像头和自动化可之后按需设置。
 
 当前提供**首次自动构建版**，不是已发布的预构建镜像。完整包包含应用构建文件与 Windows/macOS/Linux 启动脚本，需已安装 Docker 和 Compose v2。维护者可在受控源码中生成：
