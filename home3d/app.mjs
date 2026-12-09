@@ -10,7 +10,7 @@ import {analyzeSharedWalls,repairSharedWallOpenings} from './shared-wall-model.m
 import {openRoomConnections,retainRoomConnections} from './room-connections.mjs';
 import {SpatialNavigationMap} from './spatial-navigation-map.mjs';
 import {NavigationPointEditor} from './navigation-point-editor.mjs';
-import {laundryPanel} from './laundry-panel.mjs';
+import {laundryPanel,syncLaundryPanel} from './laundry-panel.mjs';
 import {handleOpeningDrag,applyOpeningPatch} from './opening-interaction.mjs';
 import {cameraPresenceRooms} from './household-context.mjs';
 import {openOpeningEditor} from './opening-editor.mjs';
@@ -1550,6 +1550,12 @@ export class Home3DApp {
     if (this.pendingProperties && !this.applyProperties()) return false;
     if (this.selected?.id !== selection?.id || this.selected?.type !== selection?.type) this.clearLightPreview();
     const sameSelection=this.selected?.id===selection?.id&&this.selected?.type===selection?.type;
+    if(!this.edit&&!sameSelection&&selection?.type==='device'){
+      const domain=String(selection.id).split('.')[0],kind=['light','switch','cover','fan','climate','media_player','vacuum','camera','sensor','binary_sensor'].includes(domain)?domain:'other';
+      this.trackProduct?.('device_selected',{device_type:kind});
+    }else if(!this.edit&&!sameSelection&&selection?.type==='furniture'){
+      const item=this.scene?.furnitureData?.(selection.id);if(item?.appearance?.type==='fridge')this.trackProduct?.('device_selected',{device_type:'fridge'});
+    }
     this.selected = selection;
     if(selection&&this.inspectorToggle?.collapsed&&(!this.edit||!sameSelection||this.scene?.editNavigation))this.inspectorToggle.restore();
     if (selection && matchMedia("(max-width: 720px)").matches) {
@@ -1738,6 +1744,7 @@ export class Home3DApp {
       if(!syncAirerControls(section,current)){section.outerHTML=airerControlsMarkup(current);this.bindInlineDeviceActions(this.root);}
     });
     this.root.querySelectorAll('[data-panel-controls]').forEach(panel=>syncDevicePanelControls(panel,{device:deviceFor(panel.dataset.deviceId),model:panel.closest?.('.h3-room-power')?this.roomPowerModel():globalThis.DeviceModel,busy:this.controlBusy.has(panel.dataset.deviceId)}));
+    this.root.querySelectorAll('[data-laundry-panel]').forEach(panel=>syncLaundryPanel(panel,{getDevice:deviceFor,model:globalThis.DeviceModel}));
     this.root.querySelectorAll('[data-fridge-panel]').forEach(panel=>syncFridgePanel(panel,{group:fridgeGroup,members:fridgeGroup?.members||[],model:globalThis.DeviceModel}));
     this.syncRoomPowerIcons();
     this.renderRoomDeviceFeedback();
@@ -2106,6 +2113,11 @@ export class Home3DApp {
       if (!this.edit) {
         const group=d?laundryGroups(this.catalog.devices,{placedIds:this.layout.devices.map(p=>p.entityId)}).find(g=>g.members.some(member=>member.entity_id===d.entity_id)):null;
         html += group?.kind==='laundry'?laundryPanel(group,{model:globalThis.DeviceModel,controls:device=>this.inlineDeviceActions(device,{panel:true,laundryRaw:true})}):this.inlineDeviceActions(d,{panel:true});
+        if(d&&(d.entity_id.startsWith('light.')||linkedFurniture.length||placement?.appearance?.type==='light')){
+          const members=listCircuitMembers(this.layout,s.id).filter(member=>member.enabled!==false),count=members.reduce((sum,member)=>sum+(member.count||1),0);
+          if(count>1)html+=`<p class="h3-circuit-context">同一开关控制 ${count} 处灯光，开关与调光按原设备能力统一执行。</p>`;
+        }
+        if(d&&['camera','sensor','binary_sensor'].includes(d.entity_id.split('.')[0]))html+=`<div class="h3-observation-actions">${d.entity_id.startsWith('camera.')?'<button type="button" data-observation-camera>查看摄像头画面</button>':''}${room?'<button type="button" data-observation-room>查看所在空间</button>':''}</div>`;
         const coverDisplay=this.scene?.deviceNodes?.get(s.id)?.userData?.coverDisplay;
         if(coverDisplay?.state?.movement)html+='<p class="muted" data-cover-motion-note>虚线帘布表示运动方向，实际开度以 HA 回报为准。</p>';
         if(placement){const screen=this.scene?.deviceNodes?.get(s.id)?.userData?.televisionDisplay;html+=`<div class="h3-device-quick-actions"><button type="button" data-locate-device>${screen?'查看屏幕':'定位到设备'}</button></div>`;}
@@ -2317,6 +2329,10 @@ export class Home3DApp {
     });
     body.querySelectorAll('[data-panel-controls]').forEach(devicePanel=>{devicePanel.homeSenseCanControl=()=>this.controlsDevice(devicePanel.dataset.deviceId);bindDevicePanelControls(devicePanel,{model:devicePanel.closest?.('.h3-room-power')?this.roomPowerModel():globalThis.DeviceModel,getDevice:()=>this.controlsDevice(devicePanel.dataset.deviceId)?this.catalog.devices.find(d=>d.entity_id===devicePanel.dataset.deviceId):null,isBusy:id=>this.controlBusy.has(id),execute:(key,value)=>this.openControl(devicePanel.dataset.deviceId,{panelAction:{key,value}})});});
     body.querySelectorAll('[data-room-device-details]').forEach(button=>button.onclick=()=>this.openControl(button.dataset.roomDeviceDetails));
+    const observationCurrent=button=>this.active!==false&&!this.edit&&!this.busy&&s.type==='device'&&this.selected?.type==='device'&&this.selected.id===s.id&&body.contains(button);
+    body.querySelectorAll('[data-observation-camera]').forEach(button=>button.onclick=()=>{if(observationCurrent(button)&&s.id.startsWith('camera.'))this.activateDevice(s.id);});
+    body.querySelectorAll('[data-observation-room]').forEach(button=>button.onclick=()=>{if(!observationCurrent(button))return;const placement=this.layout.devices.find(row=>row.entityId===s.id),room=this.layout.rooms.find(row=>row.id===placement?.roomId);if(room&&this.select({type:'room',id:room.id})===true)this.scene?.focusRoom?.(room.id,{select:false});});
+
     body.onchange = (event) => {
       if (event.target.matches("select[data-prop],input[type=color][data-prop]")) this.applyProperties();
     };

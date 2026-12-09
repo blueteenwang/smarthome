@@ -93,3 +93,9 @@ test('failed opt-out persistence still disables current document and cannot rein
   assert.equal(f.analytics.setConsent(false),false);assert.equal(f.analytics.getConsent(),false);
   assert.equal(await f.analytics.initialize(),false);assert.equal(f.win['ga-disable-G-SYNTHETIC01'],true);
 });
+
+test('device interaction analytics accept only fixed action categories and discard targets and settings',()=>{
+ assert.deepEqual(sanitizeProductEvent('device_command',{outcome:'confirmed',device_type:'media_player',control_action:'source',control_surface:'spatial_panel',source:'Private synthetic source',entity_id:'media_player.synthetic_private',value:25}),{outcome:'confirmed',device_type:'media_player',control_action:'source',control_surface:'spatial_panel'});
+ assert.deepEqual(sanitizeProductEvent('device_selected',{device_type:'camera',room:'Synthetic private room',entity_id:'camera.synthetic_private'}),{device_type:'camera'});
+ assert.deepEqual(sanitizeProductEvent('device_command',{control_action:'Private synthetic label',control_surface:'https://private.invalid',device_type:'private'}),{});
+});

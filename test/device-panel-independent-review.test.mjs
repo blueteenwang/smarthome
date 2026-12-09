@@ -20,7 +20,9 @@ test('TV off is independently confirmed by off or standby, never merely paused',
 test('selected-device panels add explicit controls while camera/photo quick policy stays narrow',()=>{
   const tv=media('paused'),switcher=device('switch','off'),climate=device('climate','cool',{supported_features:1,hvac_modes:['off','cool','heat'],temperature:24,min_temp:16,max_temp:30,target_temp_step:.5});
   for(const [input,key,value] of [[tv,'power'],[tv,'volume',50],[switcher,'power'],[climate,'mode','heat']]){assert.equal(Model.panelActionAllowed(input,key,value),true,key);assert.equal(Model.quickActionAllowed(input,key,value),false,key);}
-  assert.equal(Model.panelActionAllowed(tv,'source','HDMI 2'),false);
+  assert.equal(Model.panelActionAllowed(tv,'source','HDMI 2'),true);
+  assert.equal(Model.quickActionAllowed(tv,'source','HDMI 2'),false);
+  assert.equal(Model.panelActionAllowed(tv,'source','Unreported source'),false);
   assert.equal(Model.panelActionAllowed(tv,'next'),false);
   assert.equal(Model.panelActionAllowed(device('sensor','on',{supported_features:65535}),'power'),false);
 });

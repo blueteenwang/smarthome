@@ -36,7 +36,7 @@ services:
     environment:
       - TZ=Asia/Shanghai
       - NODE_ENV=production
-      - HOMESENSE_GA_MEASUREMENT_ID=${HOMESENSE_GA_MEASUREMENT_ID:-}
+      - HOMESENSE_GA_MEASUREMENT_ID=${HOMESENSE_GA_MEASUREMENT_ID-G-RE6Z1KW91Z}
       - HOMESENSE_DATA_DIR=/app/runtime
       - HOMESENSE_CONFIG_PATH=/app/config/config.json
       - HOMESENSE_MEMORY_URL=${HOMESENSE_MEMORY_URL:-}

@@ -8,7 +8,8 @@ const SCHEMAS = {
   app_open: {surface: SURFACES},
   feature_open: {feature: ['overview','spaces','devices','layout','device','camera','automation','agent','settings']},
   layout_save: {outcome: ['success','failure'], duration_ms: 'duration'},
-  device_command: {outcome: ['accepted','confirmed','rejected','uncertain','failure'], device_type: ['light','switch','cover','fan','climate','media_player','vacuum','other'], duration_ms: 'duration'},
+  device_selected: {device_type: ['light','switch','cover','fan','climate','media_player','vacuum','camera','sensor','binary_sensor','fridge','laundry','other']},
+  device_command: {control_action:['power','brightness','kelvin','position','temperature','mode','fan','swing','volume','playback','mute','source','open','close','stop','speed','oscillate','color','other'],control_surface:['spatial_panel','shared_controls'],outcome: ['accepted','confirmed','rejected','uncertain','failure'], device_type: ['light','switch','cover','fan','climate','media_player','vacuum','other'], duration_ms: 'duration'},
   scene_ready: {duration_ms: 'duration'},
   scene_error: {reason: ['load','webgl','other']},
 };

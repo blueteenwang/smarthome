@@ -192,7 +192,7 @@
     if(ownsDrawer()){feedback(resultText,kind);render()}
    }finally{
     // One terminal product event per actual attempt; acceptance is not physical completion.
-    if(analyticsOutcome)trackProduct("device_command",{outcome:analyticsOutcome,device_type:analyticsDomain(command.domain),duration_ms:now()-started});
+    if(analyticsOutcome)trackProduct("device_command",{outcome:analyticsOutcome,device_type:analyticsDomain(command.domain),control_action:['power','brightness','kelvin','position','temperature','mode','fan','swing','volume','playback','mute','source','open','close','stop','speed','oscillate','color'].includes(key)?key:'other',control_surface:controlIntent==='panel'?'spatial_panel':'shared_controls',duration_ms:now()-started});
     if(verificationScopes.get(id)===confirmation)verificationScopes.delete(id);
     busy.delete(id);onBusy(id,false);if(selected===id&&device(id)){lock(model.describe(device(id)).available);if(focusKey&&[sheet.ownerDocument.body,dialog].includes(sheet.ownerDocument.activeElement))sheet.querySelector(`[data-range="${focusKey}"],[data-action="${focusKey}"],[data-select="${focusKey}"]`)?.focus({preventScroll:true})}
     drainStop(id);

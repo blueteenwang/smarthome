@@ -2515,3 +2515,84 @@ html[data-view="home3d"] #view-home3d>.section-switch button{font-size:13px;padd
  #home3d-root .h3-room-card-grid>.h3-room-device:only-child{grid-column:1/-1}
  #home3d-root .h3-inspector[data-room-cards="true"] [data-room-sheet-expand]{display:none}
 }
+
+/* First-batch controls lead with the device's daily task, not installation fields.
+   State accents only follow fresh reported state supplied by the controller. */
+#home3d-root .h3-panel-device-controls[data-presentation="full"]:is([data-domain="light"],[data-domain="cover"],[data-domain="climate"]) {gap:10px;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="cover"] {--device-panel-accent:#91d8c5;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] :is(.h3-panel-primary,.h3-panel-secondary) {display:grid;gap:10px;min-width:0;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] .h3-panel-primary {padding:14px;border:1px solid color-mix(in srgb,var(--device-panel-accent) 28%,var(--h3-line));border-radius:16px;background:linear-gradient(140deg,color-mix(in srgb,var(--device-panel-accent) 7%,var(--field-bg)),var(--field-bg));}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="light"] .h3-panel-primary [data-panel-action] {min-height:64px;min-width:44px;font-size:17px;font-weight:600;letter-spacing:.02em;border-radius:13px;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="light"][data-reported-on="true"] .h3-panel-primary {border-color:color-mix(in srgb,var(--device-panel-accent) 55%,var(--h3-line));background:color-mix(in srgb,var(--device-panel-accent) 12%,var(--field-bg));}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="light"][data-reported-on="true"] .h3-panel-glyph {color:var(--device-panel-accent);text-shadow:0 0 18px color-mix(in srgb,var(--device-panel-accent) 35%,transparent);}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="cover"] .h3-panel-primary.device-inline-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="cover"] .h3-panel-primary [data-panel-action] {min-width:44px;min-height:54px;padding:10px 6px;white-space:normal;line-height:1.4;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="cover"] .h3-panel-primary [data-panel-action="stop"] {background:color-mix(in srgb,var(--device-panel-accent) 10%,var(--field-bg));border-color:color-mix(in srgb,var(--device-panel-accent) 65%,var(--h3-line));color:var(--h3-text);font-weight:600;}
+#home3d-root .h3-panel-cover-track {height:10px;overflow:hidden;border:1px solid var(--h3-line);border-radius:8px;background:var(--field-bg);}
+#home3d-root .h3-panel-cover-fill {display:block;height:100%;max-width:100%;background:var(--device-panel-accent);border-radius:inherit;transition:width .25s ease;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-moving="opening"] .h3-panel-cover-track,
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-moving="closing"] .h3-panel-cover-track {border-color:var(--device-panel-accent);}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="climate"] .h3-panel-primary .h3-panel-range {border:0;padding:0;background:none;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="climate"] .h3-panel-temperature {grid-template-columns:52px minmax(0,1fr) 52px;gap:10px;margin:16px 0;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="climate"] .h3-panel-temperature strong {font-size:36px;line-height:1.2;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] .h3-panel-temperature button {min-width:44px;min-height:52px;width:100%;padding:8px;font-size:24px;line-height:1;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] .h3-panel-presets {display:flex;flex-wrap:wrap;gap:6px;min-width:0;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] [data-panel-preset] {flex:1 1 44px;min-width:44px;min-height:44px;width:auto;margin:0;padding:7px 9px;border:1px solid var(--h3-line);border-radius:10px;background:var(--field-bg);color:var(--h3-text);font-size:13px;line-height:1.4;font-variant-numeric:tabular-nums;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] [data-panel-preset][aria-pressed="true"] {border-color:var(--device-panel-accent);background:color-mix(in srgb,var(--device-panel-accent) 12%,var(--field-bg));color:var(--device-panel-accent);}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] .h3-panel-more {margin:0;border-top:1px solid var(--h3-line);min-width:0;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] .h3-panel-more>summary {display:flex;align-items:center;justify-content:space-between;min-height:46px;margin:0;padding:8px 2px;list-style:none;font-size:13px;line-height:1.5;color:var(--h3-muted);cursor:pointer;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] .h3-panel-more>summary::-webkit-details-marker {display:none;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] .h3-panel-more>summary::after {content:'⌄';padding-left:12px;font-size:17px;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] .h3-panel-more[open]>summary::after {content:'⌃';}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] .h3-panel-more[open] {display:grid;gap:8px;padding-bottom:4px;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] :is(button,input,select,summary):focus-visible {outline:2px solid var(--device-panel-accent);outline-offset:3px;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] button:disabled {opacity:.45;cursor:default;box-shadow:none;}
+@media(max-width:720px) and (orientation:portrait) {
+ #home3d-root[data-edit="false"] .h3-stage-shell>.h3-inspector:not([hidden]):has(.h3-panel-device-controls[data-presentation="full"]:is([data-domain="light"],[data-domain="cover"],[data-domain="climate"])) {max-height:min(62dvh,calc(100% - 120px));bottom:max(76px,env(safe-area-inset-bottom,0px));}
+ #home3d-root .h3-panel-device-controls[data-presentation="full"] .h3-panel-primary {padding:12px;}
+ #home3d-root .h3-panel-device-controls[data-presentation="full"] .h3-panel-summary-top {padding:11px 12px;}
+}
+@media(max-width:360px) {
+ #home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="climate"] .h3-panel-temperature {grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;}
+ #home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="climate"] .h3-panel-temperature strong {font-size:31px;}
+}
+@media(prefers-reduced-motion:reduce) {
+ #home3d-root .h3-panel-cover-fill {transition:none;}
+}
+
+#home3d-root .h3-panel-cover-track[data-cover-known="false"] {border-style:dashed;opacity:.6;}
+#home3d-root .h3-panel-cover-track[data-cover-known="false"] .h3-panel-cover-fill {visibility:hidden;}
+#home3d-root .h3-inspector .h3-circuit-context {margin:0 0 12px;padding:10px 12px;border-left:2px solid var(--h3-accent);border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--h3-accent) 5%,transparent);color:var(--h3-muted);font-size:12px;line-height:1.6;overflow-wrap:anywhere;}
+
+/* Second device batch: playback, appliance tasks and observations stay in space. */
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="media_player"] .h3-panel-primary {display:flex;align-items:center;justify-content:center;gap:10px;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="media_player"] .h3-panel-primary :is([data-panel-action="playback"],[data-panel-action="power"]) {flex:1;min-height:60px;font-size:18px;font-weight:600;border-color:color-mix(in srgb,var(--device-panel-accent) 55%,var(--h3-line));background:color-mix(in srgb,var(--device-panel-accent) 10%,var(--field-bg));}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="media_player"] .h3-panel-facts {grid-template-columns:minmax(0,1fr);}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="media_player"] .h3-panel-facts strong {font-size:18px;line-height:1.5;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] .h3-panel-secondary .device-inline-actions {display:flex;flex-wrap:wrap;gap:8px;}
+#home3d-root .h3-panel-device-controls[data-presentation="full"] .h3-panel-secondary .device-inline-actions button {flex:1 1 44px;min-height:44px;}
+#home3d-root .h3-panel-observation {display:grid;gap:8px;padding:12px 14px;border:1px solid var(--h3-line);border-radius:12px;background:var(--field-bg);min-width:0;color:var(--h3-muted);font-size:12px;line-height:1.6;overflow-wrap:anywhere;}
+#home3d-root .h3-panel-observation p {margin:0;}
+#home3d-root .h3-panel-observation [data-panel-observed-at] {font-variant-numeric:tabular-nums;}
+#home3d-root .h3-panel-observation strong {color:var(--h3-text);font-weight:500;}
+#home3d-root .h3-inspector [data-room-live] {min-height:44px;}
+#home3d-root .h3-fridge-attention {display:grid;gap:5px;margin:0;padding:12px 14px;border:1px solid var(--h3-line);border-radius:12px;color:var(--h3-muted);font-size:13px;line-height:1.6;overflow-wrap:anywhere;background:var(--field-bg);}
+#home3d-root .h3-fridge-attention[data-state="open"] {border-color:#e6b16a66;background:#e6b16a0d;color:#e6b16a;}
+#home3d-root .h3-fridge-attention[data-state="unknown"] {border-style:dashed;}
+#home3d-root .h3-fridge-attention:empty {display:none;}
+#home3d-root .h3-laundry-progress {display:grid;gap:8px;padding:12px 14px;border:1px solid var(--h3-line);border-radius:12px;background:var(--field-bg);color:var(--h3-muted);font-size:12px;line-height:1.6;min-width:0;}
+#home3d-root .h3-laundry-progress progress {display:block;appearance:auto;width:100%;height:10px;accent-color:var(--h3-accent);}
+#home3d-root .h3-laundry-progress progress[hidden] {display:none;}
+#home3d-root .h3-laundry-progress strong {color:var(--h3-text);font-size:20px;font-variant-numeric:tabular-nums;font-weight:500;}
+#home3d-root .h3-laundry-panel details>summary {min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--h3-muted);font-size:13px;}
+#home3d-root .h3-laundry-panel :is(button,input,select,summary):focus-visible,
+#home3d-root .h3-fridge-panel :is(button,input,select,summary):focus-visible {outline:2px solid var(--h3-accent);outline-offset:3px;}
+@media(max-width:720px) and (orientation:portrait) {
+ #home3d-root[data-edit="false"] .h3-stage-shell>.h3-inspector:not([hidden]):has(.h3-panel-device-controls[data-presentation="full"]:is([data-domain="media_player"],[data-domain="camera"],[data-domain="sensor"],[data-domain="binary_sensor"]),[data-fridge-panel],.h3-laundry-panel) {max-height:min(62dvh,calc(100% - 120px));bottom:max(76px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;overflow:hidden;}
+ #home3d-root[data-edit="false"] .h3-inspector:has([data-fridge-panel],.h3-laundry-panel)>.h3-panel-header {flex:0 0 auto;}
+ #home3d-root[data-edit="false"] .h3-inspector:has([data-fridge-panel],.h3-laundry-panel)>.h3-inspector-body {min-height:0;overflow:auto;overscroll-behavior:contain;}
+}
+@media(max-width:360px) {
+ #home3d-root .h3-fridge-controls {grid-template-columns:minmax(0,1fr);}
+ #home3d-root .h3-laundry-status {grid-template-columns:minmax(0,1fr);}
+}

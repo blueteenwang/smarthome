@@ -185,11 +185,11 @@
   }catch{return false;}
  }
  function primaryIntent(d){return inlineActions(d).some(a=>a.key==='power')?'toggle':'details'}
- const panelKeys={select:{selects:['option']},light:{actions:['power'],ranges:['brightness']},switch:{actions:['power']},
+ const panelKeys={select:{selects:['option']},light:{actions:['power'],ranges:['brightness','kelvin']},switch:{actions:['power']},
   cover:{actions:['open','stop','close'],ranges:['position']},
-  climate:{actions:['power'],ranges:['temperature'],selects:['mode']},
+  climate:{actions:['power'],ranges:['temperature'],selects:['mode','fan','swing']},
   fan:{actions:['power','oscillate'],ranges:['speed']},
-  media_player:{actions:['power','playback','mute'],ranges:['volume']}};
+  media_player:{actions:['power','playback','mute'],ranges:['volume'],selects:['source']}};
  // Explicit selected-device panels reuse already reported HA capabilities.
  // This does not change the narrower camera/photo/scene-pin quick policy.
  function panelControls(d){

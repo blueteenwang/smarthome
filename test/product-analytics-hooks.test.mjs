@@ -15,8 +15,8 @@ function controller(mode,{throws=false}={}){
 for(const outcome of ['confirmed','accepted','rejected','uncertain'])test('one safe terminal event for '+outcome+' device command',async()=>{
  const f=controller(outcome);await f.controls.quickAction(f.device.entity_id,'power');
  assert.equal(f.calls(),1);assert.equal(f.events.length,1);assert.equal(f.events[0][0],'device_command');
- assert.equal(f.events[0][1].outcome,outcome);assert.equal(f.events[0][1].device_type,'light');
- assert.deepEqual(Object.keys(f.events[0][1]).sort(),['device_type','duration_ms','outcome']);
+ assert.equal(f.events[0][1].outcome,outcome);assert.equal(f.events[0][1].control_action,'power');assert.equal(f.events[0][1].control_surface,'shared_controls');assert.equal(f.events[0][1].device_type,'light');
+ assert.deepEqual(Object.keys(f.events[0][1]).sort(),['control_action','control_surface','device_type','duration_ms','outcome']);
  assert.doesNotMatch(JSON.stringify(f.events),/synthetic_analytics|private|entity_id/);
 });
 test('analytics failures cannot change device control completion',async()=>{
