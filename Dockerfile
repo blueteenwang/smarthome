@@ -43,7 +43,7 @@ COPY vendor ./vendor
 COPY automation-workspace.js automation-workspace.css ./
 COPY index-world.html ./
 COPY index.html ./
-COPY login.html ./
+COPY login.html setup.html setup-onboarding.mjs setup-onboarding.css ./
 COPY account.html analytics-test.html analytics-test.mjs product-analytics.mjs ./
 COPY preferences.html ./
 COPY lighting.html household-care.js ./
@@ -61,7 +61,7 @@ COPY scripts ./scripts
 COPY config.json.example ./config.json.example
 
 # config.json 不进镜像 — 走 volume 挂载，避免泄露 token / RTSP 密码
-# 第一次启动时容器内 config.json 不存在，需要从挂载点提供，否则 server.js 会 panic
+# 首次启动由container-entrypoint创建安全空白配置，网页向导完成HA连接；已有配置不覆盖。
 
 # 持久化目录：snapshots/ + audio/ 容器创建时为空，由代码运行时写入
 RUN mkdir -p /app/snapshots /app/audio /app/runtime /app/config && \
@@ -100,4 +100,4 @@ HEALTHCHECK --interval=30s --timeout=8s --start-period=20s --retries=2 \
 # tini 作 PID 1 — 转发信号给 node，node 退出后 ffmpeg 子进程也会随 OOM/SIGKILL 一起死，避免僵尸
 ENTRYPOINT ["/usr/bin/tini", "--"]
 
-CMD ["node", "server.js"]
+CMD ["node", "scripts/container-entrypoint.js"]

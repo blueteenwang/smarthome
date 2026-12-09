@@ -20,6 +20,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends ffmpeg
           ffmpeg -version
       - run: npm run check
+      - run: node scripts/onboarding-smoke.js
       - run: docker build -t homesense:test .
       - run: node scripts/container-smoke.js
       - run: |

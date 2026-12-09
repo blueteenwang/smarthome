@@ -1,0 +1,26 @@
+name: homesense-starter
+services:
+  homesense:
+    image: homesense:starter
+    build:
+      context: ./app
+    ports:
+      - "${HOMESENSE_PORT:-8090}:8090"
+    environment:
+      TZ: Asia/Shanghai
+      NODE_ENV: production
+      HOMESENSE_HOST: 0.0.0.0
+      HOMESENSE_CONFIG_PATH: /app/config/config.json
+      HOMESENSE_DATA_DIR: /app/runtime
+    volumes:
+      - homesense-config:/app/config
+      - homesense-runtime:/app/runtime
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+volumes:
+  homesense-config:
+  homesense-runtime:

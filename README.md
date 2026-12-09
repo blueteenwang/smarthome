@@ -14,6 +14,20 @@ HomeSense 在 Home Assistant 之上，将空间、设备状态、摄像头观察
 
 *图片中的人物、家庭画面、界面与读数均为 AI 生成的虚构示意，不是实测截图。用餐、照明和风扇的组合表达产品愿景，不代表每种动作组合均已支持自动执行。*
 
+## Docker 开箱启动包
+
+新增网页初始化向导：启动包自动准备安全空白配置，网页填写一次性初始化码创建管理员，然后测试并保存 Home Assistant 地址与令牌，无需编辑配置文件。AI模型、摄像头和自动化可之后按需设置。
+
+当前提供**首次自动构建版**，不是已发布的预构建镜像。完整包包含应用构建文件与 Windows/macOS/Linux 启动脚本，需已安装 Docker 和 Compose v2。维护者可在受控源码中生成：
+
+```sh
+node scripts/build-docker-starter.js /path/to/new-output-directory
+```
+
+Windows 双击 `start.bat`；macOS 双击 `start.command`，或运行 `sh start.sh`；Linux/NAS运行 `sh start.sh`。详见[启动包使用说明](distribution/docker-starter/使用说明.md)。仓库中的该目录是打包模板，完整包需先由上述命令生成；输出目录须不存在。
+
+配置与家庭数据保存在独立Docker卷，停止或更新不删除。首次构建需联网下载镜像、依赖及公开检测模型。当前已通过隔离原生服务的完整初始化/连接/重启测试；本机没有Docker引擎，真实容器及目标架构验收仍需执行。正式镜像发布继续遵守既有发布闸门。
+
 ## 现在可以做什么
 
 | 能力 | 当前实现 |
