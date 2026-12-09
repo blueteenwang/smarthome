@@ -26,7 +26,7 @@ node scripts/build-docker-starter.js /path/to/new-output-directory
 
 Windows 双击 `start.bat`；macOS 双击 `start.command`，或运行 `sh start.sh`；Linux/NAS运行 `sh start.sh`。详见[启动包使用说明](distribution/docker-starter/使用说明.md)。仓库中的该目录是打包模板，完整包需先由上述命令生成；输出目录须不存在。
 
-配置与家庭数据保存在独立Docker卷，停止或更新不删除。首次构建需联网下载镜像、依赖及公开检测模型。当前已通过隔离原生服务的完整初始化/连接/重启测试；本机没有Docker引擎，真实容器及目标架构验收仍需执行。正式镜像发布继续遵守既有发布闸门。
+配置与家庭数据保存在独立Docker卷，停止或更新不删除。首次构建需联网下载镜像、依赖及公开检测模型。当前已通过隔离原生服务的完整初始化/连接/重启测试，以及云端Linux容器构建、空卷初始化和重启检查；其他架构与目标设备实测仍需执行。正式镜像发布继续遵守既有发布闸门。
 
 ## 现在可以做什么
 
