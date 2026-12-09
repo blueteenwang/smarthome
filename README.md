@@ -318,7 +318,7 @@ npm run privacy:worktree
 
 如果 HomeSense 对你有帮助，也欢迎自愿赞赏，支持项目持续维护。
 
-<details>
+<details open>
 <summary>☕ 请作者喝杯咖啡</summary>
 
 <p align="center">
