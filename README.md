@@ -315,3 +315,16 @@ npm run privacy:worktree
 ## 支持项目
 
 欢迎通过问题反馈、合成测试、文档改进和代码贡献帮助完善项目，见[支持与贡献](docs/SUPPORT.md)。提交问题时请去除家庭信息、配置、凭据、画面和运行数据。
+
+如果 HomeSense 对你有帮助，也欢迎自愿赞赏，支持项目持续维护。
+
+<details>
+<summary>☕ 请作者喝杯咖啡</summary>
+
+<p align="center">
+  <img src="docs/images/wechat-appreciation.png" alt="作者的微信赞赏码" width="320">
+</p>
+
+赞赏完全自愿，不影响项目使用，也不代表付费服务承诺。
+
+</details>
