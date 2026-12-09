@@ -18,8 +18,10 @@ for ($attempt=0;$attempt -lt 60;$attempt++) {
 }
 if (-not $ready) { throw '应用尚未就绪，请查看 docker compose logs --tail 60，分享日志前去除私有信息。' }
 $entry='/'
-& docker compose exec -T homesense node -e 'fetch("http://127.0.0.1:8090/api/auth/setup-status").then(r=>r.json()).then(x=>process.exit(x.needsSetup?0:1)).catch(()=>process.exit(2))'
-if ($LASTEXITCODE -eq 0) {
+$setupJson = & docker compose exec -T homesense curl -fsS --max-time 5 http://127.0.0.1:8090/api/auth/setup-status
+if ($LASTEXITCODE -ne 0) { throw '无法读取初始化状态，请检查容器日志后重试。' }
+$setup = $setupJson | ConvertFrom-Json
+if ($setup.needsSetup -eq $true) {
   $entry='/setup'
   & docker compose logs --no-log-prefix homesense | Select-String '^首次初始化码：' | Select-Object -Last 1 | ForEach-Object { Write-Host $_.Line }
 } else { Write-Host '已有管理员，请使用原账号登录；未连接HA可访问/setup继续。' }
