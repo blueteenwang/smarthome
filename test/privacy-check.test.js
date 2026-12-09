@@ -97,3 +97,17 @@ test('working-tree and pre-push modes preserve their explicit existing scopes',t
   assert.equal(f.run(['--pre-push'],f.repo,push(head,remote)).status,1);
   assert.equal(f.run(['--pre-push'],f.repo,push(zero,head)).status,0,'deleting a ref adds no objects');
 });
+
+// Rewritten remote IDs may be absent locally; every proposed commit still needs review.
+test('privacy rewrite push with missing remote commit scans the complete proposed history',t=>{
+ const f=historyFixture(t), missing='f'.repeat(40);
+ let head=f.git(['rev-parse','HEAD']);
+ const input=()=>`refs/heads/main ${head} refs/heads/main ${missing}\n`;
+ assert.equal(f.run(['--pre-push'],f.repo,input()).status,0);
+ const secret='sk-'+'z'.repeat(32);
+ fs.writeFileSync(path.join(f.repo,'historical.txt'),secret);f.commit();
+ fs.unlinkSync(path.join(f.repo,'historical.txt'));f.commit();head=f.git(['rev-parse','HEAD']);
+ f.git(['update-ref','refs/remotes/origin/main','HEAD']);
+ const result=f.run(['--pre-push'],f.repo,input());
+ assert.equal(result.status,1);assert.match(result.stderr,/historical\.txt: api-key/);assert.ok(!result.stderr.includes(secret));
+});

@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -19,10 +21,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg
           ffmpeg -version
-      - run: npm run check
+      - run: npm run release:check
+      - run: node scripts/privacy-check.js --release-history
       - run: node scripts/onboarding-smoke.js
-      - run: docker build -t homesense:test .
-      - run: node scripts/container-smoke.js
       - run: |
           mkdir -p config runtime snapshots audio
           cp config.json.example config/config.json
