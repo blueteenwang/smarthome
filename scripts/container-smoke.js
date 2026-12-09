@@ -39,6 +39,18 @@ async function main() {
     start(); await ready();
     docker(['stop', name]); docker(['rm', name]);
     offlineProbe('--verify');
+    // A second disposable container starts from empty persistent named volumes.
+    const fresh=name+'-onboarding',volumes=[fresh+'-config',fresh+'-runtime'];
+    try {
+      docker(['run','-d','--name',fresh,'--network','none','-v',volumes[0]+':/app/config','-v',volumes[1]+':/app/runtime','-e','HOMESENSE_HOST=0.0.0.0','-e','HOMESENSE_DATA_DIR=/app/runtime','-e','HOMESENSE_CONFIG_PATH=/app/config/config.json','-e','HOMESENSE_GA_MEASUREMENT_ID=','homesense:test']);
+      let prepared=false;
+      for(let attempt=0;attempt<30;attempt++){try{const value=JSON.parse(docker(['exec',fresh,'curl','-fsS','http://127.0.0.1:8090/healthz']));if(value.status==='ok'){prepared=true;break;}}catch{}await new Promise(resolve=>setTimeout(resolve,1000));}
+      if(!prepared)throw Error('Fresh container was not ready');
+      docker(['exec',fresh,'node','scripts/container-onboarding-smoke.js','--create']);docker(['restart',fresh]);
+      for(let attempt=0;attempt<30;attempt++){try{docker(['exec',fresh,'curl','-fsS','http://127.0.0.1:8090/healthz']);break;}catch{if(attempt===29)throw Error('Restarted onboarding container was not ready');await new Promise(resolve=>setTimeout(resolve,1000));}}
+      docker(['exec',fresh,'node','scripts/container-onboarding-smoke.js','--verify']);
+      console.log('Empty-volume container onboarding and restart verified');
+    }finally{try{docker(['rm','-f',fresh]);}catch{}for(const volume of volumes)try{docker(['volume','rm',volume]);}catch{}}
     console.log('Container recreation preserved disabled perception, usage rows, common pause and interrupted run without execution grants');
   } finally {
     try { docker(['rm', '-f', name]); } catch {}

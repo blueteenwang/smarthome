@@ -10,6 +10,9 @@ function fixture(t) {
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const vendor = path.join(dir, 'payload'), source = path.join(dir, 'source');
   fs.cpSync(path.join(root, 'vendor/memory-core'), vendor, { recursive: true });
+  const manifestPath = path.join(vendor, 'SNAPSHOT.json'), declaration = JSON.parse(fs.readFileSync(manifestPath));
+  declaration.source.license = {status: 'undeclared', spdx: null}; fs.writeFileSync(manifestPath, JSON.stringify(declaration));
+  fs.rmSync(path.join(vendor, 'LICENSE'), {force: true});
   fs.mkdirSync(path.join(source, 'lib'), { recursive: true });
   for (const name of ['preferences.js', 'memory-store.js']) fs.copyFileSync(path.join(vendor, 'lib', name), path.join(source, 'lib', name));
   fs.writeFileSync(path.join(source, 'package.json'), JSON.stringify({ name: 'memory-core', version: '0.1.0', private: true }));
@@ -169,4 +172,15 @@ test('preflight uses the project root from an unrelated cwd and keeps both sourc
   const verdict = JSON.parse(output.find(line => line.startsWith('{')));
   assert.equal(verdict.result, 'BLOCKED'); assert.equal(verdict.releaseReady, false);
   assert.equal(verdict.mode, 'technical-preflight');
+});
+
+test('release checks stream large child output and still block a nonzero test exit', () => {
+  for (const exitCode of [0, 7]) {
+    const child = `process.stdout.write('x'.repeat(2*1024*1024));process.exitCode=${exitCode};`;
+    const code = `const cp=require('node:child_process');const {main}=require(${JSON.stringify(path.join(root,'scripts/release-check.js'))});process.exitCode=main([],{spawn(command,args,options){return args[0]==='--test'?cp.spawnSync(process.execPath,['-e',${JSON.stringify(child)}],options):{status:0};}});`;
+    const result=spawnSync(process.execPath,['-e',code],{encoding:'utf8',maxBuffer:4*1024*1024});
+    assert.equal(result.status,exitCode===0?0:1,result.stderr);
+    assert.ok(result.stdout.length>2*1024*1024);
+    assert.match(result.stdout,exitCode===0?/PASS automated-tests/:/BLOCKED automated-tests/);
+  }
 });

@@ -5,6 +5,7 @@ const vm = require("node:vm");
 const { spawnSync } = require("node:child_process");
 const pages = [
   "login.html",
+  "setup.html",
   "index-world.html",
   "account.html",
   "cameras.html",

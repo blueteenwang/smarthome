@@ -10,10 +10,10 @@ function main(args = process.argv.slice(2), { spawn = spawnSync } = {}) {
   const root = path.resolve(__dirname, '..');
   const preflight = args.includes('--preflight'), checks = [];
   function run(id, command, argv) {
-    const result = spawn(command, argv, { encoding: 'utf8', cwd: root }), ok = result.status === 0;
+    const result = spawn(command, argv, { encoding: 'utf8', cwd: root, stdio: 'inherit' }), ok = result.status === 0;
     checks.push({ id, stage: 'technical', ok });
     console.log((ok ? 'PASS ' : 'BLOCKED ') + id);
-    if (!ok && id === 'automated-tests') console.error(result.stdout || result.stderr);
+    if (!ok && id === 'automated-tests' && (result.stdout || result.stderr)) console.error(result.stdout || result.stderr);
     return ok;
   }
   run('automated-tests', process.execPath, ['--test', ...fs.readdirSync(path.join(root, 'test')).filter(name => /\.test\.(?:js|mjs)$/.test(name)).map(name => 'test/' + name)]);

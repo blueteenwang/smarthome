@@ -751,3 +751,9 @@ GA 管理端：关闭增强型衡量；为 surface、feature、task、outcome、
 ### 户型布局传输
 
 `home3d/layout-transfer.mjs` 为无IO文件协议校验，复用 HomeLayout.validate，校验格式、UTF8文件体积、危险键、层级及PNG底图尺寸；创建和解析同一格式。`layout-transfer-dialog.mjs` 负责本机文件摘要和明确确认；app提供应用函数，在图片上传前后检查草稿与保存版本。导入走原commit/undo/newSchemeDraft和已有图片上传，不新增写入或覆盖接口；已有方案保存流程负责持久化和版本冲突校验。布局方案与更多菜单调用同一功能。
+
+### DOCKER-ONBOARDING：入口与所有权
+
+`scripts/container-entrypoint.js` 显式准备缺失的空白配置和私有启动令牌，再启动原server；导入不写文件。独立初始化码与访问令牌分别保存在运行目录，配置与数据保持原所有者。`lib/routes/setup-onboarding.js` 仅负责首次账号状态/创建、同源与高熵码校验、并发和限速，账户持久化及登录仍由Accounts拥有。HA沿原settings路由和连接变更栅栏，不新增自由网络代理或执行授权。
+
+`setup-onboarding.mjs` 是首次任务控制器与页面，刷新依据服务端状态恢复；令牌不进入可观察状态或浏览器存储。启动包生成器只读取Git受控且Docker COPY声明的文件，不收集家庭配置、运行目录或任意上传。命名卷负责config/runtime持久化。`scripts/onboarding-smoke.js` 使用临时数据与回环模拟HA验证完整路径；容器CI补充空卷初始化和重启核验。本机无Docker时不得把原生验证表述成已测容器。

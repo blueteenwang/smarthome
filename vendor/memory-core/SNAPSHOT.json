@@ -7,8 +7,10 @@
     "upstreamRevision": null,
     "releaseStatus": "unreleased-development-snapshot",
     "license": {
-      "status": "undeclared",
-      "spdx": null
+      "status": "declared",
+      "spdx": null,
+      "path": "LICENSE",
+      "sha256": "a7980359d8bf73a7d46477e0c88237e74bf755ac8079080827408bd320df9f2e"
     }
   },
   "protocol": {

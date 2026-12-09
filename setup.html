@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>开始使用 · HomeSense</title>
+  <link rel="stylesheet" href="/design-system.css">
+  <link rel="stylesheet" href="/interaction.css">
+  <link rel="stylesheet" href="/setup-onboarding.css">
+  <script src="/appearance.js"></script>
+</head>
+<body>
+  <main class="setup-shell" data-setup-root aria-busy="true">
+    <header class="setup-brand"><span aria-hidden="true">⌂</span><strong>知家 HomeSense</strong><small>让家，成为可理解的空间</small></header>
+    <div class="setup-layout">
+      <aside class="setup-intro">
+        <span class="setup-eyebrow">欢迎回家</span>
+        <h1>从连接你的家开始</h1>
+        <p>创建管理员，连接 Home Assistant。无需修改配置文件，即可开始查看空间和设备。</p>
+        <ol class="setup-steps" aria-label="初始化进度">
+          <li data-setup-step="admin"><span>1</span><div><strong>创建管理员</strong><small>保护家庭数据与设备操作</small></div></li>
+          <li data-setup-step="connect"><span>2</span><div><strong>连接 Home Assistant</strong><small>导入已有空间和设备信息</small></div></li>
+          <li data-setup-step="done"><span>3</span><div><strong>进入 HomeSense</strong><small>开始探索和搭建你的家</small></div></li>
+        </ol>
+        <p class="setup-local-note">连接信息仅保存到当前部署。摄像头、模型和自动化可以稍后按需配置。</p>
+      </aside>
+      <div class="setup-card">
+        <div data-setup-view="loading"><span class="setup-eyebrow">正在准备</span><h2 tabindex="-1">读取初始化状态</h2><p>正在检查管理员与家庭连接。</p></div>
+        <form data-setup-view="admin" id="setupAdminForm" hidden>
+          <span class="setup-eyebrow">第 1 步 / 共 3 步</span><h2 tabindex="-1">创建你的管理员账号</h2>
+          <p>管理员用于维护家庭连接、账号与设备权限。</p>
+          <div id="setupCodeField" hidden><label for="setupCode">一次性初始化码</label><input id="setupCode" type="password" autocomplete="off" spellcheck="false" maxlength="256" aria-describedby="setupCodeHelp"><small id="setupCodeHelp">在启动包终端或部署者提供的初始化码文件中查看。它不是 Home Assistant 令牌。</small></div>
+          <label for="setupUsername">管理员账号</label><input id="setupUsername" autocomplete="username" required minlength="3" maxlength="40" pattern="[A-Za-z0-9_-]{3,40}" aria-describedby="setupUsernameHelp"><small id="setupUsernameHelp">3–40 位字母、数字、下划线或短横线。</small>
+          <label for="setupPassword">登录密码</label><input id="setupPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="256">
+          <label for="setupPasswordConfirm">再次输入密码</label><input id="setupPasswordConfirm" type="password" autocomplete="new-password" required minlength="8" maxlength="256">
+          <div class="setup-actions"><button type="submit" data-submit-label="创建管理员并继续">创建管理员并继续</button></div>
+        </form>
+        <form data-setup-view="connect" id="setupHaForm" hidden>
+          <span class="setup-eyebrow">第 2 步 / 共 3 步</span><h2 tabindex="-1">连接 Home Assistant</h2>
+          <p>先测试连接，成功后再保存。不执行设备控制，也不会自动启用自动化。</p>
+          <label for="setupHaUrl">Home Assistant 地址</label><input id="setupHaUrl" type="url" autocomplete="off" spellcheck="false" required maxlength="2048" placeholder="http://homeassistant.local:8123" aria-describedby="setupHaUrlHelp"><small id="setupHaUrlHelp">填写 Home Assistant 的完整 http:// 或 https:// 地址。容器内的 localhost 不是你的电脑或 HA。</small>
+          <label for="setupHaToken">长期访问令牌</label><input id="setupHaToken" type="password" autocomplete="off" spellcheck="false" maxlength="8192" aria-describedby="setupHaTokenHelp"><small id="setupHaTokenHelp">在 HA 的个人资料 → 安全中创建长期访问令牌，然后粘贴到这里。</small>
+          <p id="setupExistingHa" class="setup-note" hidden>已有连接信息已保存。留空令牌表示保留原令牌；更换连接后，相关自动化可能需要重新授权。</p>
+          <div class="setup-actions"><button type="submit" data-submit-label="测试并连接">测试并连接</button><button type="button" class="setup-secondary" id="setupCancelTest" hidden>取消测试</button></div>
+          <p class="setup-settings-note">日后可在首页的“设置 → 家庭连接”管理同一份连接信息。</p>
+        </form>
+        <div data-setup-view="done" hidden><span class="setup-eyebrow">准备就绪</span><div class="setup-success" aria-hidden="true">✓</div><h2 tabindex="-1">你的家已连接</h2><p id="setupCompleteMessage">连接测试通过，配置已保存。</p><div class="setup-actions"><a class="setup-primary-link" href="/">进入 HomeSense</a></div><p>接下来可以查看已有设备，或在 3D Home 中搭建自己的空间。</p></div>
+        <div data-setup-view="signin" hidden><span class="setup-eyebrow">继续初始化</span><h2 tabindex="-1">管理员已创建</h2><p>登录管理员账号后，可以继续连接 Home Assistant。</p><div class="setup-actions"><a class="setup-primary-link" href="/login?next=setup">登录并继续</a></div></div>
+        <div data-setup-view="forbidden" hidden><h2 tabindex="-1">需要管理员账号</h2><p>当前账号可以使用已授权功能，家庭连接需要由管理员维护。</p><div class="setup-actions"><a class="setup-primary-link" href="/">返回首页</a><a href="/login?next=setup">切换账号</a></div></div>
+        <div data-setup-view="error" hidden><h2 tabindex="-1">暂时无法读取初始化状态</h2><p>请确认服务已启动，再重新检查。不会修改已有配置。</p><button type="button" id="setupRetry">重新检查</button></div>
+        <p id="setupNotice" class="setup-notice" role="status" aria-live="polite" hidden></p>
+        <p id="setupError" class="setup-error" role="alert" tabindex="-1" hidden></p>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="/setup-onboarding.mjs"></script>
+</body>
+</html>

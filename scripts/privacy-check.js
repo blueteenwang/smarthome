@@ -27,7 +27,13 @@ function scan(name, content) {
   for (const [rule, pattern] of rules) if (pattern.test(content)) findings.push(rule);
   return findings;
 }
-function commitsFor(local, remote) { return git(['rev-list', local, ...(ZERO.test(remote) ? ['--not', '--remotes'] : ['^' + remote])]).trim().split('\n').filter(Boolean); }
+function commitsFor(local, remote) {
+  // A privacy rewrite may deliberately remove the old remote commit locally.
+  // Scan the entire proposed history in that case, rather than skipping checks.
+  const remoteExists = !ZERO.test(remote) && cp.spawnSync('git', ['cat-file', '-e', remote + '^{commit}'], { stdio: 'ignore' }).status === 0;
+  const exclusions = ZERO.test(remote) ? ['--not', '--remotes'] : remoteExists ? ['^' + remote] : [];
+  return git(['rev-list', local, ...exclusions]).trim().split('\n').filter(Boolean);
+}
 function main() {
   const args = process.argv.slice(2);
   const modes = ['--working-tree', '--pre-push', '--release-history'];

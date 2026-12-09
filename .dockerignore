@@ -67,3 +67,7 @@ household-care.json*
 member-features/
 identity-models/
 identity-env*/
+
+# Ship exact licensing documents without allowing unrelated Markdown files.
+!LICENSE
+!COMMERCIAL_LICENSE.md
