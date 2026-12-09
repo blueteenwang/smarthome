@@ -173,3 +173,14 @@ test('preflight uses the project root from an unrelated cwd and keeps both sourc
   assert.equal(verdict.result, 'BLOCKED'); assert.equal(verdict.releaseReady, false);
   assert.equal(verdict.mode, 'technical-preflight');
 });
+
+test('release checks stream large child output and still block a nonzero test exit', () => {
+  for (const exitCode of [0, 7]) {
+    const child = `process.stdout.write('x'.repeat(2*1024*1024));process.exitCode=${exitCode};`;
+    const code = `const cp=require('node:child_process');const {main}=require(${JSON.stringify(path.join(root,'scripts/release-check.js'))});process.exitCode=main([],{spawn(command,args,options){return args[0]==='--test'?cp.spawnSync(process.execPath,['-e',${JSON.stringify(child)}],options):{status:0};}});`;
+    const result=spawnSync(process.execPath,['-e',code],{encoding:'utf8',maxBuffer:4*1024*1024});
+    assert.equal(result.status,exitCode===0?0:1,result.stderr);
+    assert.ok(result.stdout.length>2*1024*1024);
+    assert.match(result.stdout,exitCode===0?/PASS automated-tests/:/BLOCKED automated-tests/);
+  }
+});

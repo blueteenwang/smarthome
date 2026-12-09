@@ -10,9 +10,9 @@ HomeSense 在 Home Assistant 之上，将空间、设备状态、摄像头观察
 
 [快速开始](#快速开始) · [3D Home](#3d-home) · [系统架构](docs/ARCHITECTURE.md) · [部署与备份](DEPLOY.md) · [升级路线](docs/ROADMAP.md)
 
-![HomeSense 3D 家庭空间概念总览](docs/images/3d-home-concept.png)
+![HomeSense 家庭用餐自动化概念示意](docs/images/home-dining-automation-demo.png)
 
-*虚构户型的概念示意图；实际界面与设备操作见下方合成测试环境截图。*
+*图片中的人物、家庭画面、界面与读数均为 AI 生成的虚构示意，不是实测截图。用餐、照明和风扇的组合表达产品愿景，不代表每种动作组合均已支持自动执行。*
 
 ## Docker 开箱启动包
 
