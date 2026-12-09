@@ -1,15 +1,15 @@
 #!/bin/sh
 set -eu
 cd "$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-if ! command -v docker >/dev/null 2>&1; then
-  echo '请先安装并启动 Docker Desktop，或在 NAS 上启用容器管理器。'; exit 1
-fi
-if ! docker info >/dev/null 2>&1; then echo 'Docker 尚未启动或当前账号无权访问，请启动后重试。'; exit 1; fi
-if ! docker compose version >/dev/null 2>&1; then echo '需要 Docker Compose v2，请升级容器管理器后重试。'; exit 1; fi
 port=${1:-8090}
 case "$port" in ''|*[!0-9]*) echo '端口必须为1到65535的数字';exit 1;; esac
 if [ "$port" -lt 1 ] || [ "$port" -gt 65535 ];then echo '端口必须为1到65535的数字';exit 1;fi
 export HOMESENSE_PORT="$port"
+if [ ! -f ./docker-env.sh ]; then echo '启动包不完整，请重新下载并完整解压启动包。'; exit 1; fi
+. ./docker-env.sh
+homesense_require_docker || exit 1
+homesense_ready_docker || exit 1
+if ! docker compose version >/dev/null 2>&1; then echo '需要 Docker Compose v2，请升级容器管理器后重试。'; exit 1; fi
 echo '正在准备并启动 HomeSense。首次启动会下载基础镜像并自动构建，请保持网络连接。'
 if ! docker compose up -d --build; then echo '启动失败。请检查网络、Docker状态或端口占用；可运行 ./start.sh 18090 使用其他端口。';exit 1;fi
 printf '%s\n' '等待应用准备…'
