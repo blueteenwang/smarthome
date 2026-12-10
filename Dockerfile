@@ -44,7 +44,7 @@ COPY automation-workspace.js automation-workspace.css ./
 COPY index-world.html ./
 COPY index.html ./
 COPY login.html setup.html setup-onboarding.mjs setup-onboarding.css ./
-COPY account.html analytics-test.html analytics-test.mjs product-analytics.mjs ./
+COPY account.html product-analytics.mjs ./
 COPY preferences.html ./
 COPY lighting.html household-care.js ./
 COPY usage.html usage-charts.js ./
