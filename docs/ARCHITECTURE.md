@@ -719,14 +719,14 @@ HomeScene 仅在物理姿态、切墙、布局、设备状态或异步模型变�
 
 `CameraActors`仅对可验证仍ready且同source/view/layout的缺帧保留同ID旧网格，并将其标为temporarilyMissing；原frameAt/expiresAt不变、原位置有效期最多五秒。缺帧不回灌后端snapshot，不带姓名或姿态确认，明确无效新行不得回退旧行。来源、定位、房间和连接失效仍同步清理，保留数量受原六十四目标上限约束。
 
-### GA4-CONNECTIVITY-TEST（2026-12-08）
+### 统计连接测试移除（2026-12-10）
 
-`analytics-test.html/mjs`为隔离诊断文档，仅account-routes管理员HTML入口可达，公开模块无measurement ID或家庭配置。没有被家庭首页导入；未点击不加载SDK。外部脚本仅固定官方gtag地址，输入仅G-ID白名单；在加载前设置广告拒绝、固定非家庭page_location/title/referrer及send_page_view=false，仍提示资源需关闭增强衡量，不承诺GA没有自动session类事件。发送仅固定测试事件/send_to，随机编号仅用于诊断非身份。回调及超时不是数据接收证明，最终在GARealtime/DebugView核对。HTTP非安全上下文随机UUID缺失有无身份降级；pagehide清理本地状态，BFcache返回重新加载。账号导航和静态/预览清单使用原入口，无新采集后台或HA操作。
+账号页不再提供统计连接测试入口，测试 HTML/模块从源码、容器和预览清单移除；旧路径统一返回404。保留正常产品统计与其认证配置接口。
 
 
 ### 全产品使用统计
 
-`product-analytics.mjs` 负责当前浏览器明确许可、封闭事件字典、有限队列、加载失败与跨标签撤回。仅在允许后获取认证的 GET `/api/product-analytics/config` 并加载 GA。后端只从 `HOMESENSE_GA_MEASUREMENT_ID` 返回有效衡量 ID，无密钥或家庭配置；未设置时不加载外部脚本。`account.html` 为唯一许可管理入口。容器与预览必须包含该模块。
+`product-analytics.mjs` 默认按固定目的地运行，使用封闭事件字典、有界队列与加载失败处理；配置接口 GET `/api/product-analytics/config` 保持认证与只读，响应只含有效衡量 ID。显式空目的地可关闭该部署；不提供账号页开关，不读取旧版许可存储。容器与预览保留该模块，不含家庭配置、密钥或测试页面。
 
 指标设计覆盖整个产品：
 
