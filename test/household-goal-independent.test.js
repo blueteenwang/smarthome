@@ -5,7 +5,7 @@ function fixture(){
   const at=Date.now(),action={entityId:'light.synthetic',domain:'light',service:'turn_on',params:{}};
   const rule={id:'synthetic-rule',automationId:'synthetic-def',policy:{logic:'all',durationSec:0,actionTarget:action,conditions:[{space:'synthetic-space',kind:'occupancy',operator:'eq',value:'occupied'},{space:'synthetic-space',kind:'environment',metric:'illuminance',operator:'lt',value:80}]}};
   const tasks=[];
-  const store={queryEvents:()=>[{id:'synthetic-evidence'}],listTasks:()=>tasks,
+  const store={queryEvents:()=>[{id:'synthetic-evidence',sourceScope:'synthetic-source',spaceId:'synthetic-space',type:'space.occupancy.observed',occurredAt:at,payload:{active:true}}],listTasks:()=>tasks,
     saveTask:input=>{const record={...input,revision:1};tasks.push(record);return record;}};
   const definitions={list:()=>[{id:'synthetic-def',policy:{type:'structured'},mode:'auto',actions:[action],scope:{spaceIds:['synthetic-space']},revision:1,authorization:{revision:1}}],meta:()=>({generation:1}),assertExecutable(){}};
   const planner=createHouseholdGoalPlanner({store,getHousehold:()=>({haSourceScope:'synthetic-source'}),definitions,runtime:{active:true},AutomationEngine:{rules:[rule],assertDispatchable(){},assertPolicyEvidence(){},evaluatePolicy:()=>({matched:true})},now:()=>at});

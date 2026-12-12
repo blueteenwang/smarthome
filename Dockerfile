@@ -40,7 +40,7 @@ COPY server.js package.json package-lock.json LICENSE COMMERCIAL_LICENSE.md ./
 RUN ONNXRUNTIME_NODE_INSTALL=skip npm ci --omit=dev --no-audit --no-fund
 COPY lib ./lib
 COPY vendor ./vendor
-COPY automation-workspace.js automation-workspace.css ./
+COPY automation-learning.mjs automation-workspace.js automation-workspace.css ./
 COPY index-world.html ./
 COPY index.html ./
 COPY login.html setup.html setup-onboarding.mjs setup-onboarding.css ./

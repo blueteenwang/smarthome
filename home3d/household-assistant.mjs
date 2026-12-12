@@ -1,3 +1,4 @@
+import {HouseholdMemoryView} from './household-memory.mjs';
 const clean=value=>typeof value==='string'?value.slice(0,1200):'';
 const words=value=>clean(typeof value==='string'?value:value?.summary||value?.label||value?.reason||value?.title);
 const timed=row=>(Number.isFinite(row?.occurredAt)?new Date(row.occurredAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})+' · ':'')+words(row);
@@ -15,6 +16,10 @@ export function householdGoalLines(value) {
     `${index+1}. ${words(step.title)}（${status[step.status]||'待确认'}）`+(step.authorization?.reason?'；'+words(step.authorization.reason):'')),
     ...(value.blockers||[]).slice(0,8).map(row=>'待补充：'+words(row)),
     ...(value.stopConditions||[]).slice(0,8).map(row=>'停止条件：'+words(row)),
+    ...(value.memoryBasis?.summary?['规划记忆：'+words(value.memoryBasis.summary)]:[]),
+    ...(value.memoryBasis?.observations||[]).slice(0,4).map(row=>'规划记忆依据：'+words(row?.summary||row)),
+    ...(value.memoryBasis?.gaps||[]).slice(0,4).map(row=>'记忆边界：'+words(row?.label||row)),
+    ...(value.memoryBasis?.usage?['记忆用途：'+words(value.memoryBasis.usage)]:[]),
     '设备回读通过后，实际照顾效果仍需环境观察或用户反馈。'].filter(Boolean);
 }
 // An ongoing query/planning workspace within the selected room, not a second settings entry.
@@ -31,16 +36,19 @@ export class HouseholdAssistantView {
     this.q('[data-ha-handoff]').onclick=()=>this.handoff();
     this.q('[data-ha-reconcile]').onclick=()=>this.reconcile(false);
     this.q('[data-ha-stop]').onclick=()=>this.reconcile(true);
+    this.memory=new HouseholdMemoryView(this);
     this.render();
   }
   key(){return this.owner.careKey();}
   allowed(){return this.owner.basisAllowed()&&!this.owner.failed;}
   reset(message='') {
+    this.memory?.reset();
     this.sequence++;this.controller?.abort();this.controller=null;
     clearTimeout(this.expiryTimer);this.expiryTimer=null;
     this.loading=false;this.plan=null;this.recoveryTask=null;this.recoveryNeedsAck=false;this.lines=[];this.message=message;this.render();
   }
   sync(signature){
+    this.memory?.sync(signature);
     if(this.readKey&&this.readKey!==this.key())this.reset('空间或账号已变化，请重新查询。');
     else if(this.plan&&this.basisSignature&&signature&&this.basisSignature!==signature)this.reset('当前情境已变化，请重新规划。');
     this.basisSignature=signature;this.render();

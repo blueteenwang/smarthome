@@ -16,3 +16,11 @@
 .aw-entry>.aw-actions:last-child{margin-top:auto;padding-top:16px}
 .aw-migration-note{font-size:13px;line-height:1.5;color:var(--muted);margin:0 0 14px;padding:10px 12px;background:var(--soft-surface);border-radius:8px}
 .aw-migration-note[hidden]{display:none}
+
+/* Learned candidates reuse the canonical editor and authorization task. */
+.aw-learning{border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 20px;min-width:0}.aw-learning-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}.aw-learning h3{margin:0;font-size:16px}.aw-learning p{font-size:13px;line-height:1.6;overflow-wrap:anywhere}.aw-learning-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}.aw-learning-card{border-top:1px solid var(--line);padding-top:12px;min-width:0}.aw-learning-card h4{font-size:15px;margin:0 0 8px}.aw-learning button{min-height:44px;white-space:normal}.aw-learning button:focus-visible{outline:2px solid var(--mint);outline-offset:3px}@media(max-width:600px){.aw-learning-list{grid-template-columns:minmax(0,1fr)}.aw-learning-heading>.aw-actions{width:100%}.aw-learning .aw-actions>button{flex:1}}
+.aw-learning-knowledge{border-top:1px solid var(--line);margin:12px 0;padding:12px 0;min-width:0}.aw-learning-knowledge>h4{margin:0 0 8px;font-size:15px}.aw-learning-heading .aw-actions{min-width:0;flex-wrap:wrap}.aw-learning [role="status"]{overflow-wrap:anywhere}@media(max-width:900px){.aw-learning-heading{align-items:flex-start}.aw-learning-heading .aw-actions{flex-wrap:wrap}}@media(max-width:600px){.aw-learning{padding:12px}.aw-learning .aw-actions{display:flex;flex-wrap:wrap}.aw-learning .aw-actions>button{min-width:min(100%,130px)}}
+.aw-learning-background{border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:14px;margin:12px 0;background:var(--panel,#fff)}
+.aw-learning-background p{overflow-wrap:anywhere}.aw-learning-background .aw-actions{display:flex;flex-wrap:wrap;gap:8px}.aw-learning-background button{min-height:44px;white-space:normal}
+#learningBackgroundBudget label{display:grid;gap:6px;margin:12px 0}#learningBackgroundBudget input{min-height:44px;max-width:100%;box-sizing:border-box}
+@media(max-width:600px){.aw-learning-background .aw-actions{align-items:stretch}.aw-learning-background button{flex:1 1 140px}}

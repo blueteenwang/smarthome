@@ -92,3 +92,12 @@ test('meaningful context change during preview discards the late goal response',
 test('late recovery result cannot replace state after a room or account switch',async()=>{
   const pending=deferred(),f=fixture(()=>pending.promise);f.view.readKey=f.view.key();f.view.recoveryTask='synthetic-old-task';const running=f.view.reconcile();f.key('synthetic-new-account');f.view.sync();pending.resolve({status:'waiting',reason:'Sensitive synthetic old recovery'});await running;assert.equal(f.view.recoveryTask,null);assert.doesNotMatch(f.view.message,/Sensitive/);
 });
+
+
+test('planning memory renders structured summaries and boundaries without granting authority',()=>{
+  const lines=householdGoalLines({schemaVersion:1,kind:'goal-plan',executable:false,goal:{label:'阅读'},steps:[],memoryBasis:{summary:'本地历史参考',observations:[{id:'synthetic',summary:'灯光曾开启',details:{private:'not rendered'}}],gaps:[{code:'unknown',label:'人员身份未知'}],usage:'仅作规划上下文，不增加执行权限'}});
+  assert.ok(lines.includes('规划记忆依据：灯光曾开启'));
+  assert.ok(lines.includes('记忆边界：人员身份未知'));
+  assert.ok(lines.includes('记忆用途：仅作规划上下文，不增加执行权限'));
+  assert.doesNotMatch(lines.join(' '),/object Object|not rendered|synthetic/);
+});

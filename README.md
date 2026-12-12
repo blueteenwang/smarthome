@@ -16,7 +16,7 @@ HomeSense 在 Home Assistant 之上，将空间、设备状态、摄像头观察
 
 ## Docker 开箱启动包
 
-**[下载 Docker 开箱启动包（预览版）](https://github.com/blueteenwang/smarthome/releases/download/docker-starter-preview-20261210/HomeSense-Docker-Starter-20261210.zip)** · [版本说明与校验文件](https://github.com/blueteenwang/smarthome/releases/tag/docker-starter-preview-20261210)
+**[下载 Docker 开箱启动包（预览版）](https://github.com/blueteenwang/smarthome/releases/download/docker-starter-preview-20261212/HomeSense-Docker-Starter-20261212.zip)** · [版本说明与校验文件](https://github.com/blueteenwang/smarthome/releases/tag/docker-starter-preview-20261212)
 
 新增网页初始化向导：启动包自动准备安全空白配置，网页填写一次性初始化码创建管理员，然后测试并保存 Home Assistant 地址与令牌，无需编辑配置文件。AI模型、摄像头和自动化可之后按需设置。
 
@@ -110,6 +110,14 @@ HA 提供逻辑区域，不提供真实三维坐标；自动位置是待校准�
 本地画面检测与云 AI 自动分析分开：打开已授权的 3D / 摄像头视图时按需运行本机目标检测，暂停 AI 自动分析不会让本机画面中的人消失，也不会因此恢复云分析或自动化。离开/隐藏页面后释放观看租约，没有有效观看者时不继续采集检测；单个摄像头停用仍会停止该来源。位置证据约三秒后淡出、五秒后撤除。位置消失不等于房间无人，原有人在传感器判断继续独立工作。画面和轨迹不因这项功能长期保存，校准及私有视角摘要留在本机；不改变设备授权或套用匿名人员的个人偏好。
 
 [3D Home 使用与边界](docs/3D_HOME.md) · [需求](docs/3D_HOME_REQUIREMENTS.md) · [验收记录](docs/3D_HOME_ACCEPTANCE.md)
+
+空间动态内新增 **空间记忆**：查看当前状态、最近变化，按时间与设备查询本地记录并展开证据。支持最近30分钟、今天、昨天和自定义时间；过期或缺失保留未知。记录存在本机，不上传到产品统计。详见[设计与边界](docs/FAMILY_AGENT_HARNESS.md#空间记忆与有依据的查询2026-12-10)。
+
+自动化页新增 **学习建议**：从升级后可信的重复人工灯光操作形成候选，核对条件后可保存为仅建议，或明确授权接入原自动化执行。不会追认来源不明的旧记录，也不会自行修改已授权规则。首批范围与默认值见[学习设计](docs/FAMILY_AGENT_HARNESS.md#auto-learning--学习建议到现有自动化2026-12-10)。
+
+学习建议可使用 **已配置的大模型** 分析去标识行为摘要，提出带证据的条件假设；用户可确认或否定结论，后续分析会读取反馈。模型分析需明确同意本次发送，确认结论不等于授权自动执行。当前限定灯光情境，详见[知识与记忆设计](docs/FAMILY_AGENT_HARNESS.md#model-learning--knowledge-memory--大模型情境学习2026-12-10)。
+
+也可在同一入口一次开启 **后台学习**：积累新增有效事件后自动分析，无需每次点击；默认至少间隔6小时、每日最多2次，设有Token和估算费用预算，随时可暂停。规则仍须单独确认授权。详见[后台学习与预算](docs/FAMILY_AGENT_HARNESS.md#background-learning--持续授权与预算2026-12-10)。
 
 ### 事件、自动化与记忆怎样协作
 

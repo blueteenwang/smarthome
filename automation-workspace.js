@@ -32,8 +32,8 @@
     outcome='success';return data;
     }finally{if(tracked)trackProduct('task_result',{task:'automation',outcome,duration_ms:Date.now()-started});}
   }
-  function create({mount, onHistory = () => {}}) {
-    let definitions = [], options = null, current = null, loading = false;
+  function create({mount, onHistory = () => {}, learningApi = null}) {
+    let definitions = [], options = null, current = null, loading = false, learning = null;
     const drafts = new Map(), deletions = new Map(), modeRequests = new Map();
     const status = node('p', '', 'aw-muted'); status.setAttribute('role', 'status');
     const list = node('div', undefined, 'aw-list');
@@ -41,10 +41,44 @@
     const intro = node('p', '默认仅建议，授权后执行。');
     const migrationNote = node('p', '', 'aw-migration-note'); migrationNote.hidden = true;
     const refresh = button('刷新列表', () => load());
-    toolbar.append(intro, refresh); mount.replaceChildren(toolbar, status, migrationNote, list);
+    const learningMount=node('section');learningMount.hidden=true;
+    const learningButton=button('学习建议',showLearning);
+    toolbar.append(intro, learningButton, refresh); mount.replaceChildren(toolbar, status, migrationNote, learningMount, list);
     mount.classList.add('automation-workspace');
     const find = id => HomeUI.find(id);
     function button(text, action) { const b = node('button', text, 'ghost'); b.type = 'button'; b.onclick = action; return b; }
+    async function showLearning(){
+      learningButton.disabled=true;
+      try {
+        if(!learning){const module=await import('/automation-learning.mjs');learning=module.createLearningSuggestions({mount:learningMount,onReview:openLearning});}
+        learningMount.hidden=false;await learning.load();
+      }catch(error){status.textContent='学习建议未能读取，请重试。'+error.message;}
+      finally{learningButton.disabled=false;}
+    }
+    async function openLearning(candidate){
+      await loadOptions();createTask();
+      const key='learning:'+candidate.id+':'+candidate.revision;
+      current=drafts.get(key);
+      if(candidate.status==='creating'&&!current?.uncertain)current=null;
+      if(!current){
+        const recovery=candidate.status==='creating'?candidate.submission:null;
+        if(candidate.status==='creating'&&(!recovery?.draft||!['suggest','auto'].includes(recovery.mode)||typeof recovery.requestId!=='string'||!recovery.requestId))throw Error('中断记录暂不可恢复，请重新读取并检查原自动化列表。');
+        const draft=clone(recovery?.draft||candidate.draft);if(!draft?.policy||!draft.scope||!Array.isArray(draft.actions))throw Error('建议内容不完整，请重新检查');draft.mode=recovery?.mode||'suggest';
+        const defaults=candidate.templateDefaults;
+        current={key,draft,original:true,learningRecovery:recovery?clone(recovery):null,learningSummary:(candidate.summary||'')+'；依据 '+(candidate.evidence?.count??candidate.count??'待确认')+' 次记录。'+(defaults?.learned===false?' 照度 '+defaults.illuminanceLux+' lx、无人持续 '+defaults.vacancyDurationSec+' 秒、间隔 '+defaults.cooldownSec+' 秒为可调整模板建议，不是学得的精确参数。':''),learning:{id:candidate.id,revision:candidate.revision},request:null,conflict:false,uncertain:false};drafts.set(key,current);
+      }
+      fill();HomeUI.open('automationTask');
+    }
+    async function learningRequest(input){return learningApi?learningApi(input):(await import('/automation-learning.mjs')).learningRequest(input);}
+    async function submitLearning(input){
+      const fingerprint=JSON.stringify({draft:input.draft,mode:input.mode});
+      if(!current.learningReview||current.learningReview.fingerprint!==fingerprint){
+        const review=await learningRequest({action:'review',candidateId:current.learning.id,expectedRevision:current.learning.revision,draft:input.draft,mode:input.mode});
+        if(typeof review.reviewHash!=='string'||!review.reviewHash)throw Error('未取得有效核对结果，请重新核对。');
+        current.learningReview={fingerprint,reviewHash:review.reviewHash};return {reviewed:true};
+      }
+      return learningRequest({action:'authorize',candidateId:current.learning.id,expectedRevision:current.learning.revision,...input,reviewHash:current.learningReview.reviewHash,authorization:{confirmed:input.mode==='suggest'||input.authorization?.confirmed===true}});
+    }
     function spaceName(id) {return options?.spaces?.find(s => s.id === id)?.name || '已关联空间';}
     function deviceName(id) {return options?.devices?.find(d => d.entityId === id)?.name || '已关联设备';}
     function memberName(id) {return options?.members?.find(m => m.memberId === id)?.displayName || '已授权成员';}
@@ -175,12 +209,12 @@
       find('automationTaskForm').onsubmit = save;
       find('awPolicy').onchange = () => {capture(); current.draft.policy = {type: find('awPolicy').value, config: {}}; if (current.draft.policy.type === 'lighting') {current.draft.actions = []; current.draft.preferenceUse = {scene: 'evening-lighting', attribute: 'brightness'}; current.draft.scope.memberIds=options.members.map(m=>m.memberId);} else {delete current.draft.preferenceUse;current.draft.scope.memberIds=[];current.draft.actions=[];} current.compiled=false; current.draft.mode = 'suggest'; fill();};
       find('awSpace').onchange = () => {const previous=current.draft.scope.spaceIds[0];capture();const next=find('awSpace').value;current.draft.scope.spaceIds=[next];for(const condition of current.draft.policy.config.conditions||[])if(condition.space===previous||(condition.space&&!options.spaces.some(s=>s.id===condition.space))){condition.space=next;delete condition.label;}renderConditions();renderActions();find('awConsent').checked=false;updateGrant();};
-      find('awMode').onchange = () => {capture(); find('awConsent').checked = false; updateGrant();};
+      find('awMode').onchange = () => {capture(); if(current.learning)current.learningReview=null; find('awConsent').checked = false; updateGrant();if(current.learning)sync();};
       find('awAddAction').onclick = () => {capture(); current.draft.actions.push({entityId: '', domain: '', service: 'turn_on', params: {}}); renderActions(); updateGrant();};
       find('awCompile').onclick = compile;
       find('awReloadConflict').onclick = reloadConflict;
       find('awDelete').onclick = remove;
-      dialog.addEventListener('input', event => {if (event.target?.id === 'awConsent') return; if (!current?.uncertain) {capture(); find('awConsent').checked = false; updateGrant();}});
+      dialog.addEventListener('input', event => {if (event.target?.id === 'awConsent') return; if (!current?.uncertain) {if(current?.learning)current.learningReview=null;capture(); find('awConsent').checked = false; updateGrant();if(current.learning)sync();}});
       dialog.addEventListener('task-closed', capture);
     }
     function selectOptions(select, items, value, label, getValue) {
@@ -299,7 +333,7 @@
     function fill() {
       const d = current.draft;
       find('awCompose').hidden=Boolean(current.original);
-      find('automationTaskTitle').textContent = current.id ? '编辑自动化' : '创建自动化';
+      find('automationTaskTitle').textContent = current.learningRecovery ? '核对未完成保存' : current.learning ? '核对学习建议' : current.id ? '编辑自动化' : '创建自动化';
       find('awName').value = d.name; find('awPolicy').value = d.policy.type;
       find('awPolicy').disabled = Boolean(current.id);
       find('awMode').value = d.mode;
@@ -312,22 +346,25 @@
       find('awCompileWarnings').hidden=!current.compileWarnings?.length;
       find('awCompileWarnings').textContent=current.compileWarnings?.length?'理解时的提醒：'+current.compileWarnings.join('；')+'。请核对下方空间、条件与目标。':'';
       find('awCooldown').value = d.constraints?.cooldownSec ?? 300;
-      renderMembers(); renderConditions(); renderActions(); updateGrant();
+      renderMembers(); renderConditions(); renderActions(); updateGrant();find('awMode').querySelector('option[value="off"]').disabled=Boolean(current.learning);
       find('awConsent').checked = false;
       const legacy = d.policy.type === 'legacy-text';
       find('awLegacyNotice').hidden = !legacy;
       find('awLegacyNotice').textContent = '这份旧文本仅供复核，不能在此升级为自动执行。请创建有明确条件与设备动作的自动化。';
       find('awDelete').hidden = !current.id;
+      if(current.learning){find('awCompileWarnings').hidden=false;find('awCompileWarnings').textContent='学习建议仍需你核对：'+(current.learningSummary||'重复操作不证明未来每次都适用。')+' 本轮可调整名称、条件值和等待设置；设备、动作与空间保留原学习范围。';find('awSpace').disabled=true;find('awPolicy').disabled=true;find('awAddAction').hidden=true;for(const tag of ['input','select','button'])for(const control of find('awActions').querySelectorAll(tag))control.disabled=true;}
+      if(current.learningRecovery){for(const id of ['awName','awMode','awCooldown'])find(id).disabled=true;for(const tag of ['input','select','button'])for(const control of find('awConditions').querySelectorAll(tag))control.disabled=true;find('awCompileWarnings').textContent='正在恢复原审核与原请求，条件、动作和运行方式保持不变；请再次核对并明确确认。不会自动提交。';}
+      else for(const id of ['awName','awMode','awCooldown'])find(id).disabled=false;
       sync();
     }
     function sync() {
-      find('awReloadConflict').hidden = !current.conflict;
+      find('awReloadConflict').hidden = !current.conflict || Boolean(current.learning);
       find('awSave').disabled = current.conflict || Boolean(current.deleteUncertain);
       find('awDelete').disabled = current.uncertain;
       find('awDelete').textContent = current.deleteUncertain ? '重试同一次删除' : '删除自动化';
-      find('awSave').textContent = current.uncertain ? '重试同一次保存' : '保存自动化';
+      find('awSave').textContent = current.uncertain ? '重试同一次保存' : current.learning ? current.learningReview ? '确认授权并保存规则' : '核对规则' : '保存自动化';
       find('automationTaskForm').toggleAttribute('inert', current.uncertain || Boolean(current.deleteUncertain));
-      find('awTaskNote').textContent = current.deleteUncertain ? '删除结果尚未确认，请重试同一次删除。目标与版本不会改变，确认结果前暂不允许修改。' : current.uncertain ? '上次提交结果尚未确认。保留原请求，先重试确认结果后再修改。' : current.conflict ? '当前定义已有变化。草稿保留，先读取最新版本再核对保存。' : '';
+      find('awTaskNote').textContent = current.deleteUncertain ? '删除结果尚未确认，请重试同一次删除。目标与版本不会改变，确认结果前暂不允许修改。' : current.uncertain ? '上次提交结果尚未确认。保留原请求，先重试确认结果后再修改。' : current.conflict ? current.learning?'学习依据已变化。草稿保留，请关闭后重新读取学习建议并核对新版本。':'当前定义已有变化。草稿保留，先读取最新版本再核对保存。' : current.learningReview?'已核对这份条件与动作。再次确认后保存；自动执行仍需上方明确授权。':'';
     }
     async function open(definition) {
       try {
@@ -373,20 +410,21 @@
     }
     async function save(event) {
       event.preventDefault(); if (!current || current.saving || current.conflict || current.deleteUncertain) return;
-      const input = current.uncertain ? current.request.input : payload();
+      const input = current.uncertain ? current.request.input : current.learningRecovery ? {draft:clone(current.learningRecovery.draft),mode:current.learningRecovery.mode,...(current.learningRecovery.mode==='auto'?{authorization:{confirmed:find('awConsent').checked}}:{})} : payload();
       if (!input.draft.name.trim()) return HomeUI.error('automationTask','请填写名称');
       if (input.mode!=='off'&&input.draft.policy.type==='lighting'&&!input.draft.scope.memberIds.length)return HomeUI.error('automationTask','请选择至少一位授权关联成员');
       if (input.mode!=='off'&&(!find('awSpace').value||!input.draft.scope.spaceIds.length || (input.draft.policy.type !== 'legacy-text' && (!input.draft.actions.length || input.draft.actions.some(a => !a.entityId))))) return HomeUI.error('automationTask','请选择适用空间和明确设备动作');
       if(input.mode==='auto'&&input.draft.policy.type==='structured'&&input.draft.actions.length!==1)return HomeUI.error('automationTask','当前自动执行只支持一个明确固定动作。多动作请保留仅建议。');
       if (input.mode === 'auto' && input.authorization?.confirmed !== true) return HomeUI.error('automationTask','请核对设备、成员、动作与参数后明确允许自动执行');
       const fingerprint = JSON.stringify(input);
-      if (!current.uncertain && (!current.request || current.request.fingerprint !== fingerprint)) current.request = {fingerprint,input:{...input,requestId:uuid()}};
+      if (!current.uncertain && (!current.request || current.request.fingerprint !== fingerprint)) current.request = {fingerprint,input:{...input,requestId:current.learningRecovery?.requestId||uuid()}};
       current.saving = true; HomeUI.busy('automationTask', true);
       let saved = false;
       try {
-        const result = await request(current.id ? '/'+encodeURIComponent(current.id) : '', {method:current.id?'PUT':'POST',body:current.request.input});
+        const result = current.learning ? await submitLearning(current.request.input) : await request(current.id ? '/'+encodeURIComponent(current.id) : '', {method:current.id?'PUT':'POST',body:current.request.input});
+        if(result.reviewed){sync();return;}
         if (!result.definition) throw Object.assign(Error('未收到保存结果，请重试同一次保存'), {uncertain:true});
-        saved = true; drafts.delete(current.key);
+        saved = true; drafts.delete(current.key);if(current.learning)learning?.load();
         HomeUI.busy('automationTask', false); HomeUI.close('automationTask',{force:true});
         status.textContent = '自动化已保存为“'+(labels[result.definition.mode] || '待确认')+'”，未立即操作设备。';
         if (!await load()) status.textContent = '自动化已保存，但列表未刷新。请点击刷新列表重试。';
@@ -407,7 +445,7 @@
       } catch (error) {current.deleteUncertain=Boolean(error.uncertain);if(error.status===409)current.conflict=true;sync(); HomeUI.error('automationTask',error.message+' 删除重试仍针对同一版本。');}
       finally {HomeUI.busy('automationTask',false);sync();}
     }
-    return {load,open, get definitions(){return definitions;}};
+    return {load,open,openLearning,showLearning, get definitions(){return definitions;}};
   }
   window.HomeAutomations = {create};
 })();

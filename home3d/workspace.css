@@ -2596,3 +2596,15 @@ html[data-view="home3d"] #view-home3d>.section-switch button{font-size:13px;padd
  #home3d-root .h3-fridge-controls {grid-template-columns:minmax(0,1fr);}
  #home3d-root .h3-laundry-status {grid-template-columns:minmax(0,1fr);}
 }
+
+/* Space memory stays inside the existing selected-room workspace. */
+.hc-memory{min-width:0;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--h3-line,var(--line))}
+.hc-memory h5{font-size:13px;margin:0 0 10px}.hc-memory h6{font-size:12px;margin:12px 0 6px}
+.hc-memory-quick,.hc-memory-actions{display:flex;flex-wrap:wrap;gap:8px}.hc-memory button,.hc-memory select,.hc-memory input{min-height:44px;max-width:100%;box-sizing:border-box;font:inherit}
+.hc-memory-quick>button{flex:1}.hc-memory-filters,.hc-memory-custom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.hc-memory-filters label,.hc-memory-custom label{min-width:0}.hc-memory-filters [data-hm-device-label],.hc-memory-custom p{grid-column:1/-1}
+.hc-memory select{width:100%;min-width:0;padding:8px;border:1px solid var(--h3-line,var(--line));border-radius:6px;background:var(--field-bg);color:inherit}
+.hc-memory [data-hm-result]{overflow-wrap:anywhere;min-width:0;max-height:min(34dvh,340px);overflow:auto;overscroll-behavior:contain}.hc-memory [data-hm-result] ol{padding-left:18px;max-width:100%}.hc-memory [data-hm-result] li{display:list-item;margin:8px 0;padding:8px 0;border-bottom:1px solid var(--h3-line,var(--line))}
+.hc-memory [data-hm-result] li p{margin:4px 0}.hc-memory .hc-memory-metadata{font-size:11px;color:var(--h3-muted,var(--muted));line-height:1.5}.hc-memory [data-memory-kind="inferred"]{border-left:2px solid var(--h3-line,var(--line));padding-left:8px!important}
+.hc-memory-gaps{font-size:12px;color:var(--h3-muted,var(--muted));padding-left:18px}.hc-memory [data-hm-more]{width:100%;margin-top:8px}.hc-memory button:focus-visible,.hc-memory select:focus-visible,.hc-memory input:focus-visible,.hc-memory [data-hm-result]:focus-visible{outline:2px solid var(--h3-mint,var(--mint));outline-offset:2px}
+@media(max-width:420px){.hc-memory-filters,.hc-memory-custom{grid-template-columns:minmax(0,1fr)}.hc-memory-actions>button{flex:1}.hc-memory-custom input{width:100%;min-width:0}}

@@ -180,7 +180,7 @@ const LightingObservation = createLightingObservation({
   }),
 });
 
-const { haRequest, haBinaryRequest, proxyHaCameraStream, readHaCameraFrame, haCameraStreamStatus, resetHaCameraFrames } = createHaClient({
+const { haRequest, haBinaryRequest, proxyHaCameraStream, readHaCameraFrame, haCameraStreamStatus, resetHaCameraFrames, resetHaTransport } = createHaClient({
   config,
   cameraUpstreams,
 });
@@ -262,6 +262,7 @@ const HomeState = new HomeStateEngine({
   statePath: HOME_STATE_PATH,
   eventsPath: HOME_EVENTS_PATH,
   ledger: RuntimeStore,
+  modelRevisionResolver: () => HomeLayoutStore.get()?.revision,
   spaceResolver: (entity) => SpatialRegistry.resolve(entity),
   strictSpaceResolution: () => SpatialRegistry.managedAreas || !SpatialRegistry.registrySynced,
   spaceReference: ref => SpatialRegistry.resolveSpace(ref)?.name,
@@ -597,6 +598,17 @@ const { AgentContext, ObservationPlan, PlanHandoff, CareCycles, History, GoalPla
 // ============ HTTP Server ============
 
 const authorize3dAdmin = createAdminRecheck({accounts: AccountsStore, security: SECURITY});
+const AutomationLearning = require('./lib/lifecycle/automation-learning').createAutomationLearningIntegration({
+  ledger: RuntimeStore, snapshot: () => HomeState.snapshot(), getLayout: () => HomeLayoutStore.get(),
+  sourceReady: () => HaConnection.sourceReady, options: AutomationScope.options,
+  validateScope: AutomationScope.validateScope, definitions: AutomationDefinitionService,
+  haRequest, emit: event => HomeState.emit(event), accounts: AccountsStore, authorizeAdmin: authorize3dAdmin,
+  readModelSettings: () => config.ai,
+  recordUsage: (...args) => TokenUsage.recordFromResponse(...args),
+  readPricing: () => config.llmPricing,
+  getAccounts: () => AccountsStore.users.map(user => AccountsStore.public(user)),
+  canRun: () => AutomationRuntime.active && config.perception?.enabled !== false,
+});
 const dispatchRoutes = createRouter([
   ...cameraSpatialRoutes,
   ...createRoomScanRoutes({RoomScans,authorizeAdmin:authorize3dAdmin}),
@@ -640,6 +652,9 @@ const dispatchRoutes = createRouter([
   }),
   ...createHouseholdRoutes({
     accounts: AccountsStore,
+    beginManualLearning: AutomationLearning.beginManualLearning,
+    recordManualControl: AutomationLearning.recordManualControl,
+    authorizeAdmin: authorize3dAdmin,
     invalidateGrants: ({affectedSpaceIds, affectedSpaceNames, reason}) => AutomationDefinitionService.invalidateSpaceGrants([...new Set([...affectedSpaceIds, ...affectedSpaceNames])], reason),
     onSpaceSourcesChanged: () => HaConnection.configurationChanged(),
     CONFIG_PATH,
@@ -691,6 +706,9 @@ const dispatchRoutes = createRouter([
   }),
   ...createAutomationDefinitionRoutes({ service: AutomationDefinitionService, view: AutomationDefinitionView, accounts: AccountsStore,
     getOptions: AutomationScope.options, snapshot: () => HomeState.snapshot(), refresh: () => { AutomationEngine.refreshDefinitions(); HouseholdCare.refreshDefinitions(); AutomationEngine.evaluateSuggestions(); } }),
+  ...require('./lib/routes/automation-learning').createAutomationLearningRoutes({service: AutomationLearning.service, knowledge: AutomationLearning.knowledge, background: AutomationLearning.background, accounts: AccountsStore,
+    authorizeAdmin: (req, principal) => authorize3dAdmin(req, principal) ? AccountsStore.session(req) : null,
+    refresh: () => { AutomationEngine.refreshDefinitions(); HouseholdCare.refreshDefinitions(); } }),
   ...createAutomationRoutes({ authorizeAdmin:authorize3dAdmin, AutomationEngine, HomeState, AutomationRuntime, definitionService: AutomationDefinitionService, getFeedbackUrl: (user, runId) => HouseholdCare.feedbackLink(user, runId), getEntity: (id) => haRequest("GET", "/api/states/" + encodeURIComponent(id)) }),
   ...createCommandsRoutes({
     AutomationEngine,
@@ -717,6 +735,7 @@ const dispatchRoutes = createRouter([
     transcribeAudio,
   }),
   ...createSettingsRoutes({
+    resetHaTransport, reconnectHa: () => startHaRealtime(),
     accounts: AccountsStore, onHaConnectionChanged: () => startHaRealtime(),
     beforeHaConnectionChanged: next => HaConnection.prepareSourceChange(next),
     CONFIG_PATH,
@@ -737,10 +756,10 @@ const server = createHttpServer({
   dispatchRoutes,
 });
 
-let applicationRestarting = false;
 let disconnectHouseholdEvents = () => {};
 
-function stopApplicationResources() {
+async function stopApplicationResources() {
+  await AutomationLearning.background.stop();
   disconnectHouseholdEvents();
   stopRoomMedia();
   LiveCameras.stop();
@@ -805,94 +824,21 @@ function stopApplicationResources() {
   }
 }
 
-for (const signal of ["SIGTERM", "SIGINT"])
-  process.once(signal, () => {
-    if (applicationRestarting) return;
-    applicationRestarting = true;
-    const ingest = MediaHub.ff;
-    stopApplicationResources();
-    server.close();
-    const exit = () => {
-      try {
-        TokenUsage.close();
-        RuntimeStore.close();
-      } catch {}
-      process.exit(0);
-    };
-    if (!ingest || ingest.exitCode !== null) exit();
-    else {
-      ingest.once("exit", exit);
-      setTimeout(exit, 2200).unref();
-    }
-  });
-
-/**
- * Releases processes and long-lived responses owned by HomeSense, then replaces the
- * current Node process. It deliberately does not touch unrelated system tasks.
- */
-function restartApplication() {
-  if (applicationRestarting) return;
-  applicationRestarting = true;
-  stopApplicationResources();
-
-  // Positional shell arguments avoid interpolating executable paths into code.
-  const replacement = spawn(
-    "/bin/sh",
-    [
-      "-c",
-      'sleep 3; exec "$1" "$2"',
-      "nova-restart",
-      process.execPath,
-      __filename,
-    ],
-    {
-      cwd: __dirname,
-      detached: true,
-      stdio: "ignore",
-      env: process.env,
-    },
-  );
-  replacement.unref();
-
-  const exitCurrent = () => {
-    try {
-      TokenUsage.close();
-      RuntimeStore.close();
-    } catch {}
-    process.exit(0);
-  };
-  try {
-    server.close(exitCurrent);
-  } catch {
-    exitCurrent();
-  }
-  setTimeout(exitCurrent, 2300).unref();
-}
+const ApplicationControl = require('./lib/lifecycle/application-control').createApplicationControl({
+  server, stopResources: stopApplicationResources, getIngest: () => MediaHub.ff,
+  closeStores: () => { TokenUsage.close(); RuntimeStore.close(); },
+  spawn, execPath: process.execPath, entry: __filename, cwd: __dirname, env: process.env,
+});
+ApplicationControl.start();
+function restartApplication() { return ApplicationControl.restart(); }
 
 server.listen(PORT, SECURITY.host, () => {
-  console.log(`\n${"=".repeat(50)}`);
-  console.log(`  Smart Home AI Control Panel`);
-  console.log(`${"=".repeat(50)}`);
-  console.log(`  Server:    http://${SECURITY.host}:${PORT}`);
-  console.log(
-    `  Access:    ${SECURITY.localOnly ? "local only" : "token protected"}`,
-  );
-  console.log(`  HA:        ${config.homeAssistant.url}`);
-  console.log(`  Camera:    ${primaryCameraUrl().replace(/:[^@]+@/, ":***@")}`);
-  console.log(`  AI Model:  ${config.ai.model}`);
-  if (config.voiceControl?.enabled === true) {
-    console.log(
-      `  Voice:     ENABLED, wake words: ${(config.voiceControl.wakeWords || []).join(", ")}`,
-    );
-  } else {
-    console.log(`  Voice:     disabled (POST /api/voice/start to enable)`);
-  }
-  console.log(`${"=".repeat(50)}\n`);
+  require('./lib/lifecycle/server-startup-log').logServerStartup({PORT,SECURITY,config,primaryCameraUrl});
   disconnectHouseholdEvents = startHouseholdEvents({
     config, definitions: AutomationDefinitionService, runtime: AutomationRuntime,
     engine: AutomationEngine, care: HouseholdCare, homeState: HomeState,
     spatial: SpatialEngine, quality: DecisionQuality, careCycles: CareCycles, situationEvents: SituationEvents,
-    startHaRealtime, cameraSpatial: CameraSpatial, voice: VoicePipeline,
+    startHaRealtime, cameraSpatial: CameraSpatial, voice: VoicePipeline, learning: AutomationLearning.background,
   });
   PeriodicTasks.start();
 });
