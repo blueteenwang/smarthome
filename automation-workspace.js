@@ -18,7 +18,8 @@
   }
   async function request(path, {method = 'GET', body} = {}) {
     const tracked=['POST','PUT','DELETE'].includes(method)&&path!=='/compile',started=Date.now();
-    if(tracked)trackProduct('task_start',{task:'automation'});
+    let analyticsAttempt;try{if(tracked)analyticsAttempt=globalThis.HomeSenseAnalytics?.begin?.('automation',{step:'save',wait_ms:10000});}catch{}
+    if(tracked&&!analyticsAttempt)trackProduct('task_start',{task:'automation'});
     let response, data,outcome='uncertain';
     try {
     try {
@@ -29,8 +30,8 @@
     if(!response.ok)outcome=response.status>=500?'uncertain':'failure';
     if (!response.ok) throw Object.assign(Error(data.error || '请求未完成，请重试'),
       {status: response.status, uncertain: response.status >= 500});
-    outcome='success';return data;
-    }finally{if(tracked)trackProduct('task_result',{task:'automation',outcome,duration_ms:Date.now()-started});}
+    outcome=data?.ok===false||data?.saved===false?'failure':'success';return data;
+    }finally{if(tracked){if(analyticsAttempt){try{if(outcome!=='success')globalThis.HomeSenseAnalytics?.error?.(analyticsAttempt,{error_code:'SAVE_FAILED',severity:'recoverable'});globalThis.HomeSenseAnalytics?.finish?.(analyticsAttempt,{outcome,duration_ms:Date.now()-started});}catch{}}else trackProduct('task_result',{task:'automation',outcome,duration_ms:Date.now()-started});}}
   }
   function create({mount, onHistory = () => {}, learningApi = null}) {
     let definitions = [], options = null, current = null, loading = false, learning = null;

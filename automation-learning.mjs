@@ -2,13 +2,17 @@
 const copy=value=>JSON.parse(JSON.stringify(value));
 const text=value=>typeof value==='string'?value.slice(0,500):'';
 export async function learningRequest(input,signal) {
- let response;
+ let response,analyticsAttempt;const started=Date.now();try{if(input)analyticsAttempt=globalThis.HomeSenseAnalytics?.begin?.('learning_review',{step:'save',wait_ms:30000});}catch{}
+ const metric=(method,...args)=>{try{return globalThis.HomeSenseAnalytics?.[method]?.(...args);}catch{}};
+ let outcome='uncertain';
+ try{
  signal ||= typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(25000):undefined;
  try {response=await fetch('/api/automation-learning',{method:input?'POST':'GET',signal,headers:{'Content-Type':'application/json'},...(input?{body:JSON.stringify(input)}:{})});}
  catch(error){if(error.name==='AbortError'&&!input)throw error;throw Object.assign(Error(input?'连接中断，结果尚未确认。请重试同一次操作。':'连接中断，请重试读取学习建议。'),{uncertain:Boolean(input)});}
  let data;try{data=await response.json();}catch{throw Object.assign(Error(input?'未能读取提交结果，请重试同一次操作。':'未能读取学习建议，请重试。'),{status:response.status,uncertain:Boolean(input)&&(response.ok||response.status>=500)});}
- if(!response.ok)throw Object.assign(Error(data.error||'学习建议暂不可用，请重试'),{status:response.status,uncertain:response.status>=500});
- return data;
+ if(!response.ok){outcome=response.status>=500?'uncertain':'failure';throw Object.assign(Error(data.error||'学习建议暂不可用，请重试'),{status:response.status,uncertain:response.status>=500});}
+ outcome=data?.ok===false||data?.model?.status==='failed'?'failure':'success';return data;
+ }finally{if(analyticsAttempt){if(outcome!=='success')metric('error',analyticsAttempt,{error_code:'UNKNOWN',severity:'recoverable'});metric('finish',analyticsAttempt,{outcome,duration_ms:Date.now()-started});}}
 }
 export class AutomationLearningModel {
  constructor({api=learningRequest,onChange=()=>{},id=()=>crypto.randomUUID()}={}) {this.api=api;this.onChange=onChange;this.id=id;this.rows=[];this.loading=false;this.message='';this.sequence=0;this.stale=false;this.pending=new Map();this.modelStatus=null;this.knowledge=[];this.background=null;}

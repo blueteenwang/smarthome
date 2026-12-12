@@ -1,6 +1,7 @@
 /* One device-control implementation; DOM and transport are explicit dependencies. */
 (function(root){
  const trackProduct=(name,params)=>{try{root.HomeSenseAnalytics?.track?.(name,params);}catch{}};
+ const analyticsCall=(method,...args)=>{try{return root.HomeSenseAnalytics?.[method]?.(...args);}catch{}};
  const analyticsDomain=domain=>["light","switch","cover","fan","climate","media_player","vacuum"].includes(domain)?domain:"other";
  const paths={light:'M9 18h6M10 21h4M8 14a7 7 0 1 1 8 0l-1 2H9z',cover:'M3 3h18M4 4v17l7-3V4M20 4v17l-7-3V4M8 5v11M16 5v11',climate:'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9 5l3 3 3-3M9 19l3-3 3 3',fan:'M12 10c-6-8 4-11 4-5 0 3-3 5-4 5m2 3c10-2 8 8 3 5-3-1-4-4-3-5m-4 1c-4 10-11 2-6-1 3-2 5-1 6 1M12 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4',media_player:'M4 4h16v13H4zM8 21h8M12 17v4M10 8l5 3-5 3z',switch:'M12 3v9M7 5a8 8 0 1 0 10 0',sensor:'M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0M12 8v10',binary_sensor:'M5 4h14v16H5zM15 12h1',vacuum:'M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0M8 7h8M7 17h10M10 4v3m4-3v3',camera:'M3 6h13v13H3zM16 10l5-3v12l-5-3M7 10h5M8 14h3',select:'M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4'};
  function icon(domain){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[domain]?'<path d="'+paths[domain]+'"/>':'<circle cx="12" cy="12" r="8"/>')+'</svg>'}
@@ -20,7 +21,12 @@
  function create({getDevices,request,refresh,onToast,dialog,sheet,onBusy=()=>{},onResult=()=>{},canPanelControl=()=>false,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms)),timeoutMs=12000,now=()=>Date.now()}){
   const model=root.DeviceModel,esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let selected=null,poll=null,polling=false,lastCommand=null,message='',phase='',revision=0,rendered='';
+  const analyticsAttempts=new Map(),analyticsUnconfirmed=new Map(),analyticsFailures=new Map(),analyticsBlocked=new Map();
   const busy=new Set(),queuedStops=new Set(),queuedPanelStops=new Set(),unconfirmed=new Map(),results=new Map(),operationEpoch=new Map(),feedbackTimers=new Map(),verificationScopes=new Map();
+  // This comparison stays in memory; neither command payload nor goal is telemetry.
+  const analyticsGoal=command=>JSON.stringify([command.domain,command.service,command.body]);
+  const recoverAnalyticsFailure=(id,command)=>{const failure=analyticsFailures.get(id);if(!failure||failure.goal!==analyticsGoal(command)||now()-failure.at>600000)return;analyticsCall('recover',failure.handle,{recovery_method:'retry',outcome:'resolved'});analyticsFailures.delete(id);};
+  const recordBlocked=id=>{const previous=analyticsBlocked.get(id),count=previous&&now()-previous.at<2000?previous.count+1:1;analyticsBlocked.set(id,{at:now(),count});if(count===3)analyticsCall('friction',analyticsAttempts.get(id),{signal_type:'repeated_action'});};
   const panelContext=id=>{try{return canPanelControl(id)===true;}catch{return false;}};
   function drainStop(id,cancelled=false){
    const panel=queuedPanelStops.delete(id);if(!queuedStops.delete(id))return;
@@ -136,7 +142,7 @@
    try{
     await bounded(signal=>refreshObserved(id,{signal}));
     if(!ownsPoll())return;
-    if(lastCommand&&matches(id,lastCommand)){message=finalText(id,lastCommand,true);phase='confirmed';unconfirmed.delete(id);emit(id,message,phase,{retryKind:null});projectFeedback(results.get(id),id);lastCommand=null;}
+    if(lastCommand&&matches(id,lastCommand)){if(analyticsUnconfirmed.has(id)){analyticsCall('verify',analyticsUnconfirmed.get(id),{outcome:'confirmed',verification:'confirmed'});analyticsUnconfirmed.delete(id);}message=finalText(id,lastCommand,true);phase='confirmed';unconfirmed.delete(id);emit(id,message,phase,{retryKind:null});projectFeedback(results.get(id),id);lastCommand=null;}
     if(displaySignature(device(id))!==rendered)render();
    }catch{if(ownsPoll())feedback('暂时无法读取最新状态；可刷新后重试。','warning');}
    finally{polling=false;}
@@ -147,9 +153,9 @@
    if(controlIntent==='panel'&&!panelContext(id))return;
    const drawerRevision=revision,ownsDrawer=()=>dialog.open&&selected===id&&revision===drawerRevision;
    if(d.stateObservation?.status==='stale'){emit(id,'设备状态已过期，请先刷新状态','warning',{retryKind:'read'});if(ownsDrawer())render();return;}
-   if(busy.has(id)){trace('blocked_busy',{action:key});if(key==='stop'){queuedStops.add(id);if(controlIntent==='panel')queuedPanelStops.add(id);else queuedPanelStops.delete(id);if(ownsDrawer())feedback('停止指令将在当前请求返回后立即发送。','pending');emit(id,'停止指令将在当前请求返回后立即发送。','pending',{settled:false,retryKind:null});verificationScopes.get(id)?.cancel();}return}
+   if(busy.has(id)){recordBlocked(id);trace('blocked_busy',{action:key});if(key==='stop'){queuedStops.add(id);if(controlIntent==='panel')queuedPanelStops.add(id);else queuedPanelStops.delete(id);if(ownsDrawer())feedback('停止指令将在当前请求返回后立即发送。','pending');emit(id,'停止指令将在当前请求返回后立即发送。','pending',{settled:false,retryKind:null});verificationScopes.get(id)?.cancel();}return}
    let command;try{command=model.command(d,key,value)}catch(e){emit(id,e.message,'error',{retryKind:null});if(ownsDrawer())render();return}
-   const traceId=++traceSequence,started=now();
+   const traceId=++traceSequence,started=now(),analyticsParams={device_type:analyticsDomain(command.domain),control_action:['power','brightness','kelvin','position','temperature','mode','fan','swing','volume','playback','mute','source','open','close','stop','speed','oscillate','color'].includes(key)?key:'other',control_surface:controlIntent==='panel'?'spatial_panel':'shared_controls'},analyticsAttempt=analyticsCall('beginEvent','command',{...analyticsParams,wait_ms:command.domain==='cover'?60000:12000});if(analyticsAttempt)analyticsAttempts.set(id,analyticsAttempt);
    operationEpoch.set(id,(operationEpoch.get(id)||0)+1);
    trace('request',{traceId,domain:command.domain,service:command.service});
    const focused=sheet.ownerDocument.activeElement;const focusKey=focused?.dataset.range||focused?.dataset.action||focused?.dataset.select;
@@ -158,7 +164,7 @@
    try{
     const result=await bounded(signal=>{
      if(controlIntent==='panel'&&!panelContext(id))throw Object.assign(Error('当前操作界面已关闭'),{panelCancelled:true,rejected:true});
-     return request(`/api/ha/services/${command.domain}/${command.service}`,{method:'POST',body:JSON.stringify(command.body),...(signal?{signal}:{})});
+     return request(`/api/ha/services/${command.domain}/${command.service}`,{method:'POST',headers:{'Content-Type':'application/json','X-HomeSense-Interaction':'manual'},body:JSON.stringify(command.body),...(signal?{signal}:{})});
     });
     if(result?.ok===false)throw Object.assign(Error('设备请求被拒绝'),{rejected:true});trace('accepted',{traceId,elapsedMs:now()-started});accepted=true;unconfirmed.set(id,command);
     confirmation=verificationScope();verificationScopes.set(id,confirmation);if(queuedStops.has(id))confirmation.cancel();
@@ -182,6 +188,7 @@
     emit(id,resultText,confirmed?'confirmed':'accepted',{retryKind:confirmed?null:'read'});if(ownsDrawer())render();
    }catch(error){
     if(error?.verificationInterrupted){analyticsOutcome=accepted?'accepted':null;trace('verification_interrupted',{traceId,elapsedMs:now()-started});return;}
+    if(analyticsAttempt&&!error?.panelCancelled){analyticsCall('error',analyticsAttempt,{error_code:error?.controlTimeout?'HA_TIMEOUT':error?.status===403?'PERMISSION_DENIED':'UNKNOWN',severity:'recoverable'});analyticsFailures.set(id,{handle:analyticsAttempt,goal:analyticsGoal(command),at:now()});if(analyticsFailures.size>256)analyticsFailures.delete(analyticsFailures.keys().next().value);}
     const rejected=!accepted&&(error?.rejected===true||Number.isInteger(error?.status)&&error.status>=400&&error.status<500&&error.status!==408&&error.status!==499);
     analyticsOutcome=error?.panelCancelled?null:accepted?"accepted":rejected?"rejected":"uncertain";
     // A transport failure does not prove HA rejected the command. Never offer a blind resend.
@@ -192,13 +199,20 @@
     if(ownsDrawer()){feedback(resultText,kind);render()}
    }finally{
     // One terminal product event per actual attempt; acceptance is not physical completion.
-    if(analyticsOutcome)trackProduct("device_command",{outcome:analyticsOutcome,device_type:analyticsDomain(command.domain),control_action:['power','brightness','kelvin','position','temperature','mode','fan','swing','volume','playback','mute','source','open','close','stop','speed','oscillate','color'].includes(key)?key:'other',control_surface:controlIntent==='panel'?'spatial_panel':'shared_controls',duration_ms:now()-started});
+    if(analyticsOutcome){
+     if(analyticsAttempt){
+      if(['accepted','uncertain'].includes(analyticsOutcome)){analyticsUnconfirmed.set(id,analyticsAttempt);if(analyticsUnconfirmed.size>256)analyticsUnconfirmed.delete(analyticsUnconfirmed.keys().next().value);}else analyticsUnconfirmed.delete(id);
+      analyticsCall('finish',analyticsAttempt,{outcome:analyticsOutcome,verification:analyticsOutcome==='confirmed'?'confirmed':'unconfirmed',duration_ms:now()-started});
+      if(analyticsOutcome==='confirmed')recoverAnalyticsFailure(id,command);
+     }else trackProduct('device_command',{...analyticsParams,outcome:analyticsOutcome,duration_ms:now()-started});
+    }else if(analyticsAttempt)analyticsCall('finish',analyticsAttempt,{outcome:'cancelled',duration_ms:now()-started});
+    analyticsAttempts.delete(id);analyticsBlocked.delete(id);
     if(verificationScopes.get(id)===confirmation)verificationScopes.delete(id);
     busy.delete(id);onBusy(id,false);if(selected===id&&device(id)){lock(model.describe(device(id)).available);if(focusKey&&[sheet.ownerDocument.body,dialog].includes(sheet.ownerDocument.activeElement))sheet.querySelector(`[data-range="${focusKey}"],[data-action="${focusKey}"],[data-select="${focusKey}"]`)?.focus({preventScroll:true})}
     drainStop(id);
    }
   }
-  function open(id){if(!device(id))return;trackProduct("feature_open",{feature:"device"});revision++;selected=id;lastCommand=unconfirmed.get(id)||null;const result=results.get(id);message=result?.message||'';phase=result?.phase||'';render();if(!dialog.open)root.HomeUI.open(dialog);clearInterval(poll);poll=setInterval(pollState,2000)}
+  function open(id){if(!device(id))return;if(typeof root.HomeSenseAnalytics?.beginEvent==='function')trackProduct('device_selected',{device_type:analyticsDomain(model.describe(device(id)).domain),control_surface:'shared_controls'});trackProduct("feature_open",{feature:"device"});revision++;selected=id;lastCommand=unconfirmed.get(id)||null;const result=results.get(id);message=result?.message||'';phase=result?.phase||'';render();if(!dialog.open)root.HomeUI.open(dialog);clearInterval(poll);poll=setInterval(pollState,2000)}
   async function guardedAction(id,key,value,panel=false){
    let expectedCommand=null;
    const allowed=()=>{
@@ -212,7 +226,7 @@
    if(!allowed()){emit(id,'此操作需进入设备详情确认，或设备当前不可用','warning',{retryKind:null});return}
    if(busy.has(id)){
     if(key==='stop')return act(id,key,value,panel?'panel':'quick');
-    trace('blocked_busy',{action:key});return;
+    recordBlocked(id);trace('blocked_busy',{action:key});return;
    }
    // Stop must remain available while a movement is waiting for confirmation.
    if(key!=='stop'&&unconfirmed.has(id)){
@@ -245,7 +259,7 @@
     const current=device(id);
     if(!current||current.stateObservation?.status==='stale'||current.available===false||['unknown','unavailable'].includes(current.state))throw Error('状态仍不可用');
     const confirmed=pending&&matches(id,pending);
-    if(confirmed){unconfirmed.delete(id);if(selected===id)lastCommand=null;}
+    if(confirmed){unconfirmed.delete(id);if(selected===id)lastCommand=null;if(analyticsUnconfirmed.has(id)){analyticsCall('verify',analyticsUnconfirmed.get(id),{outcome:'confirmed',verification:'confirmed'});analyticsUnconfirmed.delete(id);}recoverAnalyticsFailure(id,pending);}
     const text=confirmed?finalText(id,pending,true):pending?finalText(id,pending,false):'设备状态已刷新';
     emit(id,text,confirmed||!pending?'confirmed':'accepted',{retryKind:pending&&!confirmed?'read':null});
     if(dialog.open&&selected===id&&revision===drawerRevision){feedback(text,confirmed||!pending?'confirmed':'accepted');render();}

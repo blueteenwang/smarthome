@@ -75,7 +75,8 @@
   async function request(url, body) {
     const tracked=Boolean(body)&&['/api/spaces','/api/spaces/sources'].includes(url),started=Date.now();
     const track=(name,params)=>{try{root.HomeSenseAnalytics?.track?.(name,params);}catch{}};
-    if(tracked)track('task_start',{task:'space_setup'});
+    let analyticsAttempt;try{if(tracked)analyticsAttempt=root.HomeSenseAnalytics?.begin?.('space_setup',{step:'save',wait_ms:10000});}catch{}
+    if(tracked&&!analyticsAttempt)track('task_start',{task:'space_setup'});
     let outcome='uncertain';
     try {
     const response = await fetch(url, {method: body ? 'POST' : 'GET', headers: {'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
@@ -83,8 +84,8 @@
     if (response.status === 401) { location.href = '/login'; throw Error('请登录后管理空间'); }
     const data = await response.json();
     if (!response.ok) { const error = Error(response.status === 403 ? '只有管理员可以管理空间来源' : data.error || '空间资料读取失败'); error.status = response.status; error.grantsInvalidated = data.grantsInvalidated === true; throw error; }
-    outcome='success';return data;
-    }finally{if(tracked)track('task_result',{task:'space_setup',outcome,duration_ms:Date.now()-started});}
+    outcome=data?.ok===false||data?.saved===false?'failure':'success';return data;
+    }finally{if(tracked){if(analyticsAttempt){try{if(outcome!=='success')root.HomeSenseAnalytics?.error?.(analyticsAttempt,{error_code:'SAVE_FAILED',severity:'recoverable'});root.HomeSenseAnalytics?.finish?.(analyticsAttempt,{outcome,duration_ms:Date.now()-started});}catch{}}else track('task_result',{task:'space_setup',outcome,duration_ms:Date.now()-started});}}
   }
   const task = new SourceTask(request);
   function text(tag, value, className) { const node = document.createElement(tag); node.textContent = value; if (className) node.className = className; return node; }

@@ -21,6 +21,7 @@ function scan(name, content) {
   if (isReviewedPublicAsset(name,content)) return findings;
   content = Buffer.isBuffer(content) ? content.toString('utf8') : content;
   if (/(?:^|\/)(?:config\.json|accounts\.json(?:\..*)?|\.env(?:\..*)?|memory\.json|.*\.sqlite(?:-wal|-shm|-journal)?|.*\.log|.*\.bak)$/.test(name) && !/(?:^|\/)\.env\.example$/.test(name)) findings.push('private-file');
+  if (/(?:^|\/)product-analytics-state\.json(?:\.|$)/.test(name)) findings.push('private-file');
   if (/(?:^|\/)household-care\.json(?:\.|$)/.test(name)) findings.push('private-file');
   if (/(?:^|\/)(?:runtime|backups|face-data|member-features|identity-models|identity-env[^/]*|snapshots|audio|home3d-data)\//.test(name)) findings.push('private-directory');
   if (content.includes('\0') || /\.(?:png|jpe?g|webp|gif|mp4|wav|zip|gz|pdf|glb)$/i.test(name)) findings.push('manual-binary-review-required');

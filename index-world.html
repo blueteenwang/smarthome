@@ -94,15 +94,16 @@ const $=s=>document.querySelector(s),api=async(p,o={})=>{
  const timer=setTimeout(()=>{timedOut=true;controller.abort()},10000);
  const task=o.method&&o.method!=='GET'?(p==='/api/settings'?'settings_save':p==='/api/command'?'agent_request':null):null,started=Date.now();
  const metric=(name,params)=>{try{globalThis.HomeSenseAnalytics?.track(name,params)}catch{}};
- if(task)metric('task_start',{task});
+ let analyticsAttempt;try{if(task)analyticsAttempt=globalThis.HomeSenseAnalytics?.begin?.(task,{step:'save',wait_ms:10000});}catch{}
+ if(task&&!analyticsAttempt)metric('task_start',{task});
  try{
   const r=await fetch(url,{headers:{'Content-Type':'application/json'},...o,signal:controller.signal});
   const text=await r.text();let data={};try{data=text?JSON.parse(text):{}}catch{data={error:text||`HTTP ${r.status}`}}
   if(!r.ok)throw Object.assign(Error(data.error||`HTTP ${r.status}`),{status:r.status});
-  if(task)metric('task_result',{task,outcome:data.ok===false?'failure':'success',duration_ms:Date.now()-started});
+  if(task){const outcome=data.ok===false||data.saved===false?'failure':task==='agent_request'&&!data.reply?'uncertain':'success';if(analyticsAttempt){try{globalThis.HomeSenseAnalytics?.finish?.(analyticsAttempt,{outcome,duration_ms:Date.now()-started});}catch{}}else metric('task_result',{task,outcome,duration_ms:Date.now()-started});}
   return data;
  }catch(e){
-  if(task)metric('task_result',{task,outcome:e.status&&e.status<500?'failure':'uncertain',duration_ms:Date.now()-started});
+  if(task){const outcome=e.status&&e.status<500?'failure':'uncertain';if(analyticsAttempt){try{globalThis.HomeSenseAnalytics?.error?.(analyticsAttempt,{error_code:e.status===403?'PERMISSION_DENIED':'UNKNOWN',severity:'recoverable'});globalThis.HomeSenseAnalytics?.finish?.(analyticsAttempt,{outcome,duration_ms:Date.now()-started});}catch{}}else metric('task_result',{task,outcome,duration_ms:Date.now()-started});}
   if(e.name==='AbortError'&&timedOut&&!o.signal?.aborted)throw Object.assign(Error('请求超时，请稍后重试'),{code:'REQUEST_TIMEOUT'});
   throw e;
  }finally{clearTimeout(timer);o.signal?.removeEventListener('abort',abort)}
@@ -529,37 +530,47 @@ function haConnectionTestMessage(result){
   if(result?.code==='HA_NETWORK_UNREACHABLE'&&result.platform==='darwin')return messages.HA_NETWORK_UNREACHABLE+'。若其他程序能访问 HA，请在 macOS 系统设置→隐私与安全性→本地网络中检查启动 HomeSense 的应用权限。';
   return messages[result?.code]||([401,403].includes(result?.status)?messages.HA_AUTH_FAILED:result?.status?`HA 返回 HTTP ${result.status}`:messages.HA_NETWORK_ERROR);
 }
+let haAnalyticsFailure=null;
+function haAnalytics(method,...args){try{return globalThis.HomeSenseAnalytics?.[method]?.(...args);}catch{}}
+function haAnalyticsResult(attempt,ok,code,recoveryMethod='retry',uncertain=false){
+ if(!attempt)return;
+ if(ok){haAnalytics('finish',attempt,{outcome:'success'});if(haAnalyticsFailure){haAnalytics('recover',haAnalyticsFailure,{recovery_method:recoveryMethod,outcome:'resolved'});haAnalyticsFailure=null;}}
+ else{haAnalytics('error',attempt,{error_code:code||'UNKNOWN',severity:'recoverable'});haAnalytics('finish',attempt,{outcome:uncertain||code==='HA_TIMEOUT'?'uncertain':'failure'});haAnalyticsFailure=attempt;}
+}
 $('#testHA').onclick=async()=>{
   const btn=$('#testHA'),status=$('#haStatus'),url=$('#haUrl').value.trim(),token=$('#haToken').value.trim();
   if(!url){status.value='请先填写服务地址';return toast('请填写 Home Assistant 地址')}
+  const analyticsAttempt=haAnalytics('begin','ha_connection',{step:'test',wait_ms:10000,retry_of:haAnalyticsFailure});
   btn.disabled=true;btn.textContent='正在测试…';status.value='正在测试当前填写的连接';
   try{
     const response=await fetch('/api/settings/test/ha',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,...(token?{token}:{})}),signal:AbortSignal.timeout(10000)});
     if(response.status===401||response.status===403){
-      status.value=response.status===401?'HomeSense 登录已失效，尚未测试 HA':'当前账号无权测试连接';return toast(status.value);
+      haAnalyticsResult(analyticsAttempt,false,'PERMISSION_DENIED');status.value=response.status===401?'HomeSense 登录已失效，尚未测试 HA':'当前账号无权测试连接';return toast(status.value);
     }
-    let result;try{result=await response.json();}catch{status.value='本地测试服务返回无效响应，尚未完成 HA 测试';return toast(status.value)}
-    if(!result||typeof result!=='object'||typeof result.ok!=='boolean'){status.value='本地测试服务返回无效响应，尚未完成 HA 测试';return toast(status.value)}
+    let result;try{result=await response.json();}catch{haAnalyticsResult(analyticsAttempt,false,'UNKNOWN');status.value='本地测试服务返回无效响应，尚未完成 HA 测试';return toast(status.value)}
+    if(!result||typeof result!=='object'||typeof result.ok!=='boolean'){haAnalyticsResult(analyticsAttempt,false,'UNKNOWN');status.value='本地测试服务返回无效响应，尚未完成 HA 测试';return toast(status.value)}
     if(!response.ok||!result.ok){
-      status.value=(result.code||response.ok)?haConnectionTestMessage(result):'本地测试服务暂不可用，尚未完成 HA 测试';return toast(status.value);
+      haAnalyticsResult(analyticsAttempt,false,result.code);status.value=(result.code||response.ok)?haConnectionTestMessage(result):'本地测试服务暂不可用，尚未完成 HA 测试';return toast(status.value);
     }
-    status.value=`连接正常 · ${result.entityCount||0} 个实体`;
+    haAnalyticsResult(analyticsAttempt,true);status.value=`连接正常 · ${result.entityCount||0} 个实体`;
     toast(`Home Assistant 在线 · ${result.elapsed||0}ms`);
   }catch(error){
-    status.value=['TimeoutError','AbortError'].includes(error?.name)?'本地测试请求超时，尚未确认 HA 状态，请重试':'本地测试请求未完成，不能判断 HA 是否在线';toast(status.value);
+    haAnalyticsResult(analyticsAttempt,false,'UNKNOWN','retry',true);status.value=['TimeoutError','AbortError'].includes(error?.name)?'本地测试请求超时，尚未确认 HA 状态，请重试':'本地测试请求未完成，不能判断 HA 是否在线';toast(status.value);
   }finally{btn.disabled=false;btn.textContent='测试设备中枢'}
 };
 $('#reconnectHA').onclick=async()=>{
  const button=$('#reconnectHA'),test=$('#testHA'),status=$('#haStatus');if(button.disabled)return;
+ const analyticsAttempt=haAnalytics('begin','ha_connection',{step:'reconnect',wait_ms:10000,retry_of:haAnalyticsFailure});
  button.disabled=true;test.disabled=true;button.textContent='正在重建…';status.value='正在按已保存的设置重建连接';
  try{
   const response=await fetch('/api/settings/reconnect/ha',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(10000)});
-  if([401,403].includes(response.status)){status.value='当前登录已失效或无权重建连接';return toast(status.value);}
+  if([401,403].includes(response.status)){haAnalyticsResult(analyticsAttempt,false,'PERMISSION_DENIED','reconnect');status.value='当前登录已失效或无权重建连接';return toast(status.value);}
   const result=await response.json();
+  haAnalyticsResult(analyticsAttempt,response.ok&&result?.ok===true,result?.code,'reconnect');
   if(response.ok&&result?.ok)status.value='HA 已可访问，正在重新同步实时连接与设备目录';
   else status.value=response.status===429?'连接正在重建，请稍后再试':result?.code?haConnectionTestMessage(result):'连接重建未完成，请检查已保存设置后重试';
   toast(status.value);
- }catch{status.value='连接重建尚未确认，请稍后重试';toast(status.value);}
+ }catch{haAnalyticsResult(analyticsAttempt,false,'UNKNOWN','reconnect',true);status.value='连接重建尚未确认，请稍后重试';toast(status.value);}
  finally{button.disabled=false;test.disabled=false;button.textContent='重建连接';}
 };$('#testAI').onclick=async()=>{const btn=$('#testAI');btn.disabled=true;try{const result=await api('/api/settings/test/llm',{method:'POST',body:JSON.stringify({model:$('#visionModel').value,baseUrl:$('#aiBaseUrl').value,...($('#aiKey').value?{apiKey:$('#aiKey').value}:{})})});if(!result.ok)throw Error(result.error||'模型接口不可用');toast('视觉模型接口可访问；图像识别以实际分析结果为准')}catch(e){toast(e.message||'视觉模型接口不可用')}finally{btn.disabled=false}};
 $('#newRule').onclick=()=>{if(!automationWorkspace)automationWorkspace=HomeAutomations.create({mount:$('#automationWorkspace'),onHistory:openAutomationHistory});automationWorkspace.open()};$('#voiceCaptionClose').onclick=()=>toggleVoiceCaption(false);$('#voiceCaptionClose').setAttribute('aria-label','关闭语音字幕');$('#voiceCaption').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();toggleVoiceCaption(false)}});

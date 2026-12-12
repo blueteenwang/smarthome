@@ -15,12 +15,15 @@ export async function requestSetupJson(path,{method='GET',body,signal}={},fetchR
  }finally{clearTimeout(timer);signal?.removeEventListener?.('abort',abort);}
 }
 
-export function createSetupController({request=requestSetupJson,onState=()=>{},track=()=>{},now=()=>Date.now()}={}){
+export function createSetupController({request=requestSetupJson,onState=()=>{},track=()=>{},now=()=>Date.now(),analytics=()=>globalThis.HomeSenseAnalytics}={}){
  let state={step:'loading',pending:false,error:'',notice:'',requiresSetupToken:false,haUrl:'',hasToken:false,entityCount:null,connectionRefreshFailed:false},revision=0,controller=null,activeTask=null;
  const metric=(name,params)=>{try{track(name,params);}catch{}};
- const beginTask=(operation,task)=>{activeTask={operation,task,started:now(),settled:false};metric('task_start',{task});};
- const finishTask=(operation,outcome)=>{const task=activeTask;if(!task||task.operation!==operation||task.settled)return;task.settled=true;metric('task_result',{task:task.task,outcome,duration_ms:Math.max(0,Math.min(300000,Math.round(now()-task.started)))});};
- const interruptTask=()=>{if(activeTask&&!activeTask.settled)finishTask(activeTask.operation,state.phase==='testing'?'cancelled':'uncertain');};
+ const analyticsCall=(method,...args)=>{try{return analytics()?.[method]?.(...args);}catch{}};
+ const beginTask=(operation,task)=>{const handle=analyticsCall('begin',task,{step:task==='connection'?'test':'save',wait_ms:10000});activeTask={operation,task,handle,started:now(),settled:false};if(!handle)metric('task_start',{task});};
+ const finishTask=(operation,outcome)=>{const task=activeTask;if(!task||task.operation!==operation||task.settled)return;task.settled=true;if(outcome==='success'&&validationState?.task===task.task){analyticsCall('recover',validationState.handle,{recovery_method:'correct_input',outcome:'resolved'});validationState=null;}const result={outcome,duration_ms:Math.max(0,Math.min(300000,Math.round(now()-task.started)))};if(task.handle){if(['failure','uncertain'].includes(outcome))analyticsCall('error',task.handle,{error_code:'UNKNOWN',severity:'recoverable'});analyticsCall('finish',task.handle,result);}else metric('task_result',{task:task.task,...result});};
+ const interruptTask=()=>{if(activeTask&&!activeTask.settled)finishTask(activeTask.operation,'uncertain');};
+ let validationState=null;
+ const invalid=(task,message)=>{const at=now(),count=validationState?.task===task&&at-validationState.at<300000?validationState.count+1:1;const handle=validationState?.task===task?validationState.handle:analyticsCall('diagnose',task,{step:'validate',error_code:'VALIDATION_FAILED',severity:'recoverable'});validationState={task,at,count,handle};if(count>=3)analyticsCall('friction',handle,{signal_type:'repeated_validation'});emit({error:message});return false;};
  const emit=patch=>{state={...state,...patch};onState({...state});};
  const valid=operation=>operation===revision&&!controller?.signal.aborted;
  async function readConnection(operation){
@@ -42,10 +45,10 @@ export function createSetupController({request=requestSetupJson,onState=()=>{},t
  }
  async function createAdmin({username,password,confirmation,setupToken=''}){
   if(state.step!=='admin'||state.pending)return false;
-  if(!/^[A-Za-z0-9_-]{3,40}$/.test(username||'')){emit({error:'账号需为 3–40 位字母、数字、下划线或短横线。'});return false;}
-  if(typeof password!=='string'||password.length<8||password.length>256){emit({error:'密码需为 8–256 位。'});return false;}
-  if(password!==confirmation){emit({error:'两次输入的密码不一致，请重新核对。'});return false;}
-  if(state.requiresSetupToken&&!setupToken.trim()){emit({error:'请填写启动包提供的一次性初始化码。'});return false;}
+  if(!/^[A-Za-z0-9_-]{3,40}$/.test(username||'')){return invalid('account_setup','账号需为 3–40 位字母、数字、下划线或短横线。');}
+  if(typeof password!=='string'||password.length<8||password.length>256){return invalid('account_setup','密码需为 8–256 位。');}
+  if(password!==confirmation){return invalid('account_setup','两次输入的密码不一致，请重新核对。');}
+  if(state.requiresSetupToken&&!setupToken.trim()){return invalid('account_setup','请填写启动包提供的一次性初始化码。');}
   const operation=++revision;beginTask(operation,'account_setup');emit({pending:true,error:'',notice:'正在创建管理员…',phase:'creating'});
   try{
    const result=await request('/api/auth/setup',{method:'POST',body:{username,password,...(setupToken.trim()?{setupToken:setupToken.trim()}:{})}});
@@ -59,9 +62,9 @@ export function createSetupController({request=requestSetupJson,onState=()=>{},t
  async function connectHa({url,token=''}){
   if(state.step!=='connect'||state.pending)return false;
   url=normalizedUrl(url);token=String(token).trim();
-  try{const parsed=new URL(url);if(!['http:','https:'].includes(parsed.protocol)||parsed.username||parsed.password||parsed.search||parsed.hash)throw Error();}catch{emit({error:'请填写不含账号、密码、查询参数的完整 http:// 或 https:// HA 地址。'});return false;}
-  if(!token&&!state.hasToken){emit({error:'请填写 HA 长期访问令牌。'});return false;}
-  if(token.includes('*')){emit({error:'请粘贴完整的 HA 令牌，不要填写掩码。'});return false;}
+  try{const parsed=new URL(url);if(!['http:','https:'].includes(parsed.protocol)||parsed.username||parsed.password||parsed.search||parsed.hash)throw Error();}catch{return invalid('connection','请填写不含账号、密码、查询参数的完整 http:// 或 https:// HA 地址。');}
+  if(!token&&!state.hasToken){return invalid('connection','请填写 HA 长期访问令牌。');}
+  if(token.includes('*')){return invalid('connection','请粘贴完整的 HA 令牌，不要填写掩码。');}
   controller=new AbortController();const operation=++revision;beginTask(operation,'connection');emit({pending:true,error:'',notice:'正在测试 HA 连接…',phase:'testing'});
   const payload={url,...(token?{token}:{})};let saved=false;
   try{
@@ -109,6 +112,8 @@ export function mountSetupPage(doc=globalThis.document){
  const root=doc?.querySelector?.('[data-setup-root]');if(!root)return null;
  const id=value=>doc.getElementById(value);let lastStep='',lastUrl='',lastError='';
  const telemetry=createSetupTelemetry();
+ // Bootstrap is public and fixed-vocabulary; no installation identity before login.
+ void telemetry.enableAfterLogin();
  const controller=createSetupController({track:telemetry.track,onState:state=>{
   if(['connect','done'].includes(state.step))void telemetry.enableAfterLogin();
   root.setAttribute('aria-busy',String(state.pending||state.step==='loading'));

@@ -41,3 +41,6 @@ automation-store.sqlite*
 
 # Native local detection dependencies (installed by npm, never published)
 node_modules/
+
+# Local resettable runtime identity and delivery state
+product-analytics-state.json*

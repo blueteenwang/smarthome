@@ -170,8 +170,20 @@ export class Home3DApp {
   }
   // Optional on isolated consumers; analytics failure never changes business behavior.
   trackProduct(name,params) {try{globalThis.HomeSenseAnalytics?.track?.(name,params);}catch{}}
+  analyticsCall(method,...args) {try{return globalThis.HomeSenseAnalytics?.[method]?.(...args);}catch{}}
+  resetAnalyticsEdit() {this.analyticsEditScope=null;this.analyticsEditReversals=0;}
+  analyticsEditSignal(signal) {
+    const handle=this.analyticsEditScope||this.analyticsCall?.('scope','layout_edit',{step:'save'});
+    if(handle)this.analyticsEditScope=handle;
+    this.analyticsCall?.('friction',handle,{signal_type:signal});
+  }
+  recordEditReversal() {
+    if(!this.edit)return;
+    this.analyticsEditReversals=(this.analyticsEditReversals||0)+1;
+    if(this.analyticsEditReversals===3)this.analyticsEditSignal?.('edit_reversal');
+  }
   async api(path, options = {}) {
-    const analyticsSave=(path==="/api/home3d/layout"&&options.method==="PUT")||(path==="/api/home3d/schemes"&&options.method==="POST"),analyticsStarted=Date.now();
+    const analyticsSave=(path==="/api/home3d/layout"&&options.method==="PUT")||(path==="/api/home3d/schemes"&&options.method==="POST"),analyticsStarted=Date.now(),analyticsAttempt=analyticsSave?this.analyticsCall?.('begin','layout_save',{step:'save',wait_ms:10000}):null;
     let timedOut = false;
     const controller = new AbortController(),
       timer = setTimeout(() => { timedOut = true; controller.abort(); }, 12000);
@@ -196,10 +208,10 @@ export class Home3DApp {
         throw Object.assign(Error(body.error || "请求失败"), {
           status: response.status,
         });
-      if(analyticsSave)this.trackProduct?.("layout_save",{outcome:"success",duration_ms:Date.now()-analyticsStarted});
+      if(analyticsSave){const outcome=body?.ok===false||body?.saved===false?'failure':'success';if(analyticsAttempt)this.analyticsCall?.('finish',analyticsAttempt,{outcome,duration_ms:Date.now()-analyticsStarted});else this.trackProduct?.('layout_save',{outcome,duration_ms:Date.now()-analyticsStarted});}
       return body;
     } catch (error) {
-      if(analyticsSave)this.trackProduct?.("layout_save",{outcome:"failure",duration_ms:Date.now()-analyticsStarted});
+      if(analyticsSave){if(analyticsAttempt){this.analyticsCall?.('error',analyticsAttempt,{error_code:error.status===409?'LAYOUT_CONFLICT':'SAVE_FAILED',severity:'recoverable'});this.analyticsCall?.('finish',analyticsAttempt,{outcome:timedOut||!error.status?'uncertain':'failure',duration_ms:Date.now()-analyticsStarted});}else this.trackProduct?.('layout_save',{outcome:'failure',duration_ms:Date.now()-analyticsStarted});}
       if (timedOut && !options.signal?.aborted)
         throw Object.assign(Error("请求超时，请重试。"), { code: "REQUEST_TIMEOUT", cause: error });
       throw error;
@@ -225,12 +237,12 @@ export class Home3DApp {
       drag: (e) => this.drag(e),
       hover: (hit, e) => this.hover(hit, e),
       frame: () => this.projectLabels(),
-      error: (message) => {this.trackProduct?.("scene_error",{reason:"other"});this.status(message, true);},
+      error: (message) => {if(typeof globalThis.HomeSenseAnalytics?.beginEvent==='function')this.analyticsCall?.('diagnose',undefined,{step:'render',error_code:'RESOURCE_LOAD_FAILED',severity:'recoverable'});else this.trackProduct?.('scene_error',{reason:'other'});this.status(message, true);},
     };
     try {
       this.scene = new HomeScene(this.el("scene"), callbacks);
     } catch (error) {
-      this.trackProduct?.("scene_error",{reason:"webgl"});
+      if(typeof globalThis.HomeSenseAnalytics?.beginEvent==='function')this.analyticsCall?.('diagnose',undefined,{step:'render',error_code:'WEBGL_UNAVAILABLE',severity:'degraded'});else this.trackProduct?.('scene_error',{reason:'webgl'});
       this.scene = new FlatScene(this.el("scene"), callbacks);
       this.el("perspective").disabled = true;
       this.el("overview").disabled = true;
@@ -490,7 +502,8 @@ export class Home3DApp {
   async initialize() {
     if (this.initialized) return;
     this.initialized = true;
-    const analyticsStarted=Date.now();
+    const analyticsStarted=Date.now(),analyticsAttempt=this.analyticsCall?.('beginEvent','scene',{render_mode:this.scene?.flat?'flat':'webgl',wait_ms:15000});
+    let analyticsSettled=false;
     try {
       // The saved floor plan can paint while live device metadata is pending.
       // Settle the catalog immediately so a layout failure cannot leave an
@@ -510,7 +523,7 @@ export class Home3DApp {
       // Give the browser a complete paint before projecting the live catalog.
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       // First layout paint only: not a claim that all textures or HA are ready.
-      if(!this.scene?.flat)this.trackProduct?.("scene_ready",{duration_ms:Date.now()-analyticsStarted});
+      if(analyticsAttempt){this.analyticsCall?.('finish',analyticsAttempt,{outcome:this.scene?.flat?'degraded':'success',render_mode:this.scene?.flat?'flat':'webgl',duration_ms:Date.now()-analyticsStarted});analyticsSettled=true;}else if(!this.scene?.flat)this.trackProduct?.('scene_ready',{duration_ms:Date.now()-analyticsStarted});
       results[1] = await catalogResult;
       if (results[1].status === "fulfilled") this.catalogSource=observeCatalog(results[1].value);
       else this.catalogSource=failObservation(this.catalogSource);
@@ -539,7 +552,7 @@ export class Home3DApp {
       await this.restoreRoomPartitionPending?.();
 
     } catch (e) {
-      this.trackProduct?.("scene_error",{reason:"load"});
+      if(analyticsAttempt&&!analyticsSettled){this.analyticsCall?.('error',analyticsAttempt,{error_code:'RESOURCE_LOAD_FAILED',severity:'blocking'});this.analyticsCall?.('finish',analyticsAttempt,{outcome:'failure',duration_ms:Date.now()-analyticsStarted});}else if(!analyticsAttempt)this.trackProduct?.('scene_error',{reason:'load'});
       this.initialized = false;
       this.status(e.message, true);
     }
@@ -913,7 +926,7 @@ export class Home3DApp {
     (this.pendingDeviceObservations ||= new Set()).add(d.entity_id);
     this.scheduleDeviceProjection();
   }
-  commit(next, message = "布局已修改，记得保存。", {deferRender=false} = {}) {
+  commit(next, message = "布局已修改，记得保存。", {deferRender=false,analyticsReset=false} = {}) {
     if(this.partitionReanchors?.pending&&this.partitionReanchors.record?.phase==='layout_saved'){this.status('布局已保存但定位同步尚未完成，请先重试定位同步。',true);return false;}
     try {
       const validated = G.validate(next);
@@ -922,6 +935,7 @@ export class Home3DApp {
       if (this.undo.length > 40) this.undo.shift();
       this.redo = [];
       this.layout = validated;
+      if(analyticsReset)this.recordEditReversal?.();else this.analyticsEditReversals=0;
       if (!deferRender) this.render();
       this.status(message);
       return true;
@@ -943,6 +957,7 @@ export class Home3DApp {
     to.push(clone(this.layout));
     this.pendingProperties = false;
     this.layout = from.pop();
+    if(direction<0)this.recordEditReversal?.();else this.analyticsEditReversals=0;
     this.drawing = null;
     this.scene?.setDraft([]);
     this.render();
@@ -1552,9 +1567,9 @@ export class Home3DApp {
     const sameSelection=this.selected?.id===selection?.id&&this.selected?.type===selection?.type;
     if(!this.edit&&!sameSelection&&selection?.type==='device'){
       const domain=String(selection.id).split('.')[0],kind=['light','switch','cover','fan','climate','media_player','vacuum','camera','sensor','binary_sensor'].includes(domain)?domain:'other';
-      this.trackProduct?.('device_selected',{device_type:kind});
+      this.trackProduct?.('device_selected',{device_type:kind,control_surface:'spatial_panel'});
     }else if(!this.edit&&!sameSelection&&selection?.type==='furniture'){
-      const item=this.scene?.furnitureData?.(selection.id);if(item?.appearance?.type==='fridge')this.trackProduct?.('device_selected',{device_type:'fridge'});
+      const item=this.scene?.furnitureData?.(selection.id);if(item?.appearance?.type==='fridge')this.trackProduct?.('device_selected',{device_type:'fridge',control_surface:'spatial_panel'});
     }
     this.selected = selection;
     if(selection&&this.inspectorToggle?.collapsed&&(!this.edit||!sameSelection||this.scene?.editNavigation))this.inspectorToggle.restore();
@@ -1867,7 +1882,7 @@ export class Home3DApp {
     }
     if (!edit) this.clearLightPreview();
     if(!edit)this.objectDialog?.close?.({restoreFocus:false});
-    if(edit&&!this.edit)this.trackProduct?.("feature_open",{feature:"layout"});
+    if(edit&&!this.edit){this.resetAnalyticsEdit?.();this.trackProduct?.('feature_open',{feature:'layout'});}
     this.edit = edit;
     if(edit){this.root.querySelector('.h3-family-empty')?.remove();this.root.dataset.familyUnmodeled='false';}
     this.root.dataset.spacesOpen = String(edit);
@@ -3429,6 +3444,7 @@ export class Home3DApp {
       }))
     )
       return;
+    const analyticsReset=Boolean(this.layout.rooms.length);
     const base = G.schematic(this.catalog.spaces);
     base.revision = this.layout.revision;
     base.plan = this.layout.plan;
@@ -3439,6 +3455,7 @@ export class Home3DApp {
       "已生成待校准示意：" +
         result.added +
         " 台设备按 HA 空间放置。请校准真实位置。",
+      {analyticsReset},
     );
     this.newSchemeDraft=true;this.renderButtons();
     this.setEdit(true);
@@ -3553,6 +3570,7 @@ export class Home3DApp {
       const result = reconcileSave(this.layout, submitted, G.validate(saved));
       this.layout = result.layout;
       this.saved = clone(result.saved);
+      if(!this.dirty)this.resetAnalyticsEdit?.();
       const calibrationCheckpoint=this.partitionReanchors?.pending;
       if(calibrationCheckpoint){this.partitionReanchors.markSaved();await this.partitionReanchors.flush(this.saved);this.undo=[];this.redo=[];this.cameraSpatial?.invalidate?.();}
       this.experience?.reconcileLayout({force:true});
@@ -3596,6 +3614,7 @@ export class Home3DApp {
       busy:this.busy,pendingProperties:this.pendingProperties,drawing:this.drawing,
       outlineDirty:Boolean(this.outlineEditor?.dirty),
     })});
+    const analyticsDiscard=this.dirty;
     const ticket=this.reloadFence.begin();
     if(!ticket)return;
     const current=()=>{
@@ -3616,6 +3635,8 @@ export class Home3DApp {
       const value=await this.api("/api/home3d/layout");
       if(!current())return;
       const incoming=G.validate(value);
+      if(analyticsDiscard)this.analyticsEditSignal?.('dirty_exit');
+      this.resetAnalyticsEdit?.();
       this.pendingProperties = false;
       this.newSchemeDraft=false;
       this.layout = incoming;
@@ -3696,6 +3717,7 @@ export class Home3DApp {
       })
         .then((approved) => {
           if (approved) {
+            this.analyticsEditSignal?.('dirty_exit');this.resetAnalyticsEdit?.();
             this.pendingProperties = false;
             this.drawing=null;if(this.scene){this.scene.drawing=false;this.scene.setDraft([]);}
             this.layout = clone(this.saved);

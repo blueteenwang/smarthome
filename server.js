@@ -1,3 +1,7 @@
+const {createProductAnalyticsService}=require('./lib/services/product-analytics');
+const {createProductAnalyticsRoutes}=require('./lib/routes/product-analytics');
+const {effectiveProductAnalyticsConfig}=require('./lib/product-analytics-config');
+const {createProductAnalyticsObserver}=require('./lib/adapters/product-analytics-observer');
 const { createCameraLivePool } = require('./lib/services/camera-live-pool');
 const { createRoomScans } = require('./lib/services/room-scans');
 const { createHouseholdHarness } = require('./lib/services/household-harness');
@@ -163,6 +167,12 @@ const FACE_DATA_DIR = path.join(RUNTIME_DATA_DIR, "face-data");
 const FACE_INDEX_PATH = path.join(FACE_DATA_DIR, "index.json");
 const FACE_HELPER_PATH = runtimePaths.faceHelperPath;
 const config = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf-8"));
+const analyticsConfig=()=>effectiveProductAnalyticsConfig(process.env,require('./package.json').version);
+const ProductAnalytics=createProductAnalyticsService({dataDir:RUNTIME_DATA_DIR,
+  enabled:()=>Boolean(analyticsConfig().measurementId),metadata:analyticsConfig(),
+  firstRunKind:!AccountsStore.enabled&&!config.homeAssistant?.url&&!config.homeAssistant?.token?'fresh':'upgrade'});
+ProductAnalytics.load();
+const ProductAnalyticsObserver=createProductAnalyticsObserver({service:ProductAnalytics,readSource:()=>config.homeAssistant});
 const AutomationDefinitions = openAutomationDefinitionStore({ dataDir: RUNTIME_DATA_DIR, configPath: CONFIG_PATH, config });
 
 const AutomationRuntime = createAutomationRuntime({ journal: AutomationDefinitions.executionStore() });
@@ -515,7 +525,7 @@ const HaConnection = createHaConnection({
   config, dataDir: RUNTIME_DATA_DIR, registry: SpatialRegistry, homeState: HomeState,
   definitions: AutomationDefinitionService,
   onSpatialChange: () => invalidateSpatialContext({ HouseholdCare, Vision, HomeState, SpatialEngine }),
-  onStatus: status => { if (status.error && status.retryCount <= 1) console.warn("[HA Realtime]", status.error); },
+  onStatus: status => { ProductAnalyticsObserver.status(status); if (status.error && status.retryCount <= 1) console.warn("[HA Realtime]", status.error); },
 });
 function startHaRealtime() {
   HaRealtime = HaConnection.start();
@@ -610,6 +620,7 @@ const AutomationLearning = require('./lib/lifecycle/automation-learning').create
   canRun: () => AutomationRuntime.active && config.perception?.enabled !== false,
 });
 const dispatchRoutes = createRouter([
+  ...createProductAnalyticsRoutes({service:ProductAnalytics,accounts:AccountsStore,security:SECURITY}),
   ...cameraSpatialRoutes,
   ...createRoomScanRoutes({RoomScans,authorizeAdmin:authorize3dAdmin}),
   ...createHome3dRoutes({
@@ -652,6 +663,7 @@ const dispatchRoutes = createRouter([
   }),
   ...createHouseholdRoutes({
     accounts: AccountsStore,
+    productAnalyticsObserver: ProductAnalyticsObserver,
     beginManualLearning: AutomationLearning.beginManualLearning,
     recordManualControl: AutomationLearning.recordManualControl,
     authorizeAdmin: authorize3dAdmin,
