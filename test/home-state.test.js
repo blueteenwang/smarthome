@@ -60,12 +60,13 @@ test('presence observations are inferred state with expiry and evidence', () => 
 
 test('space occupancy becomes unknown when reliable sources conflict', () => {
   const engine = new HomeStateEngine({ persist: false });
-  const now = Date.now();
+  const now = Date.now() - 1000;
   engine.emit({
     type: 'space.occupancy.observed',
     spaceId: 'study',
     source: { adapter: 'ha', sourceId: 'binary_sensor.study_presence' },
     occurredAt: now,
+    receivedAt: now,
     confidence: 0.8,
     payload: { active: true, spaceName: '书房', ttlMs: 90000 }
   });
@@ -74,6 +75,7 @@ test('space occupancy becomes unknown when reliable sources conflict', () => {
     spaceId: 'study',
     source: { adapter: 'camera', sourceId: 'study-camera' },
     occurredAt: now + 1,
+    receivedAt: now + 1,
     confidence: 0.7,
     payload: { active: false, spaceName: '书房', ttlMs: 120000 }
   });
