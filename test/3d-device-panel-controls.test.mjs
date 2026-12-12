@@ -1,3 +1,4 @@
+import * as inspectorTasks from '../home3d/workspace-panels.mjs';
 import {linkedFurnitureLightContext} from '../home3d/light-circuit.mjs';
 import {listCircuitMembers} from '../home3d/light-circuit-members.mjs';
 import * as fridgeBinding from '../home3d/fridge-binding.mjs';
@@ -39,7 +40,7 @@ test('first television panel exposes reported power, playback, mute and volume w
 
 test('actual first 3D property panel contains television controls before the optional advanced details button',()=>{
  const code=fs.readFileSync('home3d/app.mjs','utf8').replace(/^import[\s\S]*?;\n/gm,'').replace('export class Home3DApp','class Home3DApp');
- const realm=vm.createContext({linkedFurnitureLightContext,listCircuitMembers,...fridgeBinding,syncFridgePanel,...laundryPolicy,HomeLayout,DeviceModel,devicePanelMarkup,bindDevicePanelControls,syncDevicePanelControls,bindLightEditor(){}});vm.runInContext(code+'\nglobalThis.App=Home3DApp;',realm);
+ const realm=vm.createContext({...inspectorTasks,linkedFurnitureLightContext,listCircuitMembers,...fridgeBinding,syncFridgePanel,...laundryPolicy,HomeLayout,DeviceModel,devicePanelMarkup,bindDevicePanelControls,syncDevicePanelControls,bindLightEditor(){}});vm.runInContext(code+'\nglobalThis.App=Home3DApp;',realm);
  const node=()=>({innerHTML:'',hidden:false,textContent:'',dataset:{},querySelector:()=>null,querySelectorAll:()=>[],setAttribute(){},removeAttribute(){}}),elements=new Map(),device=tv();
  const app=Object.assign(Object.create(realm.App.prototype),{edit:false,selected:{type:'device',id:device.entity_id},layout:{rooms:[],devices:[]},catalog:{spaces:[],devices:[device]},controlBusy:new Set(),scene:{deviceNodes:new Map()},visibleDevices:()=>[],syncRoomCardPanel(){},syncRoomPowerIcons(){},clearAnglePreview(){},el:key=>{if(!elements.has(key))elements.set(key,node());return elements.get(key);}});
  app.renderProperties();const html=elements.get('properties').innerHTML;assert.match(html,/data-panel-action="power"/);assert.ok(html.indexOf('data-panel-action="power"')<html.indexOf('data-control'));assert.match(html,/更多设备功能与信息/);assert.match(html,/<details class="h3-device-settings"><summary>设备设置<\/summary>/);
@@ -92,7 +93,7 @@ test('rejected panel controls retry through the same bounded policy instead of t
 
 test('3D bridge rejects late panel events outside browsing and retains the existing quick bridge behavior',async()=>{
  const f=controllerFixture(),id=f.devices[0].entity_id,listeners=new Map(),pending=[],root={dataset:{edit:'false'}},document={hidden:false,documentElement:{dataset:{view:'home3d'}},querySelector:()=>root};
- const context=vm.createContext({linkedFurnitureLightContext,listCircuitMembers,...fridgeBinding,syncFridgePanel,...laundryPolicy,window:{addEventListener:(name,fn)=>listeners.set(name,fn)},document,state:{devices:f.devices},DeviceModel,panelDevice:(...args)=>pending.push(f.controls.panelAction(...args)),quickDevice:(...args)=>pending.push(f.controls.quickAction(...args)),toggleDevice(){},openDevice(){assert.fail('panel action must not open another drawer');}});
+ const context=vm.createContext({...inspectorTasks,linkedFurnitureLightContext,listCircuitMembers,...fridgeBinding,syncFridgePanel,...laundryPolicy,window:{addEventListener:(name,fn)=>listeners.set(name,fn)},document,state:{devices:f.devices},DeviceModel,panelDevice:(...args)=>pending.push(f.controls.panelAction(...args)),quickDevice:(...args)=>pending.push(f.controls.quickAction(...args)),toggleDevice(){},openDevice(){assert.fail('panel action must not open another drawer');}});
  const source=fs.readFileSync('ui-integration.js','utf8');vm.runInContext(source.slice(source.lastIndexOf('window.addEventListener("homesense-home3d-control"')),context);
  const send=async()=>{listeners.get('homesense-home3d-control')({detail:{device:f.devices[0],intent:'panel-action',action:{key:'power'}}});await Promise.all(pending.splice(0));};
  root.dataset.edit='true';await send();root.dataset.edit='false';document.documentElement.dataset.view='settings';await send();document.documentElement.dataset.view='home3d';document.hidden=true;await send();assert.equal(f.requests.length,0);

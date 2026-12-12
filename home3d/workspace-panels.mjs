@@ -109,6 +109,13 @@ export class InspectorToggle {
     this.foldButton.setAttribute('aria-label', '收起属性面板');
     this.foldButton.setAttribute('aria-expanded', 'true');
     closeButton.before(this.foldButton);
+    this.expanded = false;
+    this.sizeButton = document.createElement('button');
+    this.sizeButton.type = 'button';
+    this.sizeButton.className = 'h3-inspector-size';
+    this.sizeButton.onclick = () => {this.expanded=!this.expanded;this.syncSize();};
+    closeButton.before(this.sizeButton);
+    this.syncSize();
     this.restoreButton = document.createElement('button');
     this.restoreButton.type = 'button';
     this.restoreButton.className = 'h3-inspector-restore';
@@ -139,8 +146,16 @@ export class InspectorToggle {
     this.foldButton.focus();
   }
 
+  syncSize() {
+    this.panel.setAttribute('data-expanded',String(this.expanded));
+    this.sizeButton.textContent=this.expanded?'缩小':'展开';
+    this.sizeButton.setAttribute('aria-label',this.expanded?'缩小属性面板':'展开属性面板');
+    this.sizeButton.setAttribute('aria-expanded',String(this.expanded));
+  }
+
   sync(selection) {
-    const key = selection ? JSON.stringify([selection.type, selection.id]) : null;
+    const key = selection ? JSON.stringify([selection.type, selection.id, Number.isInteger(selection.openingIndex)?selection.openingIndex:null]) : null;
+    if(key!==this.selectionKey){this.expanded=false;this.syncSize();}
     if (key !== this.selectionKey) this.collapsed = false;
     this.selectionKey = key;
     this.panel.hidden = key === null || this.collapsed;
@@ -163,4 +178,34 @@ export function workspaceFocusPoint(width,height,blockedRects=[]) {
     if(value>score){score=value;best={x,y};}
   }
   return best;
+}
+
+// Track the content currently mounted in the body, rather than the app's next
+// selection: changing selection happens before the previous body is replaced.
+const inspectorSelections = new WeakMap();
+const inspectorKey = selection => selection ? JSON.stringify([selection.type,selection.id,Number.isInteger(selection.openingIndex)?selection.openingIndex:null]) : null;
+export function captureInspectorScroll(body) {
+  return {key:inspectorSelections.get(body)??null,top:Number.isFinite(body?.scrollTop)?Math.max(0,body.scrollTop):0};
+}
+export function restoreInspectorScroll(body,selection,snapshot) {
+  if(!body)return;
+  const key=inspectorKey(selection);
+  body.scrollTop=key!==null&&snapshot?.key===key&&Number.isFinite(snapshot.top)?Math.max(0,snapshot.top):0;
+  inspectorSelections.set(body,key);
+}
+
+/** Cancel only inputs not yet applied to the layout draft. No layout/history IO. */
+export function restorePropertyInputs(body,values) {
+  if(!body||!values?.has)return 0;
+  let restored=0;
+  for(const input of body.querySelectorAll('[data-prop]')){
+    if(!values.has(input.dataset.prop))continue;
+    const value=values.get(input.dataset.prop);
+    if(input.value!==value){input.value=value;restored++;}
+  }
+  return restored;
+}
+export function syncPropertyActions(body,{pending=false,busy=false}={}) {
+  for(const button of body?.querySelectorAll('[data-apply-properties],[data-cancel-properties]')||[])
+    button.disabled=!pending||busy;
 }

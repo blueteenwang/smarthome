@@ -1,9 +1,10 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 async function fixture(mode='3d',bound=true){
  const {RoomExperience}=await import('../home3d/room-experience.mjs');
+ const inspectorTasks=await import('../home3d/workspace-panels.mjs');
  const raw=fs.readFileSync('home3d/app.mjs','utf8'),source=raw.replace(/^import[\s\S]*?;\n/gm,'').replace('export class Home3DApp','class Home3DApp');
  const close=raw.match(/this\.el\("closeInspector"\)\.onclick = \(\) => this\.closeInspector\(\);/);assert.ok(close,'exercise the production close handler, not a substitute callback');
- const realm=vm.createContext({});vm.runInContext(source+'\nglobalThis.App=Home3DApp;\nglobalThis.bindClose=function(){'+close[0]+'};',realm);
+ const realm=vm.createContext({...inspectorTasks});vm.runInContext(source+'\nglobalThis.App=Home3DApp;\nglobalThis.bindClose=function(){'+close[0]+'};',realm);
  const element=()=>({hidden:false,inert:false,value:'',dataset:{},setAttribute(){},removeAttribute(){},focus(){},querySelector:()=>element(),querySelectorAll:()=>[]});
  const nodes=new Map(),calls={fits:0,stops:0,roomContext:[],familySelection:0,focus:[]},room={id:'synthetic-selected-room',spaceId:'synthetic-selected-area'};
  const app=Object.assign(Object.create(realm.App.prototype),{active:true,edit:false,familyNavigationBound:bound,selected:{type:'room',id:room.id},root:{dataset:{spaceView:mode==='3d'?'3d':'real'}},layout:{rooms:[room],devices:[]},catalog:{spaces:[],devices:[]},

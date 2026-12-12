@@ -14,7 +14,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 function appPrototype(HomeUI = {}, dependencies = {}) {
   const vm = require('node:vm');
   const source = fs.readFileSync(path.join(__dirname, '../home3d/app.mjs'), 'utf8').replace(/^import[\s\S]*?;\n/gm, '').replace('export class Home3DApp', 'class Home3DApp');
-  const context = vm.createContext({ HomeLayout: Layout, HomeUI, structuredClone, ...dependencies });
+  const context = vm.createContext({ HomeLayout: Layout, HomeUI, structuredClone, document:{hidden:false}, ...dependencies });
   vm.runInContext(source + '\nglobalThis.App=Home3DApp;', context);
   return context.App.prototype;
 }

@@ -6,7 +6,7 @@
 
 HomeSense 在 Home Assistant 之上，将空间、设备状态、摄像头观察和个人偏好连接起来：既能在三维空间中直接操作设备，也能依据可信上下文评估自动化，在明确授权内执行，并从用户反馈中整理待确认的改进。
 
-> 文档更新于 **2026-12-09**，介绍当前源码中的 **v0.3 开发版**能力。请使用与部署代码匹配的文档；旧运行实例需要升级并重启后才能使用新增入口。包版本号不代表已完成稳定版或全平台验收。
+> 文档更新于 **2026-12-12**，介绍当前源码中的 **v0.3 开发版**能力。请使用与部署代码匹配的文档；旧运行实例需要升级并重启后才能使用新增入口。包版本号不代表已完成稳定版或全平台验收。
 
 [快速开始](#快速开始) · [3D Home](#3d-home) · [系统架构](docs/ARCHITECTURE.md) · [部署与备份](DEPLOY.md) · [升级路线](docs/ROADMAP.md)
 
@@ -16,7 +16,7 @@ HomeSense 在 Home Assistant 之上，将空间、设备状态、摄像头观察
 
 ## Docker 开箱启动包
 
-**[下载 Docker 开箱启动包（预览版）](https://github.com/blueteenwang/smarthome/releases/download/docker-starter-preview-20261212.2/HomeSense-Docker-Starter-20261212.2.zip)** · [版本说明与校验文件](https://github.com/blueteenwang/smarthome/releases/tag/docker-starter-preview-20261212.2)
+**[下载 Docker 开箱启动包（预览版）](https://github.com/blueteenwang/smarthome/releases/download/docker-starter-preview-20261212.3/HomeSense-Docker-Starter-20261212.3.zip)** · [版本说明与校验文件](https://github.com/blueteenwang/smarthome/releases/tag/docker-starter-preview-20261212.3)
 
 新增网页初始化向导：启动包自动准备安全空白配置，网页填写一次性初始化码创建管理员，然后测试并保存 Home Assistant 地址与令牌，无需编辑配置文件。AI模型、摄像头和自动化可之后按需设置。
 
@@ -60,6 +60,8 @@ Windows 双击 `start.bat`；macOS 双击 `start.command`，或运行 `sh start.
 ![3D Home 真实界面：虚构测试房间与设备操作面板](docs/images/3d-home-interface-demo.png)
 
 *真实应用界面，使用独立合成数据展示两间测试房间、家具及设备面板；图中名称、户型、设备状态均为虚构，不包含真实家庭信息。*
+
+本轮更新简化了编辑工具栏，增加未应用输入取消与操作结果保留；房间设备常用控制使用保留画布的面板。已在隔离合成家庭中完成手机、平板、PC 六组 Chrome 视口及触控模拟验收；Safari 和物理设备验证范围见[质量记录](docs/QUALITY_REVIEW.md)。
 
 3D Home 把可编辑户型、HA 设备状态、空间占用和可用的位置观察放在同一视图中，方便了解全屋变化并就近控制。灯光、窗帘、晾衣架以及有位置证据的人、宠物和扫地机器人可动态呈现；模型效果与真实状态、估计位置分别标明。
 

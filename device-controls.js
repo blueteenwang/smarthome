@@ -21,6 +21,8 @@
  function create({getDevices,request,refresh,onToast,dialog,sheet,onBusy=()=>{},onResult=()=>{},canPanelControl=()=>false,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms)),timeoutMs=12000,now=()=>Date.now()}){
   const model=root.DeviceModel,esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let selected=null,poll=null,polling=false,lastCommand=null,message='',phase='',revision=0,rendered='';
+  let contextScope=verificationScope();
+  const currentContext=scope=>scope===contextScope&&!scope.cancelled;
   const analyticsAttempts=new Map(),analyticsUnconfirmed=new Map(),analyticsFailures=new Map(),analyticsBlocked=new Map();
   const busy=new Set(),queuedStops=new Set(),queuedPanelStops=new Set(),unconfirmed=new Map(),results=new Map(),operationEpoch=new Map(),feedbackTimers=new Map(),verificationScopes=new Map();
   // This comparison stays in memory; neither command payload nor goal is telemetry.
@@ -69,14 +71,18 @@
    }
    return record;
   }
-  function bounded(task,cancellation){
+  function bounded(task,cancellation,context=contextScope){
    const controller=typeof AbortController==='function'?new AbortController():null;
-   let timer,interrupt;
-   const interrupted=cancellation&&new Promise((_,reject)=>{interrupt=()=>{controller?.abort();reject(Object.assign(Error('状态确认被停止操作打断'),{verificationInterrupted:true}));};cancellation.listeners.add(interrupt);if(cancellation.cancelled)interrupt();});
+   let timer;
+   const scopes=[...new Set([context,cancellation].filter(Boolean))];
+   const interruption=()=>Object.assign(Error('设备操作上下文已结束'),{verificationInterrupted:true});
+   let interrupt;
+   const interrupted=new Promise((_,reject)=>{interrupt=()=>{controller?.abort();reject(interruption());};for(const scope of scopes){scope.listeners.add(interrupt);if(scope.cancelled)interrupt();}});
    const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller?.abort();reject(Object.assign(Error('设备操作超时'),{controlTimeout:true}));},Math.max(1,Math.min(60000,timeoutMs)));timer?.unref?.();});
-   const operation=Promise.resolve().then(()=>{if(cancellation?.cancelled)throw Object.assign(Error('状态确认被停止操作打断'),{verificationInterrupted:true});return task(controller?.signal);});
-   return Promise.race([operation,timeout,...(interrupted?[interrupted]:[])]).finally(()=>{cancellation?.listeners.delete(interrupt);if(typeof clearTimeout==='function')clearTimeout(timer);else timer?.close?.();});
+   const operation=Promise.resolve().then(()=>{if(!currentContext(context)||scopes.some(scope=>scope.cancelled))throw interruption();return task(controller?.signal);});
+   return Promise.race([operation,timeout,interrupted]).then(value=>{if(!currentContext(context)||scopes.some(scope=>scope.cancelled))throw interruption();return value;}).finally(()=>{for(const scope of scopes)scope.listeners.delete(interrupt);if(typeof clearTimeout==='function')clearTimeout(timer);else timer?.close?.();});
   }
+
   function matches(id,command){const d=device(id);return d?.stateObservation?.status!=='stale'&&model.confirms(d,command);}
   function finalText(id,command,confirmed){
    const d=device(id),m=d&&model.describe(d);
@@ -87,7 +93,12 @@
   let traceSequence=0;
   const trace=(step,data={})=>root.console?.info('[DeviceControl] '+JSON.stringify({step,...data}));
   const device=id=>getDevices().find(d=>d.entity_id===id);
-  async function refreshObserved(id,options={}){const version=revision;const result=await refresh(id,options);if(!options.signal?.aborted&&dialog.open&&selected===id&&revision===version)media?.observe?.(device(id));return result;}
+  async function refreshObserved(id,options={}){
+   const version=revision,context=contextScope;
+   const result=options.signal?await refresh(id,options):await bounded(signal=>refresh(id,{...options,signal}),undefined,context);
+   if(!currentContext(context)||options.signal?.aborted)return;
+   if(dialog.open&&selected===id&&revision===version)media?.observe?.(device(id));return result;
+  }
   function feedback(text,kind=''){message=text;phase=kind;const current=results.get(selected);projectFeedback(current?.phase===kind?current:{id:selected,message:text,phase:kind,startedAt:now(),settled:!['pending','accepted'].includes(kind)},selected)}
   function appearance(d,m){
    const running=m.available&&d.stateObservation?.status!=='stale'&&d.state!=='off'&&!['closed','paused','idle','standby'].includes(d.state);
@@ -137,21 +148,22 @@
   function lock(available=true){available=available&&device(selected)?.stateObservation?.status!=='stale';sheet.querySelectorAll('[data-action],[data-range],[data-select],[data-color],[data-step],[data-result-retry]').forEach(control=>{const readRetry=control.dataset.resultRetry!==undefined&&results.get(selected)?.retryKind==='read';const action=control.dataset.action&&model.describe(device(selected)).actions.find(item=>item.key===control.dataset.action);control.disabled=readRetry?busy.has(selected):!available||Boolean(action?.disabled)||busy.has(selected)&&control.dataset.action!=='stop';})}
   async function pollState(){
    if(polling||!dialog.open||!selected||busy.has(selected)||sheet.querySelector('input:active,select:active'))return;
-   polling=true;const id=selected,version=revision,epoch=operationEpoch.get(id)||0;
-   const ownsPoll=()=>dialog.open&&selected===id&&version===revision&&!busy.has(id)&&epoch===(operationEpoch.get(id)||0);
+   polling=true;const context=contextScope,id=selected,version=revision,epoch=operationEpoch.get(id)||0;
+   const ownsPoll=()=>currentContext(context)&&dialog.open&&selected===id&&version===revision&&!busy.has(id)&&epoch===(operationEpoch.get(id)||0);
    try{
-    await bounded(signal=>refreshObserved(id,{signal}));
+    await bounded(signal=>refreshObserved(id,{signal}),undefined,context);
     if(!ownsPoll())return;
     if(lastCommand&&matches(id,lastCommand)){if(analyticsUnconfirmed.has(id)){analyticsCall('verify',analyticsUnconfirmed.get(id),{outcome:'confirmed',verification:'confirmed'});analyticsUnconfirmed.delete(id);}message=finalText(id,lastCommand,true);phase='confirmed';unconfirmed.delete(id);emit(id,message,phase,{retryKind:null});projectFeedback(results.get(id),id);lastCommand=null;}
     if(displaySignature(device(id))!==rendered)render();
    }catch{if(ownsPoll())feedback('暂时无法读取最新状态；可刷新后重试。','warning');}
-   finally{polling=false;}
+   finally{if(currentContext(context))polling=false;}
   }
 
   async function act(id,key,value,controlIntent='details'){
+   const context=contextScope;
    const d=device(id);if(!d)return;
    if(controlIntent==='panel'&&!panelContext(id))return;
-   const drawerRevision=revision,ownsDrawer=()=>dialog.open&&selected===id&&revision===drawerRevision;
+   const drawerRevision=revision,ownsDrawer=()=>currentContext(context)&&dialog.open&&selected===id&&revision===drawerRevision;
    if(d.stateObservation?.status==='stale'){emit(id,'设备状态已过期，请先刷新状态','warning',{retryKind:'read'});if(ownsDrawer())render();return;}
    if(busy.has(id)){recordBlocked(id);trace('blocked_busy',{action:key});if(key==='stop'){queuedStops.add(id);if(controlIntent==='panel')queuedPanelStops.add(id);else queuedPanelStops.delete(id);if(ownsDrawer())feedback('停止指令将在当前请求返回后立即发送。','pending');emit(id,'停止指令将在当前请求返回后立即发送。','pending',{settled:false,retryKind:null});verificationScopes.get(id)?.cancel();}return}
    let command;try{command=model.command(d,key,value)}catch(e){emit(id,e.message,'error',{retryKind:null});if(ownsDrawer())render();return}
@@ -165,19 +177,23 @@
     const result=await bounded(signal=>{
      if(controlIntent==='panel'&&!panelContext(id))throw Object.assign(Error('当前操作界面已关闭'),{panelCancelled:true,rejected:true});
      return request(`/api/ha/services/${command.domain}/${command.service}`,{method:'POST',headers:{'Content-Type':'application/json','X-HomeSense-Interaction':'manual'},body:JSON.stringify(command.body),...(signal?{signal}:{})});
-    });
+    },undefined,context);
+    if(!currentContext(context))return;
     if(result?.ok===false)throw Object.assign(Error('设备请求被拒绝'),{rejected:true});trace('accepted',{traceId,elapsedMs:now()-started});accepted=true;unconfirmed.set(id,command);
     confirmation=verificationScope();verificationScopes.set(id,confirmation);if(queuedStops.has(id))confirmation.cancel();
     if(confirmation.cancelled)throw Object.assign(Error('状态确认被停止操作打断'),{verificationInterrupted:true});
     emit(id,'指令已发送 · 正在确认设备状态','accepted',{settled:false,retryKind:'read'});
     if(ownsDrawer()){lastCommand=command;feedback('指令已发送，等待读取设备状态。','accepted')}
-    await bounded(signal=>refreshObserved(id,{signal}),confirmation);
+    await bounded(signal=>refreshObserved(id,{signal}),confirmation,context);
+    if(!currentContext(context))return;
     // HA service acceptance can precede the integration's state event.
     for(const delay of [200,400,800]){
      if(matches(id,command))break;
-     await bounded(()=>wait(delay),confirmation);
+     await bounded(()=>wait(delay),confirmation,context);
+     if(!currentContext(context))return;
      if(matches(id,command))break;
-     await bounded(signal=>refreshObserved(id,{signal}),confirmation);
+     await bounded(signal=>refreshObserved(id,{signal}),confirmation,context);
+     if(!currentContext(context))return;
     }
     if(ownsDrawer()){const confirmed=matches(id,command);feedback(confirmed?'状态已回读 · '+command.label:'指令已受理 · 设备尚未确认完成',confirmed?'confirmed':'accepted');if(confirmed)lastCommand=null;render()}
     const confirmed=matches(id,command);
@@ -187,6 +203,7 @@
     const resultText=finalText(id,command,confirmed);
     emit(id,resultText,confirmed?'confirmed':'accepted',{retryKind:confirmed?null:'read'});if(ownsDrawer())render();
    }catch(error){
+    if(!currentContext(context))return;
     if(error?.verificationInterrupted){analyticsOutcome=accepted?'accepted':null;trace('verification_interrupted',{traceId,elapsedMs:now()-started});return;}
     if(analyticsAttempt&&!error?.panelCancelled){analyticsCall('error',analyticsAttempt,{error_code:error?.controlTimeout?'HA_TIMEOUT':error?.status===403?'PERMISSION_DENIED':'UNKNOWN',severity:'recoverable'});analyticsFailures.set(id,{handle:analyticsAttempt,goal:analyticsGoal(command),at:now()});if(analyticsFailures.size>256)analyticsFailures.delete(analyticsFailures.keys().next().value);}
     const rejected=!accepted&&(error?.rejected===true||Number.isInteger(error?.status)&&error.status>=400&&error.status<500&&error.status!==408&&error.status!==499);
@@ -198,6 +215,7 @@
     emit(id,resultText,kind,{retryKind:error?.panelCancelled?null:rejected?'action':'read'});
     if(ownsDrawer()){feedback(resultText,kind);render()}
    }finally{
+    if(!currentContext(context))return;
     // One terminal product event per actual attempt; acceptance is not physical completion.
     if(analyticsOutcome){
      if(analyticsAttempt){
@@ -214,8 +232,10 @@
   }
   function open(id){if(!device(id))return;if(typeof root.HomeSenseAnalytics?.beginEvent==='function')trackProduct('device_selected',{device_type:analyticsDomain(model.describe(device(id)).domain),control_surface:'shared_controls'});trackProduct("feature_open",{feature:"device"});revision++;selected=id;lastCommand=unconfirmed.get(id)||null;const result=results.get(id);message=result?.message||'';phase=result?.phase||'';render();if(!dialog.open)root.HomeUI.open(dialog);clearInterval(poll);poll=setInterval(pollState,2000)}
   async function guardedAction(id,key,value,panel=false){
+   const context=contextScope;
    let expectedCommand=null;
    const allowed=()=>{
+    if(!currentContext(context))return false;
     const d=device(id);if(!d)return false;
     if(!panel)return typeof model.quickActionAllowed==='function'?model.quickActionAllowed(d,key,value):d.stateObservation?.status!=='stale'&&model.inlineActions(d).some(a=>a.key===key&&a.value===value);
     if(!panelContext(id)||!model.panelActionAllowed?.(d,key,value))return false;
@@ -231,8 +251,8 @@
    // Stop must remain available while a movement is waiting for confirmation.
    if(key!=='stop'&&unconfirmed.has(id)){
     const originalPending=unconfirmed.get(id),preflightEpoch=operationEpoch.get(id)||0;
-    try{await bounded(signal=>refreshObserved(id,{signal}))}catch{if((operationEpoch.get(id)||0)!==preflightEpoch||unconfirmed.get(id)!==originalPending||busy.has(id))return;emit(id,'暂时无法确认设备状态，请稍后重试','warning',{retryKind:'read'});return}
-    if((operationEpoch.get(id)||0)!==preflightEpoch||unconfirmed.get(id)!==originalPending||busy.has(id)||panel&&!panelContext(id))return;
+    try{await bounded(signal=>refreshObserved(id,{signal}))}catch{if(!currentContext(context)||(operationEpoch.get(id)||0)!==preflightEpoch||unconfirmed.get(id)!==originalPending||busy.has(id))return;emit(id,'暂时无法确认设备状态，请稍后重试','warning',{retryKind:'read'});return}
+    if(!currentContext(context)||(operationEpoch.get(id)||0)!==preflightEpoch||unconfirmed.get(id)!==originalPending||busy.has(id)||panel&&!panelContext(id))return;
     const pending=unconfirmed.get(id);
     const current=device(id),reversing=pending?.domain==='cover'&&current?.available!==false&&current?.stateObservation?.status!=='stale'&&(key==='close'&&current?.state==='opening'||key==='open'&&current?.state==='closing');
     if(pending&&!matches(id,pending)&&!reversing){trace('blocked_unconfirmed');emit(id,'上一条指令尚未确认，正在等待设备回报','warning',{retryKind:'read'});return}
@@ -246,6 +266,7 @@
   function panelAction(id,key,value){return guardedAction(id,key,value,true);}
 
   async function refreshResult(id){
+   const context=contextScope;
    const pending=unconfirmed.get(id),previous=results.get(id),drawerRevision=revision;
    if(!device(id)||!previous)return;
    if(busy.has(id))return;
@@ -255,7 +276,8 @@
    emit(id,'正在刷新设备状态','pending',{startedAt:now(),settled:false,retryKind:null});
    if(dialog.open&&selected===id&&revision===drawerRevision){feedback('正在刷新设备状态','pending');lock(model.describe(device(id)).available);}
    try{
-    await bounded(signal=>refreshObserved(id,{signal}),confirmation);
+    await bounded(signal=>refreshObserved(id,{signal}),confirmation,context);
+    if(!currentContext(context))return;
     const current=device(id);
     if(!current||current.stateObservation?.status==='stale'||current.available===false||['unknown','unavailable'].includes(current.state))throw Error('状态仍不可用');
     const confirmed=pending&&matches(id,pending);
@@ -263,8 +285,8 @@
     const text=confirmed?finalText(id,pending,true):pending?finalText(id,pending,false):'设备状态已刷新';
     emit(id,text,confirmed||!pending?'confirmed':'accepted',{retryKind:pending&&!confirmed?'read':null});
     if(dialog.open&&selected===id&&revision===drawerRevision){feedback(text,confirmed||!pending?'confirmed':'accepted');render();}
-   }catch(error){if(error?.verificationInterrupted)return;const text='暂时无法确认设备状态，请稍后刷新';emit(id,text,'warning',{retryKind:'read'});if(dialog.open&&selected===id&&revision===drawerRevision){feedback(text,'warning');render();}}
-   finally{if(verificationScopes.get(id)===confirmation)verificationScopes.delete(id);busy.delete(id);onBusy(id,false);if(selected===id&&device(id))lock(model.describe(device(id)).available);drainStop(id);}
+   }catch(error){if(!currentContext(context)||error?.verificationInterrupted)return;const text='暂时无法确认设备状态，请稍后刷新';emit(id,text,'warning',{retryKind:'read'});if(dialog.open&&selected===id&&revision===drawerRevision){feedback(text,'warning');render();}}
+   finally{if(!currentContext(context))return;if(verificationScopes.get(id)===confirmation)verificationScopes.delete(id);busy.delete(id);onBusy(id,false);if(selected===id&&device(id))lock(model.describe(device(id)).available);drainStop(id);}
   }
   function retry(id){
    const current=results.get(id);if(!current||busy.has(id))return;
@@ -278,7 +300,18 @@
   }
   dialog.addEventListener('close',()=>{media?.close();clearInterval(poll);poll=null;selected=null;revision++;lastCommand=null});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInterval(poll);else if(dialog.open){clearInterval(poll);if(media)render();poll=setInterval(pollState,2000)}});
-  root.addEventListener?.('homesense-media-context-reset',()=>{media?.close();if(dialog.open)root.HomeUI.close(dialog);});
+  root.addEventListener?.('homesense-media-context-reset',()=>{
+   contextScope.cancel();contextScope=verificationScope();
+   revision++;clearInterval(poll);poll=null;polling=false;selected=null;lastCommand=null;message='';phase='';rendered='';
+   queuedStops.clear();queuedPanelStops.clear();
+   for(const scope of verificationScopes.values())scope.cancel();verificationScopes.clear();
+   for(const id of feedbackTimers.keys())clearFeedbackTimer(id);
+   results.clear();unconfirmed.clear();operationEpoch.clear();
+   for(const attempt of analyticsAttempts.values())analyticsCall('finish',attempt,{outcome:'uncertain',verification:'unconfirmed'});
+   analyticsAttempts.clear();analyticsUnconfirmed.clear();analyticsFailures.clear();analyticsBlocked.clear();
+   const oldBusy=[...busy];busy.clear();for(const id of oldBusy)onBusy(id,false);
+   media?.close();if(dialog.open)root.HomeUI.close(dialog);
+  });
   return {open,toggle,quickAction,panelAction,retry,refreshResult,result:id=>{const record=results.get(id);return record?{...record,value:Array.isArray(record.value)?[...record.value]:record.value}:null},icon,describe:model.describe,isBusy:id=>busy.has(id)};
  }
  root.DeviceControls={create,icon,reportedFacts};

@@ -15,7 +15,8 @@ function older(incoming, prior) {
   return a.padEnd(digits, '0') < b.padEnd(digits, '0');
 }
 export function observeCatalog(incoming, { receivedAt = Date.now(), previous } = {}) {
-  const priorById = new Map((previous?.devices || []).map(d => [d.entity_id, d]));
+  const sameSource = incoming.sourceRevision === previous?.sourceRevision;
+  const priorById = new Map((sameSource ? previous?.devices || [] : []).map(d => [d.entity_id, d]));
   return { ...incoming, observation: { receivedAt, failedAt: null },
     devices: (incoming.devices || []).map(device => {
       const prior = priorById.get(device.entity_id);

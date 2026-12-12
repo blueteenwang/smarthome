@@ -98,3 +98,10 @@ test('page chrome outside the canvas does not consume a device focus target',()=
  workspace.classList={contains:name=>name==='h3-workspace'};workspace.append(f.host);workspace.append(above);workspace.querySelectorAll=()=>[above];
  assert.deepEqual(visibleWorkspaceRects(f.host),[]);
 });
+
+test('panel size survives fold and redraw, but a new selection resets expansion without replacing inputs',()=>{
+ const f=fixture(),toggle=new InspectorToggle(f),input=f.node();input.value='Synthetic unapplied';f.panel.append(input);const selection={type:'room',id:'synthetic-room',openingIndex:0};
+ toggle.sync(selection);assert.equal(toggle.sizeButton.attributes['aria-expanded'],'false');toggle.sizeButton.onclick();assert.equal(f.panel.attributes['data-expanded'],'true');assert.equal(toggle.sizeButton.attributes['aria-expanded'],'true');
+ toggle.fold();toggle.restore();toggle.sync({...selection});assert.equal(f.panel.attributes['data-expanded'],'true');assert.equal(input.value,'Synthetic unapplied');assert.ok(f.panel.children.includes(input));
+ toggle.sync({...selection,openingIndex:1});assert.equal(f.panel.attributes['data-expanded'],'false');assert.equal(toggle.sizeButton.attributes['aria-expanded'],'false');assert.equal(input.value,'Synthetic unapplied');
+});

@@ -1,3 +1,4 @@
+import * as inspectorTasks from '../home3d/workspace-panels.mjs';
 import * as fridgeBinding from '../home3d/fridge-binding.mjs';
 import * as lightCircuit from '../home3d/light-circuit.mjs';
 import * as laundryPolicy from '../home3d/laundry-groups.mjs';
@@ -13,7 +14,7 @@ import {devicePanelMarkup,bindDevicePanelControls,syncDevicePanelControls} from 
 import {furnitureSizeMarkup,bindFurnitureSize} from '../home3d/furniture-size-editor.mjs';
 import {lightEditorMarkup,bindLightEditor} from '../home3d/light-editor.mjs';
 const source=fs.readFileSync('home3d/app.mjs','utf8');
-const realm=vm.createContext({...fridgeBinding,...lightCircuit,...laundryPolicy,HomeLayout,DeviceModel,FurnitureLibrary,resolvedDeviceModel,devicePanelMarkup,bindDevicePanelControls,syncDevicePanelControls,furnitureSizeMarkup,bindFurnitureSize,lightEditorMarkup,bindLightEditor,appearanceColor:(_id,appearance)=>appearance.color||'#aabbcc'});
+const realm=vm.createContext({...inspectorTasks,...fridgeBinding,...lightCircuit,...laundryPolicy,HomeLayout,DeviceModel,FurnitureLibrary,resolvedDeviceModel,devicePanelMarkup,bindDevicePanelControls,syncDevicePanelControls,furnitureSizeMarkup,bindFurnitureSize,lightEditorMarkup,bindLightEditor,appearanceColor:(_id,appearance)=>appearance.color||'#aabbcc'});
 vm.runInContext(source.replace(/^import[\s\S]*?;\n/gm,'').replace('export class Home3DApp','class Home3DApp')+'\nglobalThis.App=Home3DApp;',realm);
 function fixture({edit=true,kind='climate',available=true}={}){
  const device={entity_id:kind+'.synthetic_polish',state:available?'off':'unavailable',available,attributes:{friendly_name:'Synthetic fixture',device_class:kind==='media_player'?'tv':undefined,supported_features:128+256+16384,temperature:24,min_temp:16,max_temp:30,hvac_modes:['off','cool']}};

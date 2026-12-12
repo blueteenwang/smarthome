@@ -874,7 +874,7 @@ export class HomeScene {
       const view=this.interiorView;view.touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});
       if(view.touchPoints.size>=2){const [a,b]=[...view.touchPoints.values()];view.pinch={distance:Math.hypot(a.x-b.x,a.y-b.y),fov:this.camera.fov,x:(a.x+b.x)/2,y:(a.y+b.y)/2};view.gesture=null;if(this.pointer)this.pointer.moved=true;this.renderer.domElement.setPointerCapture?.(e.pointerId);return;}
     }
-    if(e.isPrimary===false){this.deviceTap=null;if(this.pointer)this.pointer.moved=true;return;}
+    if(e.isPrimary===false){if(e.pointerType==='touch'&&this.drag)this.cancelDrag();this.deviceTap=null;if(this.pointer)this.pointer.moved=true;return;}
     if (e.button !== 0 || e.isPrimary===false || this.pointer) return;
     this.pointer = { id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,at:performance.now() };
     this.renderer.domElement.setPointerCapture(e.pointerId);
@@ -2185,9 +2185,9 @@ export class HomeScene {
     if(changed){this.renderDirty=true;if(before!==profile.amount)this.shadowDirty=true;}
     return changed;
   }
-  setActive(active) {
-    if(!active)this.cancelInteriorEntry();
-    if(!active&&this.interiorView)this.exitInterior();
+  setActive(active,{preserveInterior=false}={}) {
+    if(!active){this.cancelInteriorEntry();if(this.pointer||this.drag||this.interiorView)this.cancelDrag();}
+    if(!active&&this.interiorView){this.cancelWaypointNavigation();if(!preserveInterior)this.exitInterior();}
     this.presenceOverlay?.setActive(active);
     this.cameraActors?.setActive(active);
     if(!active){this.roomLighting?.setPreview?.(null);this.clearTelevisionPreview('inactive');}

@@ -1,3 +1,4 @@
+import * as inspectorTasks from '../home3d/workspace-panels.mjs';
 import * as fridgeBinding from '../home3d/fridge-binding.mjs';
 import * as lightCircuit from '../home3d/light-circuit.mjs';
 import * as FurnitureLibrary from '../home3d/furniture-library.mjs';
@@ -24,7 +25,7 @@ const {furnishingObject, tintFurniture, disposeTree} = await import(pathToFileUR
 test.after(() => fs.rmSync(dir, {recursive: true, force: true}));
 globalThis.HomeLayout = Layout;
 const strip = text => text.replace(/^import[\s\S]*?;\n/gm, '').replace('export class Home3DApp', 'class Home3DApp').replace('export class HomeScene', 'class HomeScene');
-const context = vm.createContext({...fridgeBinding,...lightCircuit,HomeLayout:{...Layout,validate:value=>Layout.validate(JSON.parse(JSON.stringify(value)))},FurnitureLibrary, structuredClone, console, THREE, reconcileSave, lightEditorMarkup, bindLightEditor, furnitureSizeMarkup, bindFurnitureSize});
+const context = vm.createContext({...inspectorTasks,...fridgeBinding,...lightCircuit,HomeLayout:{...Layout,validate:value=>Layout.validate(JSON.parse(JSON.stringify(value)))},FurnitureLibrary, structuredClone, console, THREE, reconcileSave, lightEditorMarkup, bindLightEditor, furnitureSizeMarkup, bindFurnitureSize});
 vm.runInContext('(()=>{' + strip(fs.readFileSync(path.join(root, 'home3d/scene.mjs'), 'utf8')) + '\nglobalThis.Scene=HomeScene;})();', context);
 vm.runInContext('(()=>{' + strip(fs.readFileSync(path.join(root, 'home3d/app.mjs'), 'utf8')) + '\nglobalThis.App=Home3DApp;})();', context);
 function room() {return {id: 'synthetic-color-room', name: 'Synthetic room', spaceId: null, x: 0, z: 0,

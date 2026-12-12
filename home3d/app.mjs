@@ -1,3 +1,4 @@
+import {EditorToolbar} from './editor-toolbar.mjs';
 import {fridgeFurnitureRecord,fridgeBindingGroup,fridgeBindingCatalog,boundFridgeEntities} from './fridge-binding.mjs';
 import {fridgePanel,syncFridgePanel} from './fridge-panel.mjs';
 import {createBindingPicker} from './binding-picker.mjs';
@@ -37,7 +38,8 @@ import {resolveAirerLight} from './airer-link.mjs';
 import {roomPresence} from './spatial-presence.mjs';
 import {furnitureSizeMarkup,bindFurnitureSize} from './furniture-size-editor.mjs';
 import {captureFurnitureDrag,furnitureMove,furnitureGuides,duplicateFurnitureLayout,furnitureHint} from './furniture-editor.mjs';
-import {feedbackMarkup} from './device-action-feedback.mjs';
+import {feedbackMarkup,operationFeedbackSelection,operationFeedbackMarkup} from './device-action-feedback.mjs';
+import {spatialDeviceNavigationTarget} from './spatial-device-navigation.mjs';
 import {snapVertex,snapDrawPoint} from './modeling-snap.mjs';
 import {PlanCalibrationDialog} from "./plan-calibration-dialog.mjs";
 import {calibrateLayout} from "./plan-calibration.mjs";
@@ -56,7 +58,7 @@ import {
 } from "./display-policy.mjs";
 import { appearanceColor } from "./objects.mjs";
 import {DeviceAnchorOverlay,selectedAnchorGeometry} from "./device-anchor.mjs";
-import {InspectorToggle,visibleWorkspaceRects,workspaceFocusPoint} from "./workspace-panels.mjs";
+import {InspectorToggle,visibleWorkspaceRects,workspaceFocusPoint,captureInspectorScroll,restoreInspectorScroll,restorePropertyInputs,syncPropertyActions} from "./workspace-panels.mjs";
 import {DeviceRotationControl} from "./device-rotation.mjs";
 import {screenDirectionOffset} from "./object-translation.mjs";
 import {lightEditorMarkup, bindLightEditor} from "./light-editor.mjs";
@@ -730,7 +732,7 @@ export class Home3DApp {
     else this.layoutSchemes?.resume();
     this.rotationControl?.sync();
     this.projectCatalog();
-    this.scene?.setActive(active && !document.hidden);
+    this.scene?.setActive(active && !document.hidden,{preserveInterior:active && document.hidden});
     this.experience?.setActive(active);
     if(!this.experience)this.cameraSpatial?.setActive(active);
     if (active) {
@@ -801,10 +803,10 @@ export class Home3DApp {
     let dialog=this.performanceDialog;
     if(!dialog){
       dialog=document.createElement('dialog');dialog.className='hs-dialog hs-task-dialog';dialog.setAttribute('aria-label','卡顿诊断');
-      dialog.innerHTML='<div class="hs-dialog-header"><h2>卡顿诊断</h2><button type="button" data-perf-close aria-label="关闭卡顿诊断">×</button></div><div class="hs-dialog-body"><p>仅在本机记录最近一次操作的耗时，不包含设备标识、画面或网络地址。</p><p data-perf-state role="status"></p><p data-perf-hint></p><p data-perf-copy-state role="status"></p><label>可复制的诊断报告<textarea data-perf-report readonly rows="14" style="display:block;width:100%;max-width:100%;box-sizing:border-box;font-size:13px" spellcheck="false"></textarea></label><p>开始记录后，连续拖动视角、双指缩放几秒，等卡顿出现，再点工具栏的“卡顿诊断”查看报告。也可记录设备操作。</p></div><footer class="hs-dialog-footer"><button type="button" data-perf-copy>复制报告</button><button type="button" data-perf-read>刷新报告</button><button type="button" data-perf-start class="hs-primary">开始记录并返回3D</button><button type="button" data-perf-close>关闭</button></footer>';
+      dialog.innerHTML='<div class="hs-dialog-header"><h2>卡顿诊断</h2><button type="button" data-perf-close aria-label="关闭卡顿诊断">×</button></div><div class="hs-dialog-body"><p>仅在本机记录最近一次操作的耗时，不包含设备标识、画面或网络地址。</p><p data-perf-state role="status"></p><p data-perf-hint></p><p data-perf-copy-state role="status"></p><label>可复制的诊断报告<textarea data-perf-report readonly rows="14" style="display:block;width:100%;max-width:100%;box-sizing:border-box;font-size:13px" spellcheck="false"></textarea></label><p>开始记录后，连续拖动视角、双指缩放几秒，等卡顿出现，再点工具栏中的“卡顿诊断”查看报告（浏览时在“更多”里）。也可记录设备操作。</p></div><footer class="hs-dialog-footer"><button type="button" data-perf-copy>复制报告</button><button type="button" data-perf-read>刷新报告</button><button type="button" data-perf-start class="hs-primary">开始记录并返回3D</button><button type="button" data-perf-close>关闭</button></footer>';
       document.body.append(dialog);this.performanceDialog=dialog;
       for(const button of dialog.querySelectorAll('[data-perf-close]'))button.onclick=()=>HomeUI.close(dialog);
-      dialog.querySelector('[data-perf-start]').onclick=()=>{if(this.scene?.active===false){this.renderPerformanceDiagnostics();return;}this.scene?.startPerformanceCapture?.({restart:true});this.performanceOperation=null;HomeUI.close(dialog);this.status('正在本机记录，请拖动、缩放几秒后再点工具栏的卡顿诊断。');};
+      dialog.querySelector('[data-perf-start]').onclick=()=>{if(this.scene?.active===false){this.renderPerformanceDiagnostics();return;}this.scene?.startPerformanceCapture?.({restart:true});this.performanceOperation=null;HomeUI.close(dialog);this.status('正在本机记录，请拖动、缩放几秒后再点工具栏中的卡顿诊断（浏览时在更多里）。');};
       dialog.querySelector('[data-perf-read]').onclick=()=>this.renderPerformanceDiagnostics();
       dialog.querySelector('[data-perf-copy]').onclick=()=>this.copyPerformanceReport();
     }
@@ -823,7 +825,7 @@ export class Home3DApp {
   renderPerformanceDiagnostics() {
     const dialog=this.performanceDialog,summary=this.scene?.getPerformanceSummary?.();if(!dialog||!summary)return;
     dialog.querySelector('[data-perf-state]').textContent=summary.status==='idle'?'尚无操作记录。':summary.status==='recording'?'正在记录；打开诊断时会暂停被遮挡的3D绘制。':'最近一次记录已完成。';
-    const canRecord=this.scene?.active!==false;dialog.querySelector('[data-perf-start]').disabled=!canRecord;dialog.querySelector('[data-perf-hint]').textContent=canRecord?'拖动或双指缩放后，点工具栏的卡顿诊断返回。':'当前3D画面未运行，请先切回3D再开始记录；已有报告仍可复制。';
+    const canRecord=this.scene?.active!==false;dialog.querySelector('[data-perf-start]').disabled=!canRecord;dialog.querySelector('[data-perf-hint]').textContent=canRecord?'拖动或双指缩放后，点工具栏中的卡顿诊断返回（浏览时在更多里）。':'当前3D画面未运行，请先切回3D再开始记录；已有报告仍可复制。';
     const names={catalogProjectionMs:'设备同步投影总耗时（毫秒）',catalogFilterMs:'设备目录整理（毫秒）',deviceProjectionMs:'设备模型更新（毫秒）',catalogDomMs:'设备界面更新（毫秒）',activeFrameGapMs:'连续活动帧回调间隔（毫秒）',activeRenderGapMs:'连续活动绘制间隔（毫秒）',inputFrameGapMs:'连续拖动缩放帧回调间隔（毫秒）',inputRenderGapMs:'连续拖动缩放绘制间隔（毫秒）',programs:'着色器程序数',longTaskMs:'主线程长任务（毫秒）',renderGapMs:'全程绘制间隔（毫秒，含静止和弹窗等待）',frameGapMs:'全程帧回调间隔（毫秒，含等待）',updateMs:'场景更新（毫秒）',lightingMs:'灯光计算（毫秒）',shadowMs:'阴影计算（毫秒）',renderMs:'画面绘制提交（毫秒）',labelsMs:'标签投影（毫秒）',drawCalls:'绘制调用数',triangles:'三角形数'};
     const lines=['本机卡顿诊断','记录状态：'+({idle:'尚未记录',recording:'记录中',complete:'已完成'}[summary.status]||'未知'),'记录时长：'+Math.round(summary.durationMs||0)+' 毫秒','采样数：'+(summary.samples||0)+'，绘制帧：'+(summary.renderedFrames||0)];
     if(this.performanceOperation){const op=this.performanceOperation;lines.push('控制等待：'+(op.durationMs===null?'尚未结束':Math.round(op.durationMs)+' 毫秒')+'，收到状态更新：'+op.updates);}
@@ -845,14 +847,14 @@ export class Home3DApp {
     this.refreshing = true;
     try {
       const incoming = await this.api("/api/home3d/catalog");
-      if(incoming.sourceRevision!==this.catalogSource.sourceRevision){if(this.catalogSource.sourceRevision)globalThis.dispatchEvent?.(new CustomEvent("homesense-media-context-reset"));this.objectDialog?.close?.({restoreFocus:false});if(this.catalogSource.sourceRevision)this.experience?.context?.fail();}
+      if(incoming.sourceRevision!==this.catalogSource.sourceRevision){this.pendingDeviceObservations=null;this.deviceFeedback?.clear();this.deviceChanges?.reset();if(this.catalogSource.sourceRevision)globalThis.dispatchEvent?.(new CustomEvent("homesense-media-context-reset"));this.objectDialog?.close?.({restoreFocus:false});if(this.catalogSource.sourceRevision)this.experience?.context?.fail();}
       this.catalogSource=observeCatalog(incoming,{previous:this.catalogSource});
-      this.projectCatalog();
+      if(this.active!==false&&!document.hidden){this.projectCatalog();this.renderDeviceResult?.();}
       this.experience?.context?.invalidate();
       if (feedback || this.statusSource === "catalog") this.status("设备状态已同步。", false, "catalog");
     } catch (e) {
       if (e.name === "AbortError") return;
-      this.catalogSource=failObservation(this.catalogSource);this.projectCatalog();
+      this.catalogSource=failObservation(this.catalogSource);if(this.active!==false&&!document.hidden)this.projectCatalog();
       if (feedback || !this.statusError || this.statusSource === "catalog")
         this.status((e.code === "REQUEST_TIMEOUT" ? "设备状态读取超时" : "设备状态读取失败") + "，旧值仅供参考，当前状态待确认。可从更多操作重试同步设备状态。", true, "catalog");
     } finally {
@@ -860,9 +862,10 @@ export class Home3DApp {
     }
   }
   scheduleDeviceProjection() {
-    if(!this.active || document.hidden || typeof requestAnimationFrame!=='function'){this.projectCatalog();return;}
+    if(this.active===false || document.hidden)return;
+    if(typeof requestAnimationFrame!=='function'){this.projectCatalog();return;}
     if(this.deviceProjectionFrame!=null)return;
-    this.deviceProjectionFrame=requestAnimationFrame(()=>{this.deviceProjectionFrame=null;this.projectCatalog();});
+    this.deviceProjectionFrame=requestAnimationFrame(()=>{this.deviceProjectionFrame=null;if(this.active!==false&&!document.hidden)this.projectCatalog();});
   }
   projectCatalog() {
     if(this.deviceProjectionFrame!=null){cancelAnimationFrame(this.deviceProjectionFrame);this.deviceProjectionFrame=null;}
@@ -1061,13 +1064,13 @@ export class Home3DApp {
     this.updateHouseholdContext?.(this.householdState,{stale:this.householdStale!==false});
   }
   renderButtons() {
+    this.root.dataset.edit = String(this.edit);
     try{this.partitionReanchors?.discardUndone?.(this.layout);}catch(error){this.status(error.message,true);}
     this.syncWallTopologyButton?.();
     this.syncInteriorViewButton?.();
     const positionButton=this.el("positionPick");if(positionButton)positionButton.disabled=this.busy||Boolean(this.drawing)||Boolean(this.previewInfo)||!this.layout.rooms.length||Boolean(this.edit&&!this.scene?.setEditNavigation);
     this.syncEditNavigationControls?.();
     this.syncFamilyControls?.();
-    this.root.dataset.edit = String(this.edit);
     this.el("planVisible").hidden = !this.layout.plan;
     this.el("planVisible").disabled = false;
     this.el("planVisible").setAttribute(
@@ -1108,6 +1111,14 @@ export class Home3DApp {
     this.drawingTools?.update({drawing:this.drawing,busy:this.busy});
     this.el("empty").hidden = Boolean(this.layout.rooms.length || this.layout.plan || this.drawing);
     this.syncFamilyViewTools?.();
+    if(this.familyNavigationBound!==true)this.syncEditorToolbar(this.edit);
+  }
+  syncEditorToolbar(edit=this.edit,{preserveOpen=false}={}) {
+    const actions=this.root?.querySelector?.(".h3-actions"),menu=this.el("menu"),more=this.el("more");
+    if(!actions||!menu||!more)return;
+    if(!this.editorToolbar&&!edit)return;
+    this.editorToolbar ||= new EditorToolbar({root:this.root,actions,menu,more,resolve:key=>this.el(key),isEditing:()=>this.edit});
+    this.editorToolbar.sync(edit,{preserveOpen});
   }
   syncFamilyViewTools() {
     if(this.familyNavigationBound!==true)return;
@@ -1120,6 +1131,8 @@ export class Home3DApp {
     this.syncViewportLayout();
   }
   syncSpaceToolbar() {
+    const editMenuOpen=Boolean(this.edit&&this.editorToolbar?.active&&!this.el("menu")?.hidden);
+    this.syncEditorToolbar(false,{preserveOpen:this.edit});
     if(this.familyNavigationBound!==true)return;
     const doc=this.root.ownerDocument||globalThis.document,workspace=this.root.querySelector?.('.h3-workspace');
     if(!workspace?.prepend||!doc?.createElement)return;
@@ -1152,21 +1165,37 @@ export class Home3DApp {
       node.addEventListener('click',event=>{const button=event.target.closest?.('button');if(button===this.el('lightingAppearance')&&!node.querySelector('.h3-space-more-menu').contains(button))this.spaceToolbar.directLightingTrigger=button;if(button&&node.querySelector('.h3-space-more-menu').contains(button)){this.spaceToolbar.returnFocus=true;close(more);}});
       node.querySelector('[data-space-devices]').onclick=()=>{
         if(this.busy||this.familyTransition||this.edit)return;
+        more.open=false;views.open=false;
         const experience=this.experience,list=experience?.q?.('.rx-devices');
         if(experience?.roomId&&experience.mode!=='3d'&&list){list.open=!list.open;if(list.open){experience.renderDevices?.();list.scrollIntoView?.({block:'nearest',behavior:'smooth'});list.querySelector('summary')?.focus();}}
         else this.openDeviceSearch();
       };
     }
     const state=this.spaceToolbar,enabled=!this.edit&&!this.previewInfo;
+    const toolbarFocus=doc.activeElement&&state.node.contains(doc.activeElement)?doc.activeElement:null;
     this.root.dataset.unifiedToolbar=String(enabled);state.node.hidden=!enabled;
     const restore=()=>{
       state.views.open=false;state.more.open=false;this.experience?.context?.closeDetails?.();this.experience?.context?.setCompactChrome?.(false);
       for(const [node,marker] of state.moves)if(marker.parentNode)marker.after(node);
       for(const [node,hidden] of state.hidden)node.hidden=hidden;
       state.hidden.clear();const menu=this.el('menu');if(menu)menu.hidden=true;
+      if(toolbarFocus&&!doc.querySelector?.('dialog[open],[aria-modal="true"]')){
+        const target=[toolbarFocus,this.el('edit'),this.el('immersive')].find(node=>node&&!node.hidden&&!node.disabled&&!node.closest?.('[hidden]')&&node.checkVisibility?.()!==false);
+        target?.focus?.({preventScroll:true});
+      }
     };
-    if(!enabled){restore();const immersive=this.el('immersive');if(immersive)immersive.textContent=this.root.dataset.immersive==='true'?'退出沉浸':'沉浸视图';return;}
-    const move=(node,parent)=>{if(!node||!parent)return;if(!state.moves.has(node)){const marker=doc.createComment('space toolbar control');node.before(marker);state.moves.set(node,marker);}if(node.parentNode!==parent)parent.append(node);};
+    if(!enabled){restore();this.syncEditorToolbar(this.edit);if(editMenuOpen){this.el('menu').hidden=false;this.el('more').setAttribute('aria-expanded','true');}const immersive=this.el('immersive');if(immersive)immersive.textContent=this.root.dataset.immersive==='true'?'退出沉浸':'沉浸视图';return;}
+    const move=(node,parent)=>{
+      if(!node||!parent)return;
+      if(!state.moves.has(node)){const marker=doc.createComment('space toolbar control');node.before(marker);state.moves.set(node,marker);}
+      if(node.parentNode===parent)return;
+      const focused=doc.activeElement&&(doc.activeElement===node||node.contains?.(doc.activeElement))?doc.activeElement:null;
+      parent.append(node);
+      if(focused&&!doc.querySelector?.('dialog[open],[aria-modal="true"]')){
+        if(parent===state.node.querySelector('.h3-space-more-menu')&&!state.more.open)state.more.querySelector('summary')?.focus?.({preventScroll:true});
+        else focused.focus?.({preventScroll:true});
+      }
+    };
     const hide=(node,hidden)=>{if(!node)return;if(!state.hidden.has(node))state.hidden.set(node,node.hidden);node.hidden=hidden;};
     const view=this.familyPresentation||(this.experience?.mode==='3d'?'plan':this.experience?.mode)||'plan',plan=view==='plan'||view==='3d';
     const viewMenu=state.node.querySelector('.h3-space-view-menu'),moreMenu=state.node.querySelector('.h3-space-more-menu');
@@ -1177,11 +1206,11 @@ export class Home3DApp {
     const viewSummary=state.views.querySelector?.('summary');if(viewSummary&&viewSummary.textContent!=='显示')viewSummary.textContent='显示';
     state.views.hidden=!plan;
     const quick=state.node.querySelector('[data-space-quick]'),medium=state.medium?.matches===true,wide=state.wide?.matches===true;
-    move(state.node.querySelector('[data-space-devices]'),medium?quick:moreMenu);
+    move(state.node.querySelector('[data-space-devices]'),quick);
     move(this.el('lightingAppearance'),medium?quick:moreMenu);hide(this.el('lightingAppearance'),!plan);state.node.querySelector('[data-space-lighting]').hidden=true;
     move(this.el('immersive'),medium?state.node.querySelector('[data-space-immersive]'):moreMenu);state.node.querySelector('[data-space-immersive]').hidden=!medium;
     const immersive=this.el('immersive');if(immersive){const active=this.root.dataset.immersive==='true';immersive.textContent=active?'↙':'⛶';immersive.title=active?'退出沉浸视图':'进入沉浸视图';}
-    const diagnostics=state.node.querySelector('[data-space-diagnostics]');move(this.el('performance'),plan?diagnostics:moreMenu);if(diagnostics)diagnostics.hidden=!plan;hide(this.el('performance'),false);
+    const diagnostics=state.node.querySelector('[data-space-diagnostics]');move(this.el('performance'),moreMenu);if(diagnostics)diagnostics.hidden=true;hide(this.el('performance'),false);
     move(this.el('schemes'),moreMenu);move(this.el('edit'),wide&&plan?quick:moreMenu);move(this.el('menu'),moreMenu);
     if(this.el('menu'))this.el('menu').hidden=false;
     move(this.el('cut'),viewMenu);hide(this.el('cut'),!plan);
@@ -1683,23 +1712,29 @@ export class Home3DApp {
     this.renderRoomDeviceFeedback();
     this.experience?.renderFeedback?.();
     if(!this.deviceResult)return;
-    let id=!this.edit&&this.selected?.type==='device'?this.selected.id:null;
-    const group=id&&laundryGroups(this.catalog.devices).find(g=>g.members.some(d=>d.entity_id===id));
-    const latest=group&&group.members.map(d=>this.deviceFeedback?.get(d.entity_id)).filter(Boolean).sort((a,b)=>(b.at||0)-(a.at||0)).find(result=>feedbackMarkup(result,this.catalog.devices.find(d=>d.entity_id===result.id),{operation:true}));
-    if(latest)id=latest.id;
-    const result=id&&this.deviceFeedback?.get(id),device=this.catalog.devices.find(device=>device.entity_id===id);
-    const markup=result?feedbackMarkup(result,device,{operation:true}):'';
+    const selectedId=!this.edit&&this.selected?.type==='device'?this.selected.id:null;
+    const group=selectedId&&laundryGroups(this.catalog.devices).find(g=>g.members.some(d=>d.entity_id===selectedId));
+    const selection=this.edit?null:operationFeedbackSelection(this.deviceFeedback,this.catalog.devices,{selectedIds:group?group.members.map(device=>device.entity_id):selectedId?[selectedId]:[]});
+    const id=selection?.record?.id,markup=operationFeedbackMarkup(selection);
+    this.deviceResult.dataset.detached=String(Boolean(selection?.detached));
     this.deviceResult.hidden=!markup;
     if(!markup){this.deviceResult.replaceChildren();return;}
     const panel=this.el('inspector'),body=this.el('properties');
-    const inline=panel&&!panel.hidden&&body;
+    const inline=panel&&!panel.hidden&&body&&!selection?.detached;
     this.deviceResult.dataset.inline=String(!!inline);
     if(inline){
       const actions=body.querySelector('.device-inline-actions');
       if(this.deviceResult.parentElement!==body){if(actions)actions.after(this.deviceResult);else body.append(this.deviceResult);}
+    }else if(selection?.detached){
+      const stage=this.root.querySelector('.h3-stage-shell');
+      if(this.deviceResult.parentElement!==stage.parentElement||this.deviceResult.nextElementSibling!==stage)stage.before(this.deviceResult);
     }else if(this.deviceResult.parentElement!==this.root.querySelector('.h3-stage-shell'))this.root.querySelector('.h3-stage-shell').append(this.deviceResult);
     if(this.deviceResult.innerHTML===markup){const retry=this.deviceResult.querySelector('[data-device-result-retry]');if(retry)retry.disabled=this.controlBusy.has(id);return;}
     this.deviceResult.innerHTML=markup;
+    this.deviceResult.querySelector('[data-device-result-open]')?.addEventListener('click',()=>{
+      if(this.edit||this.busy||this.experience?.overlayEditor?.active||!this.catalog.devices.some(device=>device.entity_id===id))return;
+      this.select({type:'device',id});
+    });
     this.deviceResult.querySelector('[data-device-result-retry]')?.addEventListener('click',()=>{
       if(this.edit||this.busy||this.experience?.overlayEditor?.active)return;
       window.dispatchEvent(new CustomEvent('homesense-device-result-retry',{detail:{id}}));
@@ -1822,6 +1857,19 @@ export class Home3DApp {
     if(this.selected.id===id)return true;
     return laundryGroups(this.catalog.devices).some(group=>group.members.some(d=>d.entity_id===this.selected.id)&&group.members.some(d=>d.entity_id===id));
   }
+  showSpatialDevice(id) {
+    if(!this.active||this.edit||this.busy||this.familyTransition)return false;
+    if(this.experience?.overlayEditor?.active&&!this.experience.overlayEditor.canLeave())return false;
+    const target=spatialDeviceNavigationTarget(this.catalog,this.layout,id);
+    if(!target)return false;
+    // Cameras keep their explicit live-view flow; navigating other devices never actuates.
+    if(id.startsWith('camera.'))return this.activateDevice(id);
+    if(this.select({type:'device',id:target.id})!==true)return false;
+    if(this.inspectorToggle?.collapsed)this.inspectorToggle.restore();
+    if(target.focusId)this.locateDevice(target.focusId);
+    else this.status('设备尚未定位，仍可在此查看状态与使用已提供的控制。');
+    return true;
+  }
   openControl(id, { quick = false, action, panelAction } = {}) {
     if(this.familyNavigationBound&&this.familyTransition)return false;
     if(panelAction&&['room','furniture'].includes(this.selected?.type)&&!this.furnitureOwnsAppliance(id)&&(panelAction.key!=='power'||panelAction.value!==undefined))return false;
@@ -1884,6 +1932,7 @@ export class Home3DApp {
     if(!edit)this.objectDialog?.close?.({restoreFocus:false});
     if(edit&&!this.edit){this.resetAnalyticsEdit?.();this.trackProduct?.('feature_open',{feature:'layout'});}
     this.edit = edit;
+    this.root.dataset.edit = String(this.edit);
     if(edit){this.root.querySelector('.h3-family-empty')?.remove();this.root.dataset.familyUnmodeled='false';}
     this.root.dataset.spacesOpen = String(edit);
     this.scene?.setEdit(edit);
@@ -2011,11 +2060,12 @@ export class Home3DApp {
     const panel = this.el("inspector"),
       body = this.el("properties"),
       s = this.selected;
+    const inspectorScroll=captureInspectorScroll(body);
     if (this.lightPreviewId && (!this.edit || s?.type!=="device" || s.id!==this.lightPreviewId)) this.clearLightPreview();
     panel.dataset.opening=String(this.edit&&s?.type==='room'&&Number.isInteger(s.openingIndex));
     panel.hidden = !s;
-    if (!s) {this.inspectorToggle?.sync(null);this.syncRoomCardPanel();return;}
-    if(this.edit&&s.type==='room'&&Number.isInteger(s.openingIndex)){this.renderOpeningProperties(body,s);return;}
+    if (!s) {this.inspectorToggle?.sync(null);this.syncRoomCardPanel();restoreInspectorScroll(body,null,inspectorScroll);return;}
+    if(this.edit&&s.type==='room'&&Number.isInteger(s.openingIndex)){this.renderOpeningProperties(body,s);restoreInspectorScroll(body,s,inspectorScroll);return;}
     let html = "";
     const field = (key, label, value, min = -80, max = 80, step = 0.1) =>
       `<label>${label}<input data-prop="${key}" type="number" value="${value}" min="${min}" max="${max}" step="${step}"></label>`;
@@ -2186,7 +2236,7 @@ export class Home3DApp {
     }
     if (this.edit && html.includes("data-prop"))
       html +=
-        '<div class="h3-editor-actions"><small>应用到草稿，再保存布局</small><button type="button" data-apply-properties class="h3-primary">应用属性</button></div>';
+        '<div class="h3-editor-actions"><small>应用到草稿，再保存布局</small><button type="button" data-cancel-properties disabled>取消输入</button><button type="button" data-apply-properties class="h3-primary" disabled>应用属性</button></div>';
     const deviceSettingsWasOpen = !this.edit && s.type==='device' && this.deviceSettingsSelection===s.id && body.querySelector(".h3-device-settings")?.open;
     this.deviceSettingsSelection = !this.edit && s.type==='device' ? s.id : null;
     const lightAdvancedWasOpen = body.querySelector("[data-light-advanced]")?.open;
@@ -2301,12 +2351,14 @@ export class Home3DApp {
         (input) => input.value !== this.propertyValues.get(input.dataset.prop),
       );
       this.renderButtons();
+      syncPropertyActions(body,{pending:this.pendingProperties,busy:this.busy});
       if(event.target.matches('[data-angle-number]')){
         if(slider)slider.value=event.target.value;
         this.previewAngle(event.target.value.trim()===''?NaN:Number(event.target.value));
       }
     };
     body.querySelector('[data-prop="spaceId"]')?.addEventListener('change',event=>body.oninput(event));
+    body.querySelector('[data-cancel-properties]')?.addEventListener('click',()=>this.cancelPropertyInputs());
     body
       .querySelector("[data-apply-properties]")
       ?.addEventListener("click", () => this.applyProperties());
@@ -2333,7 +2385,9 @@ export class Home3DApp {
             id: button.dataset.furnitureSelect,
           })),
     );
-    body.querySelectorAll('[data-room-device-control]').forEach(button=>button.onclick=()=>{const id=button.dataset.roomDeviceControl;if(!this.edit&&s.type==='room'&&(!body.contains(button)||this.selected?.type!=='room'||this.selected.id!==s.id||!this.roomOwnsDevice(id)))return;this.openControl(id);});
+    const detailSource=this.catalogSource?.sourceRevision;
+    const ownsDetailButton=button=>this.active!==false&&!this.busy&&!this.familyTransition&&body.contains(button)&&button.isConnected!==false&&this.selected?.type===s.type&&this.selected?.id===s.id&&this.catalogSource?.sourceRevision===detailSource;
+    body.querySelectorAll('[data-room-device-control]').forEach(button=>button.onclick=()=>{const id=button.dataset.roomDeviceControl;if(!ownsDetailButton(button))return;if(this.edit)return this.openControl(id);if(s.type!=='room'||!this.roomOwnsDevice(id))return;this.showSpatialDevice(id);});
     this.bindInlineDeviceActions(body);
     body.querySelectorAll('[data-light-circuit-edit]').forEach(button=>button.onclick=()=>{if(body.contains(button)&&this.selected?.type===s.type&&this.selected?.id===s.id)this.openLightCircuit(button.dataset.lightCircuitEdit,button);});
     body.querySelectorAll('[data-decorative-lights]').forEach(button=>button.onclick=()=>{if(this.edit&&s.type==='furniture'&&this.selected?.id===s.id&&body.contains(button))this.openDecorativeLights(s.id,button);});
@@ -2343,7 +2397,7 @@ export class Home3DApp {
       if(item&&furnitureLightIds(item).includes(id)&&lightBindingCandidate(device))this.openControl(id);
     });
     body.querySelectorAll('[data-panel-controls]').forEach(devicePanel=>{devicePanel.homeSenseCanControl=()=>this.controlsDevice(devicePanel.dataset.deviceId);bindDevicePanelControls(devicePanel,{model:devicePanel.closest?.('.h3-room-power')?this.roomPowerModel():globalThis.DeviceModel,getDevice:()=>this.controlsDevice(devicePanel.dataset.deviceId)?this.catalog.devices.find(d=>d.entity_id===devicePanel.dataset.deviceId):null,isBusy:id=>this.controlBusy.has(id),execute:(key,value)=>this.openControl(devicePanel.dataset.deviceId,{panelAction:{key,value}})});});
-    body.querySelectorAll('[data-room-device-details]').forEach(button=>button.onclick=()=>this.openControl(button.dataset.roomDeviceDetails));
+    body.querySelectorAll('[data-room-device-details]').forEach(button=>button.onclick=()=>{if(!ownsDetailButton(button)||this.edit||!this.controlsDevice(button.dataset.roomDeviceDetails))return;this.showSpatialDevice(button.dataset.roomDeviceDetails);});
     const observationCurrent=button=>this.active!==false&&!this.edit&&!this.busy&&s.type==='device'&&this.selected?.type==='device'&&this.selected.id===s.id&&body.contains(button);
     body.querySelectorAll('[data-observation-camera]').forEach(button=>button.onclick=()=>{if(observationCurrent(button)&&s.id.startsWith('camera.'))this.activateDevice(s.id);});
     body.querySelectorAll('[data-observation-room]').forEach(button=>button.onclick=()=>{if(!observationCurrent(button))return;const placement=this.layout.devices.find(row=>row.entityId===s.id),room=this.layout.rooms.find(row=>row.id===placement?.roomId);if(room&&this.select({type:'room',id:room.id})===true)this.scene?.focusRoom?.(room.id,{select:false});});
@@ -2442,6 +2496,16 @@ export class Home3DApp {
     this.syncRoomCardPanel();
     this.syncRoomPowerIcons();
     this.renderDeviceResult?.();
+    syncPropertyActions(body,{pending:this.pendingProperties,busy:this.busy});
+    restoreInspectorScroll(body,s,inspectorScroll);
+  }
+  cancelPropertyInputs() {
+    if(!this.edit||!this.pendingProperties||this.busy)return false;
+    restorePropertyInputs(this.el("properties"),this.propertyValues);
+    this.clearAnglePreview();this.clearLightPreview();
+    this.pendingProperties=false;this.renderProperties();this.renderButtons();
+    this.status("已取消未应用的输入，已应用的布局草稿保持不变。");
+    return true;
   }
   openDeviceSearch() {
     if(!this.active||this.busy)return false;
@@ -3753,7 +3817,7 @@ export class Home3DApp {
     window.addEventListener("homesense-device-feedback", ({detail}) => {
       const result=detail.result||{id:detail.id,message:detail.message,phase:detail.phase,at:Date.now()};
       this.deviceFeedback.set(detail.id,result);
-      if(result.phase==='confirmed')setTimeout(()=>{if(this.active&&this.deviceFeedback.get(detail.id)===result)this.renderRoomDeviceFeedback();},6100);
+      if(result.phase==='confirmed')setTimeout(()=>{if(this.active&&this.deviceFeedback.get(detail.id)===result)this.renderDeviceResult();},6100);
       if(this.deviceFeedback.size>100)this.deviceFeedback.delete(this.deviceFeedback.keys().next().value);
       if(!this.active)return;
       this.renderDeviceResult();
@@ -3772,12 +3836,13 @@ export class Home3DApp {
     window.addEventListener("homesense-device-state", (e) =>
       this.updateDevice(e.detail),
     );
-    window.addEventListener("pagehide",()=>{this.projectCatalog();this.televisionPlayer?.stop();this.cancelPlanDetection();});
+    window.addEventListener("pagehide",()=>{this.scene?.setActive(false,{preserveInterior:true});this.televisionPlayer?.stop();this.cancelPlanDetection();this.events?.close();this.events=null;this.eventLive=false;});
+    window.addEventListener("pageshow",event=>{if(event.persisted&&this.active&&!document.hidden){this.projectCatalog();this.scene?.setActive(true);this.connect();this.refresh(false);}});
     document.addEventListener("visibilitychange", () => {
       this.deviceChanges?.reset();
       this.rotationControl?.sync();
-      this.projectCatalog();
-      this.scene?.setActive(this.active && !document.hidden);
+      if(!document.hidden)this.projectCatalog();
+      this.scene?.setActive(this.active && !document.hidden,{preserveInterior:this.active && document.hidden});
       if (document.hidden) {
         this.clearLightPreview();
         this.televisionPlayer?.stop();
@@ -3804,6 +3869,13 @@ export class Home3DApp {
     window.addEventListener("pointercancel",releasePin);
     window.addEventListener("blur",releasePin);
     this.root.addEventListener("keydown", (e) => {
+      // Native controls own text, IME and range/select keys before workspace shortcuts.
+      if(e.defaultPrevented)return;
+      const target=e.target;
+      if(e.isComposing||e.keyCode===229||target?.isContentEditable||target?.closest?.('input,select,textarea,[contenteditable]:not([contenteditable="false"]),[role="textbox"],[role="slider"],[role="spinbutton"]'))return;
+      if(e.key==="Escape"&&this.edit&&(this.scene?.pointer||this.scene?.drag)){
+        e.preventDefault();this.scene.cancelDrag();return;
+      }
       if(e.key==="Escape"&&this.positionPicking){e.preventDefault();this.setPositionPicking(false);return;}
       if(e.key==="Escape"&&!this.edit&&(['room','interior','position'].includes(this.scene?.viewFraming)||this.scene?.viewFraming==='manual'&&this.scene?.focusedRoomId)){e.preventDefault();this.navigateBack();return;}
       if (e.key === "Escape" && this.root.dataset.unifiedToolbar!=="true" && !this.el("menu").hidden) {
@@ -3816,7 +3888,6 @@ export class Home3DApp {
         this.closeInspector();
         return;
       }
-      if (e.target.matches("input,select,textarea")) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
         this.save();
@@ -3841,27 +3912,17 @@ export class Home3DApp {
         return;
       }
       if (
-        this.edit && !this.scene?.editNavigation &&
+        this.edit && !this.scene?.editNavigation && !e.ctrlKey && !e.metaKey && !e.altKey &&
         this.selected &&
         ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)
       ) {
         e.preventDefault();
-        const selected = this.selected,
-          target =
-            selected.type === "room"
-              ? this.layout.rooms.find((r) => r.id === selected.id)
-              : selected.type === "device"
-                ? this.layout.devices.find((d) => d.entityId === selected.id)
-                : selected.type === "furniture"
-                  ? this.scene.furnitureData(selected.id)
-                  : null;
-        if (target) {
-          const axis =
-              e.key === "ArrowLeft" || e.key === "ArrowRight" ? "x" : "z",
-            delta =
-              (e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 1) *
-              (e.shiftKey ? 0.5 : 0.1);
-          this.property(axis, Math.round((target[axis] + delta) * 1000) / 1000);
+        const direction={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key];
+        if(['furniture','device'].includes(this.selected.type))
+          this.nudgeObject(direction,e.shiftKey ? .01 : (this.rotationControl?.step||.01));
+        else if(this.selected.type==='room'){
+          const room=this.layout.rooms.find(room=>room.id===this.selected.id);
+          if(room){const axis=['left','right'].includes(direction)?'x':'z',delta=(['left','up'].includes(direction)?-1:1)*(e.shiftKey ? .5 : .1);this.property(axis,Math.round((room[axis]+delta)*1000)/1000);}
         }
       }
     });

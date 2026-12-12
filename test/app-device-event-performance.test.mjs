@@ -9,7 +9,7 @@ import {observeCatalog,observeDevice,displayCatalog,observationLabel,failObserva
 const source=readFileSync(new URL('../home3d/app.mjs',import.meta.url),'utf8');
 const inspectorMethod=source.slice(source.indexOf('  deviceInspectorKey(id) {'),source.indexOf('  renderProperties() {'));
 const methods=source.slice(source.indexOf('  async refresh(feedback = true) {'),source.indexOf('\n  commit(',source.indexOf('  projectCatalog() {')));
-function harness({focused=false,editing=false,active=false}={}){
+function harness({focused=false,editing=false,active=true,autoFlush=true}={}){
  let now=1000;const calls=[],frames=new Map();let frameId=0;const document={activeElement:{},hidden:false};
  const proto=vm.runInNewContext('(class Tested {'+methods+inspectorMethod+'}).prototype',{supported:new Set(['light','sensor']),document,requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},cancelAnimationFrame:id=>frames.delete(id),
   laundryGroups,observeDevice:(catalog,event)=>observeDevice(catalog,event,{receivedAt:now}),observeCatalog:(incoming,options)=>observeCatalog(incoming,{...options,receivedAt:now}),failObservation,displayCatalog:catalog=>displayCatalog(catalog,{now}),observationLabel});
@@ -22,7 +22,7 @@ function harness({focused=false,editing=false,active=false}={}){
   scene:{layout:{},updateDevices:()=>calls.push('meshes'),refreshObservations:()=>calls.push('observation')},
   renderProperties:()=>calls.push('details'),onDevice:()=>calls.push('callback'),renderDeviceResult:()=>calls.push('feedback')});
  app.projectCatalog();calls.length=0;
- return{app,calls,frames,document,flush:()=>{for(const [id,fn] of [...frames]){frames.delete(id);fn();}},refresh:state=>{now+=1000;app.api=async()=>({...app.catalogSource,devices:[{...app.catalogSource.devices[0],state}]});return app.refresh(false);},event:state=>{now+=1000;app.updateDevice({entity_id:'light.synthetic',state,available:true,attributes:{brightness:100}});}};
+ return{app,calls,frames,document,flush:()=>{for(const [id,fn] of [...frames]){frames.delete(id);fn();}},refresh:state=>{now+=1000;app.api=async()=>({...app.catalogSource,devices:[{...app.catalogSource.devices[0],state}]});return app.refresh(false);},event:state=>{now+=1000;app.updateDevice({entity_id:'light.synthetic',state,available:true,attributes:{brightness:100}});if(autoFlush)for(const [id,fn]of [...frames]){frames.delete(id);fn();}}};
 }
 test('one selected-device state event renders details once while preserving callbacks and inline feedback',()=>{
  const h=harness();h.event('on');
@@ -46,7 +46,7 @@ test('successful catalog refresh shares the one detail-render owner and respects
 
 
 test('visible event bursts update every source immediately but project only once with latest per-device callback',()=>{
- const h=harness({active:true});h.app.catalogSource.devices.push({entity_id:'light.second',state:'off',observationAt:1000});
+ const h=harness({active:true,autoFlush:false});h.app.catalogSource.devices.push({entity_id:'light.second',state:'off',observationAt:1000});
  const seen=[];h.app.onDevice=d=>seen.push([d.entity_id,d.state]);
  h.event('on');h.app.updateDevice({entity_id:'light.second',state:'on'});h.event('off');
  assert.equal(h.frames.size,1);assert.equal(h.calls.length,0);
@@ -54,18 +54,19 @@ test('visible event bursts update every source immediately but project only once
  h.flush();assert.deepEqual(seen,[['light.synthetic','off'],['light.second','on']]);
  assert.equal(h.calls.filter(x=>x==='pins').length,1);assert.equal(h.calls.filter(x=>x==='feedback').length,1);assert.equal(h.frames.size,0);
 });
-test('direct projection, stop and hidden transitions drain pending callbacks and cancel stale frames',()=>{
- for(const mode of ['direct','stop','hidden']){
-  const h=harness({active:true});h.event('on');assert.equal(h.frames.size,1);
-  if(mode==='stop')h.app.active=false;if(mode==='hidden')h.document.hidden=true;
-  h.app.projectCatalog();assert.equal(h.frames.size,0);assert.equal(h.app.catalog.devices[0].state,'on');assert.equal(h.calls.filter(x=>x==='callback').length,1);
-  h.flush();assert.equal(h.calls.filter(x=>x==='callback').length,1);
+test('explicit projection drains once while stop and hidden transitions defer frames until one resume',()=>{
+ const direct=harness({active:true,autoFlush:false});direct.event('on');assert.equal(direct.frames.size,1);direct.app.projectCatalog();assert.equal(direct.frames.size,0);assert.equal(direct.app.catalog.devices[0].state,'on');assert.equal(direct.calls.filter(x=>x==='callback').length,1);direct.flush();assert.equal(direct.calls.filter(x=>x==='callback').length,1);
+ for(const mode of ['stop','hidden']){
+  const h=harness({active:true,autoFlush:false});h.event('on');assert.equal(h.frames.size,1);
+  if(mode==='stop')h.app.active=false;else h.document.hidden=true;
+  h.flush();assert.equal(h.calls.length,0);assert.equal(h.app.catalogSource.devices[0].state,'on');assert.equal(h.app.catalog.devices[0].state,'off');assert.equal(h.app.pendingDeviceObservations.size,1);
+  h.app.active=true;h.document.hidden=false;h.app.scheduleDeviceProjection();assert.equal(h.frames.size,1);h.flush();assert.equal(h.app.catalog.devices[0].state,'on');assert.equal(h.calls.filter(x=>x==='callback').length,1);assert.equal(h.calls.filter(x=>x==='pins').length,1);assert.equal(h.app.pendingDeviceObservations,null);
  }
- const h=harness({active:true});h.document.hidden=true;h.event('on');assert.equal(h.frames.size,0);assert.equal(h.app.catalog.devices[0].state,'on');
- assert.match(source,/pagehide[^\n]*this\.projectCatalog\(\)/);
+ const h=harness({active:true,autoFlush:false});h.document.hidden=true;h.event('on');assert.equal(h.frames.size,0);assert.equal(h.app.catalogSource.devices[0].state,'on');assert.equal(h.app.catalog.devices[0].state,'off');h.document.hidden=false;h.app.scheduleDeviceProjection();h.flush();assert.equal(h.app.catalog.devices[0].state,'on');assert.equal(h.calls.filter(x=>x==='callback').length,1);
+ assert.match(source,/pagehide[^\n]*this\.scene\?\.setActive\(false,\{preserveInterior:true\}\)/);
 });
 test('refresh racing a queued event retains newer HA state and delivers only present source devices',async()=>{
- const h=harness({active:true}),newer='2026-01-01T00:00:02Z';h.app.updateDevice({entity_id:'light.synthetic',state:'on',last_updated:newer});
+ const h=harness({active:true,autoFlush:false}),newer='2026-01-01T00:00:02Z';h.app.updateDevice({entity_id:'light.synthetic',state:'on',last_updated:newer});
  h.app.api=async()=>({...h.app.catalogSource,devices:[{entity_id:'light.synthetic',state:'off',last_updated:'2026-01-01T00:00:01Z'}]});
  await h.app.refresh(false);assert.equal(h.frames.size,0);assert.equal(h.app.catalog.devices[0].state,'on');assert.equal(h.calls.filter(x=>x==='callback').length,1);
  h.app.updateDevice({entity_id:'light.synthetic',state:'off',last_updated:'2026-01-01T00:00:00Z'});h.flush();assert.equal(h.app.catalog.devices[0].state,'on');
@@ -118,9 +119,9 @@ test('projection total timing is recorded on unchanged early return and UI failu
 test('unrelated live device changes do not rebuild the open inspector while selected and same-hardware updates do',()=>{
  const h=harness();h.app.catalogSource=observeCatalog({sourceRevision:'fictional-source',devices:[{entity_id:'light.synthetic',deviceId:'fictional-lamp',state:'off',attributes:{}},{entity_id:'sensor.synthetic_aux',deviceId:'fictional-lamp',state:'20',attributes:{}},{entity_id:'light.synthetic_elsewhere',state:'off',attributes:{}}],spaces:[]},{receivedAt:1000});h.app.projectCatalog();h.calls.length=0;
  h.app.inspectorFingerprint=h.app.deviceInspectorKey(h.app.selected.id);h.app.renderProperties=()=>{h.calls.push('details');h.app.inspectorFingerprint=h.app.deviceInspectorKey(h.app.selected.id);};
- for(let i=0;i<50;i++)h.app.updateDevice({entity_id:'light.synthetic_elsewhere',state:i%2?'on':'off',attributes:{}});
+ for(let i=0;i<50;i++)h.app.updateDevice({entity_id:'light.synthetic_elsewhere',state:i%2?'on':'off',attributes:{}});h.flush();
  assert.equal(h.calls.filter(x=>x==='details').length,0);assert.ok(h.calls.includes('inline'));assert.ok(h.calls.includes('meshes'));
- h.app.updateDevice({entity_id:'sensor.synthetic_aux',deviceId:'fictional-lamp',state:'21',attributes:{}});assert.equal(h.calls.filter(x=>x==='details').length,1);
- h.app.updateDevice({entity_id:'light.synthetic',deviceId:'fictional-lamp',state:'on',attributes:{}});assert.equal(h.calls.filter(x=>x==='details').length,2);
- h.app.updateDevice({entity_id:'light.synthetic',deviceId:'fictional-lamp',state:'on',attributes:{supported_color_modes:['brightness']}});assert.equal(h.calls.filter(x=>x==='details').length,3);
+ h.app.updateDevice({entity_id:'sensor.synthetic_aux',deviceId:'fictional-lamp',state:'21',attributes:{}});h.flush();assert.equal(h.calls.filter(x=>x==='details').length,1);
+ h.app.updateDevice({entity_id:'light.synthetic',deviceId:'fictional-lamp',state:'on',attributes:{}});h.flush();assert.equal(h.calls.filter(x=>x==='details').length,2);
+ h.app.updateDevice({entity_id:'light.synthetic',deviceId:'fictional-lamp',state:'on',attributes:{supported_color_modes:['brightness']}});h.flush();assert.equal(h.calls.filter(x=>x==='details').length,3);
 });

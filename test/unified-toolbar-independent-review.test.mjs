@@ -129,7 +129,7 @@ test('the actual layout-scheme open flow can close its menu and returns focus th
 
 test('browse toolbar keeps only view, immersive and more at the surface and preserves moved actions',()=>{
  const f=fixture();f.app.syncSpaceToolbar();const {node,more}=f.app.spaceToolbar;
- const device=node.querySelector('[data-space-devices]');assert.equal(device.parentNode,node.querySelector('.h3-space-more-menu'));assert.equal(f.controls.get('lightingAppearance').parentNode,device.parentNode);
+ const device=node.querySelector('[data-space-devices]');assert.equal(device.parentNode,node.querySelector('[data-space-quick]'));assert.equal(f.controls.get('lightingAppearance').parentNode,node.querySelector('.h3-space-more-menu'));
  assert.equal(node.children.filter(e=>e.tagName!=='#COMMENT'&&!e.hidden&&e.tagName!=='SPAN').length,2,'only view and more menus are direct visible controls');
  assert.equal(node.querySelector('[data-space-lighting]').hidden,true);assert.equal(f.controls.get('immersive').textContent,'⛶');assert.equal(f.controls.get('immersive').title,'进入沉浸视图');
  f.app.root.dataset.immersive='true';f.app.syncSpaceToolbar();assert.equal(f.controls.get('immersive').textContent,'↙');assert.equal(f.controls.get('immersive').title,'退出沉浸视图');
@@ -142,6 +142,12 @@ test('expanded and medium toolbars keep frequent original controls visible and r
  assert.equal(device.parentNode,quick);assert.equal(f.controls.get('lightingAppearance').parentNode,quick);assert.equal(f.controls.get('edit').parentNode,quick);assert.equal(device.textContent,'查找设备');
  const handler=f.controls.get('edit').onclick;for(let i=0;i<20;i++)f.app.syncSpaceToolbar();assert.equal(f.media.length,2);assert.equal(f.controls.get('edit').onclick,handler);
  state.wide.matches=false;f.media[1].listeners[0]();assert.equal(device.parentNode,quick);assert.equal(f.controls.get('edit').parentNode,more);
- state.medium.matches=false;f.media[0].listeners[0]();assert.equal(device.parentNode,more);assert.equal(f.controls.get('lightingAppearance').parentNode,more);assert.equal(state.node.querySelectorAll('[data-space-devices]').length,1);
+ state.medium.matches=false;f.media[0].listeners[0]();assert.equal(device.parentNode,quick);assert.equal(f.controls.get('lightingAppearance').parentNode,more);assert.equal(state.node.querySelectorAll('[data-space-devices]').length,1);
  f.app.edit=true;f.app.syncSpaceToolbar();assert.equal(f.controls.get('edit').parentNode,f.original);assert.equal(f.controls.get('lightingAppearance').parentNode,f.original);
+});
+
+test('moving a focused quick action into closed More restores a visible focus target without stealing dialog focus',()=>{
+ const f=fixture(1280);f.app.syncSpaceToolbar();const state=f.app.spaceToolbar,lighting=f.controls.get('lightingAppearance'),summary=state.more.querySelector('summary');lighting.focus();state.medium.matches=false;f.media[0].listeners[0]();assert.equal(lighting.parentNode,state.node.querySelector('.h3-space-more-menu'));assert.equal(f.doc.activeElement,summary);assert.equal(state.more.open,false);
+ state.medium.matches=true;f.media[0].listeners[0]();lighting.focus();const originalQuery=f.doc.querySelector;f.doc.querySelector=selector=>selector.includes('dialog[open]')?{}:originalQuery.call(f.doc,selector);state.medium.matches=false;f.media[0].listeners[0]();assert.equal(f.doc.activeElement,lighting,'an open task retains its own focus management');
+ f.doc.querySelector=originalQuery;f.app.edit=true;f.app.syncSpaceToolbar();assert.equal(lighting.parentNode,f.original);assert.equal(f.doc.activeElement,lighting);
 });

@@ -43,7 +43,7 @@ test('desktop tablet and mobile move one exact set of original controls without 
  const size=(medium,wide)=>{queries.get('(min-width:900px)').matches=medium;queries.get('(min-width:1200px)').matches=wide;for(const q of queries.values())q.listeners.forEach(fn=>fn());};
  size(true,true);for(const n of [device,lighting,edit])assert.equal(n.parentNode,quick);
  size(true,false);for(const n of [device,lighting])assert.equal(n.parentNode,quick);assert.equal(edit.parentNode,more);
- size(false,false);for(const n of [device,lighting,edit])assert.equal(n.parentNode,more);
+ size(false,false);assert.equal(device.parentNode,quick);for(const n of [lighting,edit])assert.equal(n.parentNode,more);
  for(let i=0;i<30;i++)f.app.syncSpaceToolbar();assert.equal(node.querySelectorAll('[data-space-devices]').length,1);assert.deepEqual([device.onclick,lighting.onclick,edit.onclick],handlers);for(const q of queries.values())assert.equal(q.listeners.length,1);
  size(true,true);f.app.edit=true;f.app.syncSpaceToolbar();assert.equal(lighting.parentNode,f.original);assert.equal(edit.parentNode,f.original);assert.equal(node.hidden,true);
 });

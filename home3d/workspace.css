@@ -2608,3 +2608,82 @@ html[data-view="home3d"] #view-home3d>.section-switch button{font-size:13px;padd
 .hc-memory [data-hm-result] li p{margin:4px 0}.hc-memory .hc-memory-metadata{font-size:11px;color:var(--h3-muted,var(--muted));line-height:1.5}.hc-memory [data-memory-kind="inferred"]{border-left:2px solid var(--h3-line,var(--line));padding-left:8px!important}
 .hc-memory-gaps{font-size:12px;color:var(--h3-muted,var(--muted));padding-left:18px}.hc-memory [data-hm-more]{width:100%;margin-top:8px}.hc-memory button:focus-visible,.hc-memory select:focus-visible,.hc-memory input:focus-visible,.hc-memory [data-hm-result]:focus-visible{outline:2px solid var(--h3-mint,var(--mint));outline-offset:2px}
 @media(max-width:420px){.hc-memory-filters,.hc-memory-custom{grid-template-columns:minmax(0,1fr)}.hc-memory-actions>button{flex:1}.hc-memory-custom input{width:100%;min-width:0}}
+
+
+/* Task panels share one scroll owner; refreshing facts must not reset the task. */
+#home3d-root .h3-stage-shell>.h3-inspector:not([hidden]) {
+  display:flex;flex-direction:column;min-height:0;overflow:hidden;
+}
+#home3d-root .h3-inspector>.h3-panel-header {position:relative;flex:0 0 auto}
+#home3d-root .h3-inspector>.h3-inspector-body {
+  flex:1 1 auto;min-height:0;max-height:none;overflow:auto;
+  overscroll-behavior:contain;scroll-padding-block:12px 100px;padding-bottom:16px;
+}
+#home3d-root .h3-inspector .h3-inspector-size {display:none}
+#home3d-root .h3-editor-actions {flex-wrap:wrap;gap:8px;margin:16px 0 0;padding:10px 0}
+#home3d-root .h3-editor-actions small {flex:1 0 100%;max-width:none}
+#home3d-root .h3-editor-actions button {flex:1 1 0;min-width:0;min-height:44px}
+#home3d-root .h3-inspector :is(button,input,select,summary) {scroll-margin-block:12px 100px}
+#home3d-root .h3-inspector .h3-panel-header button {min-width:44px;min-height:44px;flex:0 0 auto}
+
+/* Unselected operations get their own row rather than covering the model or controls. */
+#home3d-root .h3-workspace>.h3-device-result[data-detached="true"] {
+  position:relative;inset:auto;transform:none;flex:0 0 auto;width:100%;max-width:none;
+  box-sizing:border-box;margin:0;padding:8px 12px;border-width:0 0 1px;border-radius:0;
+  max-height:min(128px,24dvh);overflow:auto;overscroll-behavior:contain;
+  background:var(--panel);box-shadow:none;z-index:4;
+}
+#home3d-root .h3-device-feedback-count {display:block;margin-top:3px;color:var(--h3-muted);font-size:11px;overflow-wrap:anywhere}
+#home3d-root .h3-device-action-feedback {min-width:0}
+#home3d-root .h3-device-action-feedback button {min-width:44px;min-height:44px;white-space:normal;max-width:45%}
+#home3d-root .h3-device-result :is(button):focus-visible {outline:2px solid var(--h3-accent);outline-offset:2px}
+#home3d-root .h3-device-result[data-detached="true"] .h3-device-action-feedback>span {flex:1 1 auto}
+
+/* A compact edit sheet leaves the upper canvas usable; expansion is explicit. */
+@media(max-width:900px) and (orientation:portrait) {
+  #home3d-root[data-edit="true"] .h3-stage-shell>.h3-inspector {
+    top:auto;bottom:76px;left:8px;right:8px;width:auto;height:auto;
+    max-height:min(58%,calc(100% - 84px));min-height:0;background:var(--panel);
+    backdrop-filter:none;-webkit-backdrop-filter:none;
+  }
+  #home3d-root[data-edit="true"] .h3-stage-shell>.h3-inspector[data-expanded="true"] {max-height:min(78%,calc(100% - 84px))}
+  #home3d-root[data-edit="true"] .h3-inspector .h3-inspector-size {display:inline-flex;align-items:center;justify-content:center}
+  #home3d-root[data-edit="true"] .h3-inspector>.h3-panel-header {gap:4px;padding:6px 10px}
+  #home3d-root[data-edit="true"] .h3-inspector .h3-panel-header h3 {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+
+/* Wide touchscreens can also be short: use a rail and one scrollable tool row. */
+@media(any-pointer:coarse) and (min-width:560px) and (max-height:500px) {
+  #home3d-root[data-edit="true"] .h3-workspace {display:flex;flex-direction:column;height:var(--h3-workspace-height,calc(100dvh - 84px));min-height:0}
+  #home3d-root[data-edit="true"] .h3-toolbar {position:relative;inset:auto;flex:0 0 auto;width:100%;box-sizing:border-box;padding:6px 8px}
+  #home3d-root[data-edit="true"] .h3-toolbar .h3-brand {display:none}
+  #home3d-root[data-edit="true"] .h3-toolbar .h3-actions {width:100%;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overscroll-behavior:contain;scroll-padding-inline:8px;gap:5px}
+  #home3d-root[data-edit="true"] .h3-toolbar .h3-actions button {flex:0 0 auto;min-height:44px}
+  #home3d-root[data-edit="true"] .h3-stage-shell {flex:1 1 0;height:auto;min-height:0;max-height:none}
+  #home3d-root[data-edit="true"] .h3-stage-shell>.h3-inspector {
+    top:8px;bottom:8px;left:auto;right:8px;width:min(340px,44%);height:auto;max-height:none;
+    box-sizing:border-box;background:var(--panel);backdrop-filter:none;-webkit-backdrop-filter:none;
+  }
+  #home3d-root[data-edit="true"] .h3-inspector .h3-inspector-size {display:none}
+  #home3d-root[data-edit="true"] .h3-inspector>.h3-panel-header {padding:4px 8px;gap:4px}
+  #home3d-root[data-edit="true"] .h3-editor-actions {position:static}
+  #home3d-root[data-edit="true"] .h3-stage-shell:has(>.h3-inspector:not([hidden]))>.h3-camera-tools {left:8px;right:calc(min(340px,44%) + 16px);max-width:none}
+  #home3d-root[data-edit="true"] .h3-statusbar {position:static;flex:0 0 auto;max-width:none;max-height:36px;overflow:auto;padding:4px 8px}
+}
+@media(max-width:420px) {
+  #home3d-root .h3-workspace>.h3-device-result[data-detached="true"] {padding:6px 10px}
+  #home3d-root .h3-device-action-feedback {gap:6px}
+  #home3d-root .h3-device-action-feedback button {padding-inline:8px}
+  #home3d-root .h3-device-feedback-count {margin-top:0}
+}
+
+/* Narrow portrait separates context from actions instead of squeezing touch targets. */
+@media(max-width:600px) and (orientation:portrait) {
+  #home3d-root[data-unified-toolbar="true"] .h3-space-toolbar {flex-wrap:wrap;row-gap:0}
+  #home3d-root[data-unified-toolbar="true"] .h3-space-toolbar>.h3-space-context {flex:1 0 100%;max-width:none;margin:0}
+  #home3d-root[data-unified-toolbar="true"] .h3-space-toolbar>.h3-space-quick {flex:1 1 auto;margin:0;padding:0;border:0}
+}
+/* On short portrait screens a sticky footer can consume the entire form viewport. */
+@media(max-width:900px) and (max-height:700px) and (orientation:portrait) {
+  #home3d-root[data-edit="true"] .h3-editor-actions {position:static}
+}

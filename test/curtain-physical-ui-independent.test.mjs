@@ -1,3 +1,5 @@
+import * as workspacePanels from '../home3d/workspace-panels.mjs';
+import * as operationFeedback from '../home3d/device-action-feedback.mjs';
 import * as fridgeBinding from '../home3d/fridge-binding.mjs';
 import * as lightCircuit from '../home3d/light-circuit.mjs';
 import * as laundryPolicy from '../home3d/laundry-groups.mjs';
@@ -12,7 +14,7 @@ import {deviceVisualKind,resolvedDeviceModel} from '../home3d/device-presentatio
 import {DeviceChangeFeedback} from '../home3d/device-change-feedback.mjs';
 import {roomPresence} from '../home3d/spatial-presence.mjs';
 const source=fs.readFileSync('home3d/app.mjs','utf8'),css=fs.readFileSync('home3d/workspace.css','utf8');
-const realm=vm.createContext({...fridgeBinding,...lightCircuit,...laundryPolicy,resolvedDeviceModel,HomeLayout:G,DeviceModel,DeviceChangeFeedback,roomPresence,document:{hidden:false},...policy,deviceVisualKind,matchMedia:()=>({matches:true}),visibleWorkspaceRects:()=>[],selectedAnchorGeometry:()=>null,lightEditorMarkup:()=>'',bindLightEditor(){},bindFurnitureSize(){}});
+const realm=vm.createContext({...workspacePanels,...operationFeedback,...fridgeBinding,...lightCircuit,...laundryPolicy,resolvedDeviceModel,HomeLayout:G,DeviceModel,DeviceChangeFeedback,roomPresence,document:{hidden:false},...policy,deviceVisualKind,matchMedia:()=>({matches:true}),selectedAnchorGeometry:()=>null,lightEditorMarkup:()=>'',bindLightEditor(){},bindFurnitureSize(){}});
 vm.runInContext(source.replace(/^import[\s\S]*?;\n/gm,'').replace('export class Home3DApp','class Home3DApp')+'\nglobalThis.App=Home3DApp;',realm);
 function fixture({physical=true,edit=false,movement='opening',entityState=null}={}){
  const device={entity_id:physical?'cover.synthetic_ui':'fan.synthetic_ui',state:entityState||movement||'open',attributes:{friendly_name:'Synthetic named device',supported_features:15,current_position:50}},room={id:'synthetic-room',name:'Synthetic room',points:[{x:0,z:0},{x:4,z:0},{x:4,z:4}]},placement={entityId:device.entity_id,roomId:room.id,name:'Synthetic exact name',x:1,z:1,y:1.4,rotation:0};

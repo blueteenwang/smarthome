@@ -1,3 +1,5 @@
+import * as workspacePanels from '../home3d/workspace-panels.mjs';
+import * as operationFeedback from '../home3d/device-action-feedback.mjs';
 import {laundryPanel} from '../home3d/laundry-panel.mjs';
 import {linkedFurnitureLightContext} from '../home3d/light-circuit.mjs';
 import {listCircuitMembers} from '../home3d/light-circuit-members.mjs';
@@ -20,7 +22,7 @@ function panel(id){
 function fixture(devices,{selected=devices[0].entity_id,edit=false}={}){
  const events=[],calls=[],panels=[];
  const node=()=>({innerHTML:'',hidden:false,textContent:'',dataset:{},querySelector:()=>null,querySelectorAll:s=>s==='[data-panel-controls]'?panels:[],setAttribute(){},removeAttribute(){}}),elements=new Map();
- const realm=vm.createContext({laundryPanel,linkedFurnitureLightContext,listCircuitMembers,...fridgeBinding,syncFridgePanel,laundryGroups:deviceGroups,laundryNames:deviceNames,laundryPowerMember:groupCommonDevices,HomeLayout,DeviceModel,devicePanelMarkup,bindDevicePanelControls,syncDevicePanelControls,feedbackMarkup,bindLightEditor(){},bindFurnitureSize(){},lightEditorMarkup:()=>'',window:{dispatchEvent:e=>events.push(e)},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},console:{info(){}}});
+ const realm=vm.createContext({...workspacePanels,...operationFeedback,laundryPanel,linkedFurnitureLightContext,listCircuitMembers,...fridgeBinding,syncFridgePanel,laundryGroups:deviceGroups,laundryNames:deviceNames,laundryPowerMember:groupCommonDevices,HomeLayout,DeviceModel,devicePanelMarkup,bindDevicePanelControls,syncDevicePanelControls,feedbackMarkup,bindLightEditor(){},bindFurnitureSize(){},lightEditorMarkup:()=>'',window:{dispatchEvent:e=>events.push(e)},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},console:{info(){}}});
  const code=fs.readFileSync('home3d/app.mjs','utf8').replace(/^import[\s\S]*?;\n/gm,'').replace('export class Home3DApp','class Home3DApp');
  vm.runInContext(code+'\nglobalThis.App=Home3DApp;',realm);
  const app=Object.assign(Object.create(realm.App.prototype),{active:true,edit,selected:{type:'device',id:selected},layout:{rooms:[],devices:[]},catalog:{spaces:[],devices},controlBusy:new Set(),scene:{deviceNodes:new Map()},visibleDevices:()=>[],clearAnglePreview(){},syncRoomCardPanel(){},syncRoomPowerIcons(){},control:(...args)=>calls.push(args),el:key=>{if(!elements.has(key))elements.set(key,node());return elements.get(key);}});
