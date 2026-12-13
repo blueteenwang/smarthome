@@ -1,10 +1,13 @@
+import {LabelPlanCache} from '../home3d/label-plan-cache.mjs';
+import {planOverviewLabels} from '../home3d/overview-label-policy.mjs';
+import {pinState} from '../home3d/display-policy.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {arrangeDevicePins,arrangeRoomLabels,unclutterLabels} from '../home3d/display-policy.mjs';
 const source=fs.readFileSync(new URL('../home3d/app.mjs',import.meta.url),'utf8').replace(/^import[\s\S]*?;\n/gm,'').replace('export class Home3DApp','class Home3DApp');
-const realm=vm.createContext({matchMedia:()=>({matches:false}),arrangeDevicePins,arrangeRoomLabels,unclutterLabels,G:{localToWorld:(_room,p)=>p,interior:()=>({x:0,z:0})}});
+const realm=vm.createContext({LabelPlanCache,pinState,planOverviewLabels,matchMedia:()=>({matches:false}),arrangeDevicePins,arrangeRoomLabels,unclutterLabels,G:{localToWorld:(_room,p)=>p,interior:()=>({x:0,z:0})}});
 vm.runInContext(source+'\nthis.App=Home3DApp;',realm);
 function label(id,x){const badge={hidden:false,textContent:'状态待确认'};return {room:{id,name:id,points:[]},anchor:{x,z:0},node:{dataset:{},style:{},hidden:false,textContent:id+'状态待确认',offsetWidth:120,attributes:{},setAttribute(k,v){this.attributes[k]=v;},querySelector:()=>badge}};}
 function fixture(){const rows=[label('synthetic-a',150),label('synthetic-b',550)],app=Object.assign(Object.create(realm.App.prototype),{edit:false,selected:{type:'room',id:'synthetic-a'},labelNodes:rows,pinNodes:[],layout:{devices:[]},el:()=>({clientWidth:800,clientHeight:600}),root:{querySelector:()=>null},scene:{labelVisibility:()=>({roomVisible:()=>false}),project:p=>({x:p.x,y:300,visible:true})}});return {app,rows};}

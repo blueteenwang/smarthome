@@ -1,3 +1,6 @@
+import {LabelPlanCache} from '../home3d/label-plan-cache.mjs';
+import {planOverviewLabels} from '../home3d/overview-label-policy.mjs';
+import {pinState} from '../home3d/display-policy.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,7 +13,7 @@ import {workspaceFocusPoint} from '../home3d/workspace-panels.mjs';
 const source=fs.readFileSync('home3d/app.mjs','utf8');
 const projectStart=source.indexOf('  projectLabels() {'),projectEnd=source.indexOf('\n  select(selection)',projectStart);
 const toggleStart=source.indexOf('    this.el("labelsButton").onclick ='),toggleEnd=source.indexOf('    this.el("spacesToggle").onclick',toggleStart);
-const locateStart=source.indexOf('  locateDevice(id) {'),locateEnd=source.indexOf('\n  prepareRotation()',locateStart);
+const locateStart=source.indexOf('  locateDevice('),locateEnd=source.indexOf('\n  prepareRotation()',locateStart);
 assert.ok(projectStart>=0&&projectEnd>projectStart&&toggleStart>=0&&toggleEnd>toggleStart&&locateStart>=0&&locateEnd>locateStart);
 
 function fixture({labels=true,edit=false,presence=true,narrow=false}={}){
@@ -21,13 +24,14 @@ function fixture({labels=true,edit=false,presence=true,narrow=false}={}){
  const room=(id,x)=>({id,name:id,x,z:0,rotation:0,points:[{x:-.5,z:-.5},{x:.5,z:-.5},{x:.5,z:.5},{x:-.5,z:.5}]});
  const occupied=room('synthetic-status-room',0),blocked=room('synthetic-blocked-room',6),visible=room('synthetic-visible-room',12);
  const caption={textContent:'Synthetic device'},pin=(entityId,r,extra={})=>({placement:{entityId,roomId:r.id,x:0,z:2,y:1.8,name:'Synthetic device'},room:r,node:{dataset:{physical:'false',selected:'false',recentChange:'false',...extra},offsetWidth:140,style:{},hidden:false,querySelector:s=>s==='.h3-device-name'?caption:null}});
- const context=vm.createContext({arrangeRoomLabels,arrangeDevicePins,unclutterLabels,selectedAnchorGeometry,workspaceFocusPoint,visibleWorkspaceRects:()=>calls.blocked||[],matchMedia:()=>({matches:narrow}),G:Layout});
+ const context=vm.createContext({LabelPlanCache,pinState,planOverviewLabels,arrangeRoomLabels,arrangeDevicePins,unclutterLabels,selectedAnchorGeometry,workspaceFocusPoint,visibleWorkspaceRects:()=>calls.blocked||[],matchMedia:()=>({matches:narrow}),G:Layout});
  vm.runInContext('globalThis.View=class {'+source.slice(projectStart,projectEnd)+'\n'+source.slice(locateStart,locateEnd)+'\n bindActualToggle(){\n'+source.slice(toggleStart,toggleEnd)+'\n}}',context);
  const app=Object.assign(new context.View(),{labels,edit,active:true,busy:false,pinPressed:false,layout:{rooms:[occupied,blocked,visible]},selected:null,
   scene:{project:p=>({x:150+p.x*45,y:180+p.z*45,visible:true}),focusDevice:(id,options)=>{calls.focus.push({id,options});return true},deviceNodes:new Map(),labelVisibility:()=>{calls.batch++;return{deviceVisible:(id,roomId,point)=>{calls.devices.push({id,roomId,point});return !id.includes('blocked')},roomVisible:(roomId,point)=>{calls.rooms.push({roomId,point});return roomId==='synthetic-visible-room'}}}},
   root:{querySelector:()=>null},el:name=>name==='labels'?layer:name==='labelsButton'?button:{clientWidth:1000,clientHeight:700},status(){},deviceAnchor:{clear(){},update:value=>calls.anchors.push(value)}});
  app.labelNodes=[{room:occupied,node:labelNode(occupied.name,badge)},{room:blocked,node:labelNode(blocked.name)},{room:visible,node:labelNode(visible.name)}];
  app.pinNodes=[pin('light.synthetic_blocked',blocked,{selected:'true',recentChange:'true'}),pin('light.synthetic_visible',visible)];
+ app.catalog={devices:app.pinNodes.map(p=>({entity_id:p.placement.entityId,state:'off',available:true,attributes:{}}))};
  app.visibleDevices=()=>app.pinNodes.map(p=>p.placement);app.bindActualToggle();
  return{app,calls,layer,button,attributes,badge};
 }

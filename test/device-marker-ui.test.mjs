@@ -1,3 +1,4 @@
+import {LabelPlanCache} from '../home3d/label-plan-cache.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -14,7 +15,7 @@ function fixture({edit = false, presentation = true, narrow = false} = {}) {
   const bindings = [];
   function node(tag) {return {tag, dataset: {}, children: [], attrs: {}, style: {}, classList: {toggle() {}},
     append(...children) {this.children.push(...children);}, setAttribute(key, value) {this.attrs[key] = value;}};}
-  const context = vm.createContext({document: {createElement: node}, devicePins, pinState, pinIcon,
+  const context = vm.createContext({LabelPlanCache,document: {createElement: node}, devicePins, pinState, pinIcon,
     arrangeRoomLabels, arrangeDevicePins, unclutterLabels, deviceVisualKind, deviceSelectionSummary, DeviceChangeFeedback, roomPresence,
     bindDevicePin: (element, actions) => {bindings.push({element, actions});},
     matchMedia: () => ({matches: narrow}),

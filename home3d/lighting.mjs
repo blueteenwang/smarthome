@@ -317,6 +317,13 @@ export class RoomLighting {
     if(!Number.isFinite(strength)||strength<.25||strength>2.5||!Array.isArray(tint)||tint.length!==3||!tint.every(value=>Number.isFinite(value)&&value>=.5&&value<=1))return false;
     this.appearanceStrength=strength;this.appearanceTint=[...tint];this.needsLightingUpdate=true;return true;
   }
+  setOverview(value) {
+    const next=value===true;
+    if(Boolean(this.overview)===next)return false;
+    this.overview=next;this.needsLightingUpdate=true;
+    if(this.layout)this.sync(this.layout,this.catalog,this.nodes);
+    return true;
+  }
   setViewRoom(id){const next=id&&this.rooms.has(id)?id:null;if(this.focusedRoomId!==next)this.needsLightingUpdate=true;this.focusedRoomId=next;}
   setFocusLight(id){if(this.focusedLightId!==id)this.needsLightingUpdate=true;this.focusedLightId=id||null;}
   setFocusRoom(id) {
@@ -370,7 +377,7 @@ export class RoomLighting {
     }
     if(this.settingsPreview){const device=catalog.devices.find(d=>d.entity_id===this.settingsPreview.id);if(!knownLight(device)||!(device.state==='on'||this.previewId===device.entity_id)||!layout.devices.some(p=>p.entityId===this.settingsPreview.id))this.settingsPreview=null;}
     const viewLayout=this.settingsPreview?{...layout,devices:layout.devices.map(p=>p.entityId===this.settingsPreview.id?{...p,lighting:{...p.lighting,...this.settingsPreview.values}}:p)}:layout;
-    const states=roomLighting(viewLayout,catalog,this.previewId),old=this.rooms;
+    const states=roomLighting(viewLayout,catalog,this.overview?null:this.previewId),old=this.rooms;
     const geometrySignature=JSON.stringify(layout.rooms.map(room=>[room.id,room.x,room.z,room.rotation,room.height,room.points])),signature=JSON.stringify([states,geometrySignature]),sameRooms=layout.rooms.length===old.size&&layout.rooms.every(room=>old.get(room.id)?.room===room&&old.get(room.id)?.group===nodes.get(room.id));
     if(signature===this.syncSignature&&sameRooms)return;
     this.needsLightingUpdate=true;
@@ -547,7 +554,7 @@ export class RoomLighting {
   tick(delta,{daylightAmount=0}={}) {
     const daylight=Number.isFinite(daylightAmount)?Math.max(0,Math.min(1,daylightAmount)):0;
     if(this.materialDaylightAmount!==daylight){this.materialDaylightAmount=daylight;this.needsLightingUpdate=true;}
-    const reflectionBaseline=.22+.78*daylight;
+    const reflectionBaseline=this.overview ? .30+.40*daylight : .22+.78*daylight;
     // Existing visible physical lights must still lose their display authority
     // immediately if a shared catalog record is invalidated in place. Check
     // only the bounded 1–2 spot slots; a stable frame never scans all sources.
@@ -586,17 +593,28 @@ export class RoomLighting {
     }
     active.sort((a,b)=>Number(b.source.preview)-Number(a.source.preview) || b.current-a.current);
     // GPU footprints are bounded separately from each room's material response.
+    // Overview is a status-reading view: previews and OFF easing cannot paint
+    // an apparently lit room. Interior previews retain their original behavior.
+    const observedActive=this.overview?active.filter(channel=>!channel.source.preview&&!channel.fading&&this.catalog?.sourceReady!==false&&this.catalog?.stateObservation?.status!=='stale'&&knownLight(this.catalogIndex?.get(channel.id))&&this.catalogIndex.get(channel.id).state==='on'):active;
     const materialChannels=new Map();
-    for(const channel of active) {
+    for(const channel of observedActive) {
       const channels=materialChannels.get(channel.room.id)||[];
       channels.push(channel);materialChannels.set(channel.room.id,channels);
     }
-    this.syncPhysicalLights(active);
-    this.syncFootprints(active);
+    this.syncPhysicalLights(observedActive);
+    this.syncFootprints(observedActive);
     for(const data of this.rooms.values()) {
       const channels=materialChannels.get(data.room.id)||[];
+      // A bounded room-wide diffuse response keeps distant receivers legible,
+      // independently of the small GPU-light pool. It is a visual estimate,
+      // not a claim of measured lux; source profile, brightness and color remain.
+      const overviewEnergy=this.overview?channels.reduce((sum,channel)=>sum+channel.current*channel.source.profile.fill,0)*(this.appearanceStrength??1):0;
+      const total=this.overview?channels.reduce((sum,channel)=>sum+channel.current,0):0;
+      const color=this.overview?[0,1,2].map(i=>total?channels.reduce((sum,channel)=>sum+channel.current*channel.source.color[i],0)/total:1):data.state.color;
+      const responseBrightness=energy=>1-Math.exp(-(this.overview?energy*(this.appearanceStrength??1)+overviewEnergy*.55:energy)*1.65);
+      const responseFactor=brightness=>this.overview?reflectionBaseline+brightness*(1.12-reflectionBaseline):(data.state.known||data.state.on)?reflectionBaseline+brightness*(1-reflectionBaseline):1;
       const emphasis=this.selectionRoomId?(data.room.id===this.selectionRoomId?1.04:.82):1;
-      const response=JSON.stringify([emphasis,daylight,this.appearanceStrength,this.appearanceTint,data.state.known,data.state.on,data.state.color,channels.map(channel=>[channel.id,channel.current,channel.source.color,channel.source.profile.fill,channel.field])]);
+      const response=JSON.stringify([Boolean(this.overview),emphasis,daylight,this.appearanceStrength,this.appearanceTint,data.state.known,data.state.on,data.state.color,channels.map(channel=>[channel.id,channel.current,channel.source.color,channel.source.profile.fill,channel.field])]);
       if(!refreshMaterials&&data.materialResponse===response)continue;
       data.materialResponse=response;
       for(const {node,record,local,instances,furnitureReceiver,materials} of this.materialTargets(data,refreshMaterials)){
@@ -604,14 +622,14 @@ export class RoomLighting {
         let parent=node;while(parent&&parent!==data.group)parent=parent.parent;
         if(parent!==data.group||record.disposed||node.material!==record.material)continue;
         const energy=channels.reduce((sum,channel)=>sum+channel.current*channel.source.profile.fill*fieldStrength(local,channel.field),0);
-        const brightness=1-Math.exp(-energy*1.65),factor=(data.state.known || data.state.on) ? reflectionBaseline+brightness*(1-reflectionBaseline) : 1;
+        const brightness=responseBrightness(energy),factor=responseFactor(brightness);
         if(instances){
           const attribute=node.instanceColor;
           if(attribute!==record.instanceAttribute)continue;
           let changed=false;
           for(let i=0;i<instances.length;i++){
             const energy=channels.reduce((sum,channel)=>sum+channel.current*channel.source.profile.fill*fieldStrength(instances[i],channel.field),0);
-            const brightness=1-Math.exp(-energy*1.65),factor=(data.state.known||data.state.on)?reflectionBaseline+brightness*(1-reflectionBaseline):1;
+            const brightness=responseBrightness(energy),factor=responseFactor(brightness);
             for(let c=0;c<3;c++){
               const offset=i*3+c,value=Math.fround(record.instanceBase[offset]*factor*emphasis);
               if(attribute.array[offset]!==value){attribute.array[offset]=value;changed=true;}
@@ -627,11 +645,11 @@ export class RoomLighting {
           // Use the receiver's own reflectance; never modify owned emitters.
           const original=Array.isArray(record.original)?record.original[index]:record.original;
           if(furnitureReceiver&&!node.isInstancedMesh&&material.emissive&&!material.userData?.furnitureLightRole&&original?.emissive&&original.emissive.r===0&&original.emissive.g===0&&original.emissive.b===0){
-            material.emissive.setRGB(record.base[index].r*data.state.color[0],record.base[index].g*data.state.color[1],record.base[index].b*data.state.color[2]);
-            material.emissiveIntensity=Math.min(.18,brightness*.45)*(this.appearanceStrength??1);
+            material.emissive.setRGB(record.base[index].r*color[0],record.base[index].g*color[1],record.base[index].b*color[2]);
+            material.emissiveIntensity=Math.min(this.overview ? .26 : .18,brightness*.45)*(this.appearanceStrength??1);
           }
           if(node.userData.roomSurface && material.emissive) {
-            material.emissive.setRGB(data.state.color[0]*(this.appearanceTint?.[0]??1),data.state.color[1]*(this.appearanceTint?.[1]??1),data.state.color[2]*(this.appearanceTint?.[2]??1));material.emissiveIntensity=brightness*.035*(this.appearanceStrength??1);
+            material.emissive.setRGB(color[0]*(this.appearanceTint?.[0]??1),color[1]*(this.appearanceTint?.[1]??1),color[2]*(this.appearanceTint?.[2]??1));material.emissiveIntensity=brightness*(this.overview ? .14 : .035)*(this.appearanceStrength??1);
           }
         });
       }

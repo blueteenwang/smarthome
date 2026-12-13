@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {actionFeedback,feedbackMarkup,operationFeedbackSelection,operationFeedbackMarkup} from '../home3d/device-action-feedback.mjs';
+const now=100000,device={entity_id:'light.synthetic_three_state',state:'on',attributes:{friendly_name:'合成灯'}},base={id:device.entity_id,at:now,startedAt:now,message:''};
+test('sending acceptance and uncertain outcomes remain waiting; only an actual current confirmation is successful',()=>{
+ for(const [phase,settled] of [['pending',false],['accepted',false],['accepted',true],['warning',true]]){const view=actionFeedback({...base,phase,settled,retryKind:'read'},device,{now,operation:true});assert.equal(view.displayState,'waiting');assert.equal(view.confirmed,false);assert.ok(view.stateLabel);assert.ok(view.text);assert.doesNotMatch(view.stateLabel,/成功|已确认/);if(!settled)assert.equal(view.retryKind,null);}
+ const confirmed=actionFeedback({...base,phase:'confirmed'},device,{now,recentConfirmation:true});assert.equal(confirmed.displayState,'confirmed');assert.equal(confirmed.stateLabel,'已确认');assert.equal(actionFeedback({...base,phase:'confirmed'},device,{now:now+6000,recentConfirmation:true}),null);
+});
+test('error state preserves exact retry authority and stale read-only recovery without fabricating source state',()=>{
+ const rejected={...base,phase:'error',settled:true,retryKind:'action'},before=JSON.stringify({device,rejected});const view=actionFeedback(rejected,device,{now,operation:true});assert.equal(view.displayState,'error');assert.equal(view.retryKind,'action');const html=feedbackMarkup(rejected,device,{now,operation:true});assert.match(html,/data-feedback-state="error"/);assert.match(html,/data-device-result-retry="light.synthetic_three_state"/);assert.match(html,/aria-atomic="true"/);assert.match(html,/aria-hidden="true">!/);assert.equal(actionFeedback(rejected,{...device,state:'unavailable'},{now}).retryKind,'read');assert.equal(JSON.stringify({device,rejected}),before);
+});
+test('busy feedback exposes no duplicate retry while detached state offers only navigation',()=>{
+ const pending={...base,phase:'pending',settled:false,retryKind:'action'},html=feedbackMarkup(pending,device,{now,operation:true});assert.match(html,/正在发送/);assert.doesNotMatch(html,/<button/);const selection=operationFeedbackSelection(new Map([[device.entity_id,{...base,phase:'error',settled:true,retryKind:'action'}]]),[device],{now}),detached=operationFeedbackMarkup(selection,{now});assert.match(detached,/data-feedback-state="error"/);assert.match(detached,/data-device-result-open/);assert.doesNotMatch(detached,/data-device-result-retry|onclick|fetch\(/);
+});

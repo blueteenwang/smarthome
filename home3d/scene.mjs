@@ -1,3 +1,4 @@
+import {ApplianceModelScene} from './appliance-model-scene.mjs';
 import {isSleepingMatSupportedByBed} from './bed-surface-support.mjs';
 import {windowOpeningMetrics} from './window-opening-metrics.mjs';
 import {buildInteriorRoomVisibility,visibleInteriorRoomIds} from './interior-room-visibility.mjs';
@@ -87,6 +88,21 @@ function lampGeometrySignature(entity,placement,presentation) {
 function powerGeometrySignature(entity,placement,presentation) {
   const attributes={...entity.attributes};for(const key of ['rssi','power','voltage'])delete attributes[key];
   return JSON.stringify([entity.entity_id,attributes,entity.display_name,entity.displayName,entity.name,entity.entity_category,entity.display_role,placement,presentation]);
+}
+// These reported values change runtime displays, never appliance body geometry.
+function applianceGeometrySignature(entity,placement,presentation) {
+  const attributes={...entity.attributes};
+  for(const key of ['temperature','current_temperature','target_temp_high','target_temp_low','hvac_action','fan_mode','swing_mode','swing_horizontal_mode','preset_mode','percentage','oscillating','direction','current_humidity','humidity','rssi','power','voltage'])delete attributes[key];
+  return JSON.stringify([entity.entity_id,attributes,entity.display_name,entity.displayName,entity.name,entity.entity_category,entity.display_role,placement,presentation]);
+}
+function typedAppliance(node){return Boolean(node?.userData?.applianceDisplay||node?.userData?.centralAirDisplay||node?.userData?.laundryAppliance);}
+function syncTypedApplianceState(node,entity,ready,{now=Date.now(),reduced=false}={}) {
+  const reported=ready&&entity?entity:{entity_id:entity?.entity_id||node.userData.id,state:'unavailable',available:false,stateObservation:{status:'stale'}};
+  if(node.userData.applianceDisplay)node.userData.applianceDisplay.entity=reported;
+  if(node.userData.centralAirDisplay)node.userData.centralAirDisplay.entity=reported;
+  tickDeviceVisual(node,0,{now,reduced,active:node.visible!==false});
+  const on=reported.entity_id?.split('.')[0]!=='sensor'&&reported.available!==false&&reported.stateObservation?.status!=='stale'&&!['off','false','0','closed','paused','idle','standby','unavailable','unknown','none','null','','clear','not detected','no one','无人'].includes(String(reported.state??'').trim().toLowerCase());node.userData.on=on;
+  const locator=node.userData.groundLocator;if(locator?.material){locator.material.color.set(on?node.userData.color:0x607180);locator.material.opacity=on?.7:.35;}
 }
 // Touch tablets often advertise a desktop-sized viewport. Budget physical input
 // and canvas pixels rather than assuming only phone-width screens need restraint.
@@ -350,6 +366,7 @@ export class HomeScene {
     const observed=layout.rooms.some(r=>r.decor?.reconstruction);
     this.scene.background.set(observed?'#dfe3df':'#17212c');
     this.scene.fog.color.set(observed?'#dfe3df':'#17212c');
+    this.applianceModels?.dispose();
     for (const child of [...this.world.children]) {
       this.world.remove(child);
       disposeTree(child);
@@ -361,7 +378,7 @@ export class HomeScene {
     this.cb.engine?.(this.openScene.status);
     this.roomNodes.clear();
     this.deviceNodes.clear();
-    this.furnitureNodes.clear();this.interiorObstaclesDirty=true;this.invalidateWaypoints();
+    this.furnitureNodes.clear();this.invalidateFurnitureLighting();this.interiorObstaclesDirty=true;this.invalidateWaypoints();
     this.deviceFingerprints = new Map();
     const states = new Map(catalog.devices.map((d) => [d.entity_id, d]));
     for (const room of layout.rooms) {
@@ -450,6 +467,7 @@ export class HomeScene {
       if(object.userData?.groundLocator)object.userData.groundLocator.visible=this.edit||!this.presentation;
       if(object.userData?.lampDisplay)object.userData.lampGeometrySignature=lampGeometrySignature(d,placement,presentation);
       if(object.userData?.powerDisplay)object.userData.powerGeometrySignature=powerGeometrySignature(d,placement,presentation);
+      if(typedAppliance(object))object.userData.applianceGeometrySignature=applianceGeometrySignature(d,placement,presentation);
       this.deviceNodes.set(placement.entityId, object);
       if(object.userData?.vacuumDisplay)syncVacuumVisual(object,d,placement,{layout:this.layout,sourceKey:catalog.positionSourceKey,now:Date.now(),edit:this.edit,allowStateTimestamp:true});
       this.deviceFingerprints.set(placement.entityId, deviceVisualSignature(d,placement));
@@ -458,6 +476,7 @@ export class HomeScene {
       const current=this.televisionPreview,node=this.deviceNodes.get(current.entityId);
       if(!node?.visible||!setTelevisionPreviewTexture(node?.userData?.televisionDisplay,current.texture,{independent:current.independent}))this.clearTelevisionPreview('layout-changed');
     }
+    this.syncApplianceModelDisplays();
     this.contactShadows?.rebuild(layout,this.roomNodes,this.furnitureNodes);
     this.windowDaylight?.rebuild(layout,this.roomNodes);
     this.updateDaylight(Date.now(),true);
@@ -474,7 +493,7 @@ export class HomeScene {
     // Geometry arrives asynchronously; each settled model invalidates the cache,
     // including failed loads that leave the original fallback visible.
     for(const pending of [...(this.openScene.pending||[]),...(this.details.pending||[])])
-      Promise.resolve(pending).then(()=>{this.interiorObstaclesDirty=true;this.entryWaypointsDirty=true;this.invalidateWaypoints();this.contactShadows?.invalidate();this.renderDirty=true;this.shadowDirty=true;if(this.roomLighting)this.roomLighting.materialRefreshElapsed=.5;},()=>{this.interiorObstaclesDirty=true;this.entryWaypointsDirty=true;this.invalidateWaypoints();this.contactShadows?.invalidate();this.renderDirty=true;this.shadowDirty=true;if(this.roomLighting)this.roomLighting.materialRefreshElapsed=.5;});
+      Promise.resolve(pending).then(()=>{this.syncApplianceModelDisplays();this.invalidateFurnitureLighting();this.interiorObstaclesDirty=true;this.entryWaypointsDirty=true;this.invalidateWaypoints();this.contactShadows?.invalidate();this.renderDirty=true;this.shadowDirty=true;if(this.roomLighting)this.roomLighting.materialRefreshElapsed=.5;},()=>{this.syncApplianceModelDisplays();this.invalidateFurnitureLighting();this.interiorObstaclesDirty=true;this.entryWaypointsDirty=true;this.invalidateWaypoints();this.contactShadows?.invalidate();this.renderDirty=true;this.shadowDirty=true;if(this.roomLighting)this.roomLighting.materialRefreshElapsed=.5;});
   }
   prepareSharedWallLayout(layout) {
     const signature=JSON.stringify(layout.rooms.map(r=>[r.id,r.x,r.z,r.rotation,r.height,r.points,r.openings]));
@@ -1919,10 +1938,11 @@ export class HomeScene {
     this.updateCameraAtmosphere();
     return true;
   }
-  focusDevice(id, { screenPoint } = {}) {
+  focusDevice(id, { screenPoint,furniture=false } = {}) {
     this.cancelInteriorEntry();
     if(this.interiorView)this.exitInterior();
-    const placement = this.layout?.devices.find(d => d.entityId === id),
+    const furnitureNode=furniture?this.furnitureNodes?.get(id):null;
+    const placement = furnitureNode?{roomId:furnitureNode.userData.roomId,x:furnitureNode.position.x,y:furnitureNode.position.y,z:furnitureNode.position.z}:this.layout?.devices.find(d => d.entityId === id),
       room = placement && this.layout.rooms.find(r => r.id === placement.roomId),
       width = this.host.clientWidth, height = this.host.clientHeight;
     if (!room || !Number.isFinite(placement.x) || !Number.isFinite(placement.z) ||
@@ -1930,19 +1950,21 @@ export class HomeScene {
     const world = G.localToWorld(room, placement),
       anchor = new THREE.Vector3(world.x, placement.y ?? 0, world.z);
     if (!anchor.toArray().every(Number.isFinite)) return false;
-    const node = this.deviceNodes?.get(id);
+    const node = furnitureNode||this.deviceNodes?.get(id);
     if (node) {
       node.updateWorldMatrix(true, false);
       node.getWorldPosition(anchor);
     }
-    const screen=!this.edit&&node?.userData?.televisionDisplay?.mesh;
+    const machineScreen=!this.edit&&node?.userData?.applianceModelScreen;
+    const screen=!this.edit&&node?.userData?.televisionDisplay?.mesh||machineScreen;
     const offset = this.camera.position.clone().sub(this.controls.target);
     if(screen){
       node.updateWorldMatrix(true,true);screen.getWorldPosition(anchor);
       // A TV has a single real front. Locate it from that front, even after top/back views.
       const normal=new THREE.Vector3(0,0,1).transformDirection(screen.matrixWorld);
       const ceiling=Math.max(3,...this.layout.rooms.map(r=>(r.height||2.7)+.3));
-      offset.copy(normal).multiplyScalar(5);offset.y=Math.max(2.5,ceiling-anchor.y+.4);
+      offset.copy(normal).multiplyScalar(machineScreen?(furniture?1.1:node.userData.physicalDisplay==='washer'?1.3:1.8):5);offset.y=machineScreen?.16:Math.max(2.5,ceiling-anchor.y+.4);
+      if(machineScreen)this.controls.minDistance=Math.min(this.controls.minDistance||3,.8);
       this.top=false;this.controls.minPolarAngle=.05;this.controls.maxPolarAngle=Math.PI*.43;
       this.controls.enableRotate=true;
       if(this.controls.mouseButtons)this.controls.mouseButtons.LEFT=THREE.MOUSE.ROTATE;
@@ -1952,7 +1974,7 @@ export class HomeScene {
     if (!(currentDistance > 0)) return false;
     const point = screenPoint && Number.isFinite(screenPoint.x) && Number.isFinite(screenPoint.y)
       ? screenPoint : { x: width / 2, y: height / 2 };
-    let distance=Math.max(this.controls.minDistance||3,Math.min(8,Math.max(5,currentDistance)));
+    let distance=machineScreen?Math.max(.8,currentDistance):Math.max(this.controls.minDistance||3,Math.min(8,Math.max(5,currentDistance)));
     if(screen){
       const scale=screen.getWorldScale(new THREE.Vector3()),tan=Math.tan(THREE.MathUtils.degToRad(this.camera.fov)/2)/this.camera.zoom;
       const availableX=Math.max(.1,Math.min(point.x,width-point.x)*2/width),availableY=Math.max(.1,Math.min(point.y,height-point.y)*2/height);
@@ -1967,7 +1989,7 @@ export class HomeScene {
       target = anchor.clone()
         .addScaledVector(right, -(point.x * 2 / width - 1) * halfHeight * this.camera.aspect)
         .addScaledVector(up, -(1 - point.y * 2 / height) * halfHeight);
-    this.focusedRoomId=room.id;this.viewFraming="device";
+    this.focusedRoomId=room.id;this.focusedDeviceId=id;this.viewFraming="device";
     this.tween = {
       start: performance.now(),
       fromTarget: this.controls.target.clone(), toTarget: target,
@@ -2010,18 +2032,58 @@ export class HomeScene {
   deviceVisible(entity, presentation) {
     return this.edit || !this.presentation || (!presentation?.markerOnly && Boolean(presentation?.physicalKind));
   }
+  invalidateFurnitureLighting(){this.furnitureLightingCache=null;}
   syncFurnitureLightBindings(){
     const ready=this.catalog?.sourceReady!==false&&this.catalog?.stateObservation?.status!=='stale';let changed=false;
+    let cache=this.furnitureLightingCache;
+    if(!cache||cache.layout!==this.layout||cache.revision!==this.layout?.revision||cache.nodes!==this.furnitureNodes||cache.size!==this.furnitureNodes?.size||cache.roomRefs.length!==(this.layout?.rooms||[]).length||cache.roomRefs.some((room,index)=>room!==this.layout.rooms[index])){
+      cache=this.furnitureLightingCache={layout:this.layout,revision:this.layout?.revision,nodes:this.furnitureNodes,size:this.furnitureNodes?.size,roomRefs:[...(this.layout?.rooms||[])],emptyItems:[],itemIndexes:new Map(),rooms:new Map((this.layout?.rooms||[]).map(room=>[room.id,room])),entries:new WeakMap()};
+    }
+    for(const room of cache.rooms.values()){
+      const items=room?.decor?.items||cache.emptyItems,index=cache.itemIndexes.get(room);
+      if(!index||index.items!==items||index.refs.length!==items.length||index.refs.some((entry,i)=>entry.item!==items[i]||entry.id!==items[i]?.id))
+        cache.itemIndexes.set(room,{items,refs:items.map(item=>({item,id:item.id})),byId:new Map(items.map(item=>[item.id,item]))});
+    }
     for(const node of this.furnitureNodes?.values?.()||[]){
-      const item=this.layout?.rooms?.find(room=>room.id===node.userData.roomId)?.decor?.items?.find(item=>item.id===node.userData.key),enabled=item?.builtInLightsEnabled!==false;
-      const entity=enabled?this.catalogEntities?.get(node.userData.lightEntityId):undefined;
+      const room=cache.rooms.get(node.userData.roomId),item=cache.itemIndexes.get(room)?.byId.get(node.userData.key);
+      let entry=cache.entries.get(node);
+      if(!entry){entry={};cache.entries.set(node,entry);}
+      const structureChanged=entry.structure?.some(part=>{
+        if(part.node.material!==part.material)return true;
+        if(Array.isArray(part.material)&&(part.material.length!==part.materials.length||part.materials.some((material,i)=>material!==part.material[i])))return true;
+        if(part.node.userData?.decorativeLightId!==part.decorativeLightId)return true;
+        if(part.lightMetadata.some(meta=>
+          meta.material.name!==meta.name||meta.material.userData?.furnitureLightRole!==meta.role||
+          meta.material.userData?.furnitureLightFill!==meta.fill||meta.material.userData?.decorativeLightId!==meta.id||
+          meta.material.userData?.edgeSlot!==meta.edge||meta.material.userData?.mediaWallLightRole!==meta.media))return true;
+        return part.node.children.length!==part.children.length||part.children.some((child,i)=>child!==part.node.children[i]);
+      });
+      const ids=[node.userData.lightEntityId,...(item?.decorativeLights||[]).map(light=>light.lightEntityId)];
+      const signature=JSON.stringify([ready,this.catalog?.sourceRevision,item?.builtInLightsEnabled,item?.decorativeLights,node.userData.furnitureLightKind,node.userData.mediaWall,node.children?.length,ids.map(id=>{
+        const entity=this.catalogEntities?.get(id),a=entity?.attributes;
+        return [id,entity?.state,entity?.available,entity?.stateObservation?.status,entity?G.displayRole(entity):null,a?.brightness,a?.rgb_color,a?.color_temp_kelvin,a?.color_temp];
+      })]);
+      if(entry.signature===signature&&!structureChanged)continue;
+      const enabled=item?.builtInLightsEnabled!==false,entity=enabled?this.catalogEntities?.get(node.userData.lightEntityId):undefined;
       if(node.userData.furnitureLightKind==='wardrobe')changed=syncBoundFurnitureLight(node,entity,{sourceReady:ready})||changed;
       else if(node.userData.lightEntityId)changed=(node.userData.mediaWall?syncMediaWallLight:syncDisplayCabinetLight)(node,ready?entity:undefined,{allowMappedSwitch:true})||changed;
       changed=syncDecorativeFurnitureLights(node,item,this.catalogEntities,{sourceReady:ready})||changed;
+      entry.signature=signature;
+      if(!entry.structure||structureChanged){
+        entry.structure=[];node.traverse(part=>{
+          const materials=Array.isArray(part.material)?part.material:part.material?[part.material]:[];
+          entry.structure.push({node:part,material:part.material,
+            materials:Array.isArray(part.material)?[...part.material]:null,
+            decorativeLightId:part.userData?.decorativeLightId,children:[...part.children],
+            lightMetadata:materials.map(material=>({material,name:material.name,
+              role:material.userData?.furnitureLightRole,fill:material.userData?.furnitureLightFill,
+              id:material.userData?.decorativeLightId,edge:material.userData?.edgeSlot,media:material.userData?.mediaWallLightRole}))});
+        });
+      }
     }
     if(changed)this.renderDirty=true;return changed;
   }
-  refreshObservations(catalog,{invalidate=true}={}) {
+  refreshObservations(catalog,{invalidate=true,syncAppliances=true}={}) {
     const previousLightSourceReady=this.catalog?.sourceReady!==false&&this.catalog?.stateObservation?.status!=='stale';
     // The caller may explicitly project unchanged metadata without waking the
     // GPU. Authoritative visual updates keep the default immediate wakeup.
@@ -2032,6 +2094,7 @@ export class HomeScene {
     const lightSourceReady=catalog.sourceReady!==false&&catalog.stateObservation?.status!=='stale';
     for(const [id,node]of this.deviceNodes||[]){const lamp=node.userData?.lampDisplay;if(!lamp)continue;lamp.entity=lightSourceReady&&this.catalogEntities.get(id)||{entity_id:id,state:'unavailable',available:false,stateObservation:{status:'stale'}};tickDeviceVisual(node,0,{now:Date.now(),reduced:this.reduced,active:node.visible!==false});}
     for(const [id,node]of this.deviceNodes||[]){const power=node.userData?.powerDisplay;if(!power)continue;power.entity=lightSourceReady&&this.catalogEntities.get(id)||{entity_id:id,state:'unavailable',available:false,stateObservation:{status:'stale'}};if(tickDeviceVisual(node,0,{now:Date.now(),reduced:this.reduced,active:node.visible!==false}))this.renderDirty=true;const on=power.on===true;if(node.userData.on!==on){node.userData.on=on;const locator=node.userData.groundLocator;if(locator?.material){locator.material.color.set(on?node.userData.color:0x607180);locator.material.opacity=on?.7:.35;}this.renderDirty=true;}}
+    for(const [id,node]of this.deviceNodes||[])if(typedAppliance(node))syncTypedApplianceState(node,this.catalogEntities.get(id),lightSourceReady,{reduced:this.reduced});
     for(const entity of catalog.devices){
       const cover=this.deviceNodes.get(entity.entity_id)?.userData?.coverDisplay;
       if(cover)cover.entity=entity;
@@ -2039,16 +2102,18 @@ export class HomeScene {
       if(lamp&&lightSourceReady)lamp.entity=entity;
       const television=this.deviceNodes.get(entity.entity_id)?.userData?.televisionDisplay;
       if(television)television.entity=entity;
-      const appliance=this.deviceNodes.get(entity.entity_id)?.userData?.applianceDisplay;
-      if(appliance)appliance.entity=entity;
-      const central=this.deviceNodes.get(entity.entity_id)?.userData?.centralAirDisplay;
-      if(central)central.entity=entity;
     }
     this.syncFurnitureLightBindings();
+    if(syncAppliances)this.syncApplianceModelDisplays();
     if(previousLightSourceReady!==lightSourceReady){this.roomLighting?.sync(this.layout,catalog,this.roomNodes);this.renderDirty=true;}
   }
+  syncApplianceModelDisplays(){
+    if(this.applianceModelsDisposed)return;
+    this.applianceModels ||= new ApplianceModelScene();
+    this.applianceModels.sync({layout:this.layout,catalog:this.catalog,deviceNodes:this.deviceNodes,furnitureNodes:this.furnitureNodes});
+  }
   updateDevices(catalog) {
-    this.refreshObservations(catalog);
+    this.refreshObservations(catalog,{syncAppliances:false});
     this.roomLighting.sync(this.layout, catalog, this.roomNodes);
     const states = new Map(catalog.devices.map((d) => [d.entity_id, d]));
     for (const placement of this.layout.devices) {
@@ -2060,11 +2125,15 @@ export class HomeScene {
         signature = deviceVisualSignature(d,placement);
       const vacuumNode=this.deviceNodes.get(placement.entityId);
       if(vacuumNode?.userData?.vacuumDisplay){syncVacuumVisual(vacuumNode,d,placement,{layout:this.layout,sourceKey:catalog.positionSourceKey,now:Date.now(),edit:this.edit,allowStateTimestamp:true});this.deviceFingerprints.set(placement.entityId,signature);continue;}
-      if (this.deviceFingerprints.get(placement.entityId) === signature)
+      if (this.deviceFingerprints.get(placement.entityId) === signature&&(!typedAppliance(vacuumNode)||vacuumNode.userData.applianceGeometrySignature===applianceGeometrySignature(d,placement,this.devicePresentation?.get(placement.entityId))))
         continue;
       const old = this.deviceNodes.get(placement.entityId),
         lamp=old?.userData?.lampDisplay,
         lampSignature=lampGeometrySignature(d,placement,this.devicePresentation?.get(placement.entityId));
+      const applianceSignature=typedAppliance(old)?applianceGeometrySignature(d,placement,this.devicePresentation?.get(placement.entityId)):null;
+      if(typedAppliance(old)&&old.userData.applianceGeometrySignature===applianceSignature){
+        this.deviceFingerprints.set(placement.entityId,signature);continue;
+      }
       const powerSignature=old?.userData?.powerDisplay?powerGeometrySignature(d,placement,this.devicePresentation?.get(placement.entityId)):null;
       if(old?.userData?.powerDisplay&&old.userData.powerGeometrySignature===powerSignature){
         tickDeviceVisual(old,0,{now:Date.now(),reduced:this.reduced,active:old.visible!==false});this.deviceFingerprints.set(placement.entityId,signature);continue;
@@ -2081,6 +2150,7 @@ export class HomeScene {
         previousTelevisionDisplay=old?.userData?.televisionDisplay;
       this.shadowDirty=true;
       if (old) {
+        this.applianceModels?.releaseNode(old);
         old.parent?.remove(old);
         disposeTree(old);
       }
@@ -2098,10 +2168,12 @@ export class HomeScene {
         if(next.userData?.groundLocator)next.userData.groundLocator.visible=this.edit||!this.presentation;
         if(next.userData?.lampDisplay)next.userData.lampGeometrySignature=lampSignature;
         if(next.userData?.powerDisplay)next.userData.powerGeometrySignature=powerGeometrySignature(d,placement,this.devicePresentation?.get(placement.entityId));
+        if(typedAppliance(next))next.userData.applianceGeometrySignature=applianceGeometrySignature(d,placement,this.devicePresentation?.get(placement.entityId));
         this.deviceNodes.set(placement.entityId, next);this.countPerformance('deviceRebuilds');
         this.deviceFingerprints.set(placement.entityId, signature);
       }
     }
+    this.syncApplianceModelDisplays();
   }
   labelVisibility() {
     this.sceneLabelVisibility ||= new SceneLabelVisibility(THREE,{maxQueries:32});
@@ -2380,6 +2452,7 @@ export class HomeScene {
         object.userData.spin.rotation.z-=delta*5;
     const now=Date.now();
     this.syncFurnitureLightBindings();
+    if(this.applianceModels?.tick(delta,{now,reduced:this.reduced,active:!this.edit}))this.renderDirty=true;
     const animationIds=this.televisionAnimationIds ||= new Set();animationIds.clear();
     let televisionView=null;
     for(const object of this.deviceNodes.values())if(object.userData?.televisionDisplay){televisionView=this.televisionAnimationView();break;}
@@ -2403,6 +2476,7 @@ export class HomeScene {
       else if(!preview.independent&&(this.reduced||['off','unknown','paused'].includes(state)))preview.video.pause();
     }
     const lightingStarted=performanceSample?this.performanceClock():0;
+    this.roomLighting.setOverview?.(!this.edit&&!this.interiorView&&(this.top||this.viewFraming==='overview'||!this.focusedRoomId));
     this.roomLighting.setViewRoom?.(!this.edit&&this.viewFraming!=='overview'?this.focusedRoomId:null);
     this.roomLighting.tick(delta,{daylightAmount:this.daylightAmount});
     if(performanceSample)performanceSample.lightingMs=Math.max(0,this.performanceClock()-lightingStarted);
@@ -2458,6 +2532,7 @@ export class HomeScene {
   hasVisualMotion(now=Date.now()) {
     // Real state/display clocks still tick every frame while a visible effect is
     // moving. Idle frames only check expiry; incoming observations wake immediately.
+    if(this.applianceModels?.motionActive)return true;
     if(this.televisionPreview&&!this.televisionPreview.video?.paused&&!this.televisionPreview.video?.ended)return true;
     for(const object of this.deviceNodes?.values?.()||[]){
       if(object.visible===false||object.parent?.visible===false)continue;
@@ -2511,7 +2586,9 @@ export class HomeScene {
     }
   }
   dispose() {
+    this.applianceModelsDisposed=true;
     this.performanceCapture?.restoreRendererSize?.();
+    this.applianceModels?.dispose();
     this.setActive(false);
     this.clearEntryWaypoints?.();
     this.resize.disconnect();

@@ -36,6 +36,8 @@ export function selectedAnchorGeometry({anchor, marker, width, height, blockedRe
 export class DeviceAnchorOverlay {
   constructor({host}) {
     this.signature = null;
+    this.values = null;
+    this.mounted = false;
     const doc = host.ownerDocument;
     this.svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
     this.svg.setAttribute('aria-hidden', 'true');
@@ -55,23 +57,35 @@ export class DeviceAnchorOverlay {
     }
     const signature = JSON.stringify(values);
     if (signature === this.signature) return;
-    this.clear();
+    const previous = this.values;
+    if (!this.line) {
+      const make = (tag, attrs) => {
+        const node = this.svg.ownerDocument.createElementNS(this.svg.namespaceURI, tag);
+        for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+        return node;
+      };
+      this.line = make('line', {stroke: 'var(--accent, #67d7dc)', 'stroke-width': 1.5,
+        'stroke-opacity': .75, 'stroke-dasharray': '3 3', 'vector-effect': 'non-scaling-stroke'});
+      this.point = make('circle', {r: 3, fill: 'var(--accent, #67d7dc)',
+        stroke: 'var(--bg, #14252d)', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke'});
+    }
+    if (!this.mounted || !previous || previous[0] !== width || previous[1] !== height)
+      this.svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    for (const [node, key, index] of [[this.line, 'x1', 2], [this.line, 'y1', 3],
+      [this.line, 'x2', 4], [this.line, 'y2', 5], [this.point, 'cx', 6], [this.point, 'cy', 7]])
+      if (!previous || previous[index] !== values[index]) node.setAttribute(key, String(values[index]));
+    if (!this.mounted) {
+      this.svg.append(this.line);
+      this.svg.append(this.point);
+      this.mounted = true;
+    }
+    this.values = values;
     this.signature = signature;
-    this.svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    const make = (tag, attrs) => {
-      const node = this.svg.ownerDocument.createElementNS(this.svg.namespaceURI, tag);
-      for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
-      this.svg.append(node);
-    };
-    make('line', {x1: line.x1, y1: line.y1, x2: line.x2, y2: line.y2,
-      stroke: 'var(--accent, #67d7dc)', 'stroke-width': 1.5, 'stroke-opacity': .75,
-      'stroke-dasharray': '3 3', 'vector-effect': 'non-scaling-stroke'});
-    make('circle', {cx: point.x, cy: point.y, r: 3, fill: 'var(--accent, #67d7dc)',
-      stroke: 'var(--bg, #14252d)', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke'});
   }
   clear() {
     if (this.signature === null) return;
     this.signature = null;
+    this.mounted = false;
     this.svg.replaceChildren();
     this.svg.removeAttribute('viewBox');
   }

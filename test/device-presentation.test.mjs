@@ -1,3 +1,4 @@
+import {ApplianceModelScene} from '../home3d/appliance-model-scene.mjs';
 import {resolveAirerLight} from '../home3d/airer-link.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -49,7 +50,7 @@ test('rotated furniture uses absolute manual position and rotation overrides and
 });
 test('a state-only mesh refresh keeps its existing presentation decision',()=>{
   const source=fs.readFileSync(new URL('../home3d/scene.mjs',import.meta.url),'utf8').replace(/^import[\s\S]*?;\n/gm,'').replace('export class HomeScene','class HomeScene');
-  const created=[];const ctx=vm.createContext({resolveAirerLight,HomeLayout:{},console,Map,JSON,deviceObject:(entity,placement,simple,options)=>{created.push({id:entity.entity_id,simple,options});return{};},disposeTree(){}});
+  const created=[];const ctx=vm.createContext({ApplianceModelScene,resolveAirerLight,HomeLayout:{},console,Map,JSON,deviceObject:(entity,placement,simple,options)=>{created.push({id:entity.entity_id,simple,options});return{};},disposeTree(){}});
   vm.runInContext(source+'\nglobalThis.Scene=HomeScene;',ctx);
   const l=layout([device('light.synthetic',{x:20,inferredPosition:true})]);
   const scene=Object.create(ctx.Scene.prototype);Object.assign(scene,{layout:l,edit:true,presentation:true,roomLighting:{sync(){}},roomNodes:new Map([['synthetic-room',{add(){}}]]),deviceNodes:new Map(),deviceFingerprints:new Map(),devicePresentation:devicePresentations(l)});
@@ -60,7 +61,7 @@ test('a state-only mesh refresh keeps its existing presentation decision',()=>{
 
 test('all supported device bodies remain identifiable in daily view, including inferred AC and fans',()=>{
  const source=fs.readFileSync(new URL('../home3d/scene.mjs',import.meta.url),'utf8').replace(/^import[\s\S]*?;\n/gm,'').replace('export class HomeScene','class HomeScene');
- const ctx=vm.createContext({resolveAirerLight,HomeLayout:{}});vm.runInContext(source+'\nglobalThis.Scene=HomeScene;',ctx);
+ const ctx=vm.createContext({ApplianceModelScene,resolveAirerLight,HomeLayout:{}});vm.runInContext(source+'\nglobalThis.Scene=HomeScene;',ctx);
  const scene=Object.assign(Object.create(ctx.Scene.prototype),{edit:false,presentation:true});
  for(const model of ['light','ceiling_light','downlight','strip_light','floor_lamp','climate','tower_ac','fan','ceiling_fan','camera','switch','media_player','speaker','cover','roller_blind','washer','fridge','vacuum']){
   const p=device('climate.synthetic',{y:model==='fridge'?.2:model==='tower_ac'||model==='floor_lamp'?0:1.2,inferredPosition:true,appearance:{model}}),l=layout([p]);

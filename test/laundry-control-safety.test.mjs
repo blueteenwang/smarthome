@@ -1,3 +1,4 @@
+import {spatialDeviceNavigationTarget} from '../home3d/spatial-device-navigation.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -7,7 +8,7 @@ import DeviceModel from '../device-model.js';
 import {devicePanelMarkup} from '../home3d/device-panel-controls.mjs';
 import * as laundryPolicy from '../home3d/laundry-groups.mjs';
 const source=fs.readFileSync('home3d/app.mjs','utf8').replace(/^import[\s\S]*?;\n/gm,'').replace('export class Home3DApp','class Home3DApp');
-const realm=vm.createContext({HomeLayout,DeviceModel,devicePanelMarkup,...laundryPolicy});
+const realm=vm.createContext({spatialDeviceNavigationTarget,HomeLayout,DeviceModel,devicePanelMarkup,...laundryPolicy});
 vm.runInContext(source+'\nglobalThis.App=Home3DApp;',realm);
 const device=(entity_id,name,deviceId='laundry')=>({entity_id,deviceId,state:'on',attributes:{friendly_name:name}});
 function fixture(devices){

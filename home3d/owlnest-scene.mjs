@@ -336,11 +336,14 @@ export class OwlnestScene {
   }
   wallHeight(room,wall) { return cutawayWallHeight(this.view,room,wall); }
   updateCutaway(delta=1) {
+    // A wall can own several finish/opening clips. Its camera-facing height
+    // is identical within this update, but must be recomputed next update.
+    const walls=new Map(),wallHeight=(room,wall)=>{let values=walls.get(room);if(!values){values=new Map();walls.set(room,values);}if(!values.has(wall))values.set(wall,this.wallHeight(room,wall));return values.get(wall);};
     const heights=new Map(),blend=this.view.reduced?1:1-Math.exp(-12*Math.max(0,delta));
     let changed=false;
     for(const {plane,room,wall,wallId,sharedSources,fixedGlazing,faceOwned,openingHeight,faceDoorSources} of this.clips||[]) {
       const key=(faceDoorSources?.length?'faceDoor:'+faceDoorSources.map(s=>s.room.id+'::'+s.wall).join('|')+'::':'')+(openingHeight!==undefined?'door:'+openingHeight+'::':fixedGlazing?'glazing::':faceOwned?'finish::':'')+(this.view.cutaway&&!faceOwned?wallId:room.id+'::'+wall);
-      if(!heights.has(key))heights.set(key,(faceDoorSources?.length?Math.min(...faceDoorSources.map(s=>openingCutawayHeight(this.view,s.room,s.wall,s.openingHeight,this.wallHeight(s.room,s.wall)))):openingHeight!==undefined?openingCutawayHeight(this.view,room,wall,openingHeight,this.wallHeight(room,wall)):fixedGlazing?(this.view.edit?.18:room.height):this.view.cutaway&&!faceOwned?Math.min(...sharedSources.map(item=>this.wallHeight(item.room,item.wall))):this.wallHeight(room,wall))+BASE+fullHeightClearance(this.view));
+      if(!heights.has(key))heights.set(key,(faceDoorSources?.length?Math.min(...faceDoorSources.map(s=>openingCutawayHeight(this.view,s.room,s.wall,s.openingHeight,wallHeight(s.room,s.wall)))):openingHeight!==undefined?openingCutawayHeight(this.view,room,wall,openingHeight,wallHeight(room,wall)):fixedGlazing?(this.view.edit?.18:room.height):this.view.cutaway&&!faceOwned?Math.min(...sharedSources.map(item=>wallHeight(item.room,item.wall))):wallHeight(room,wall))+BASE+fullHeightClearance(this.view));
       const target=heights.get(key),next=plane.constant+(target-plane.constant)*blend;
       if(Math.abs(next-plane.constant)>1e-6){plane.constant=next;changed=true;}
     }

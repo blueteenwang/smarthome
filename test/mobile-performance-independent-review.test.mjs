@@ -1,3 +1,4 @@
+import {ApplianceModelScene} from '../home3d/appliance-model-scene.mjs';
 import {markPerformancePhase,markPerformanceDraw} from '../home3d/performance-segments.mjs';
 import {mobileRenderPolicy,shouldRefreshShadow} from '../home3d/mobile-render-policy.mjs';
 import test from 'node:test';
@@ -7,7 +8,7 @@ import vm from 'node:vm';
 import * as THREE from '../vendor/three/three.module.min.js';
 const source=fs.readFileSync(new URL('../home3d/scene.mjs',import.meta.url),'utf8');
 // This metadata-only fixture has no GPU diffuser material to update.
-const scope=vm.createContext({markPerformancePhase,markPerformanceDraw,mobileRenderPolicy,shouldRefreshShadow,THREE,Date,Math,console,tickDeviceVisual:()=>false,globalThis:{HomeLayout:{},devicePixelRatio:3}});
+const scope=vm.createContext({ApplianceModelScene,markPerformancePhase,markPerformanceDraw,mobileRenderPolicy,shouldRefreshShadow,THREE,Date,Math,console,tickDeviceVisual:()=>false,globalThis:{HomeLayout:{},devicePixelRatio:3}});
 vm.runInContext(source.slice(source.indexOf('function shadowPoseChanged')).replaceAll('export ','')+'\nthis.Scene=HomeScene;this.budget=deviceRenderBudget;this.ratio=budgetPixelRatio;',scope);
 const make=()=>Object.assign(Object.create(scope.Scene.prototype),{layout:{devices:[{entityId:'light.synthetic_perf',roomId:'synthetic-room'}]},deviceNodes:new Map(),furnitureNodes:new Map(),renderDirty:false});
 const lamp=(status='confirmed')=>({entity_id:'light.synthetic_perf',state:'on',available:status==='confirmed',attributes:{brightness:160},stateObservation:{status}});

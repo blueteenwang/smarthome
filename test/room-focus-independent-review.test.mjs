@@ -1,3 +1,6 @@
+import {LabelPlanCache} from '../home3d/label-plan-cache.mjs';
+import {planOverviewLabels} from '../home3d/overview-label-policy.mjs';
+import {pinState} from '../home3d/display-policy.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -7,7 +10,7 @@ import Layout from '../home-layout-model.js';
 import {frameCamera} from '../home3d/display-policy.mjs';
 import {RoomLighting} from '../home3d/lighting.mjs';
 const source=fs.readFileSync(new URL('../home3d/scene.mjs',import.meta.url),'utf8').replace(/^import[\s\S]*?;\n/gm,'').replace('export class HomeScene','class HomeScene');
-const realm=vm.createContext({THREE,HomeLayout:Layout,frameCamera,performance});vm.runInContext(source+'\nthis.Scene=HomeScene;',realm);
+const realm=vm.createContext({LabelPlanCache,THREE,HomeLayout:Layout,frameCamera,performance});vm.runInContext(source+'\nthis.Scene=HomeScene;',realm);
 const near=(a,b)=>assert.ok(a.distanceTo(b)<1e-10);
 function lightingFixture(t){
  const rooms=['synthetic-a','synthetic-b'].map((id,i)=>({id,spaceId:id,x:i*6,z:0,height:2.7,rotation:0,points:[{x:-2,z:-2},{x:2,z:-2},{x:2,z:2},{x:-2,z:2}]}));
@@ -68,9 +71,9 @@ test('room emphasis is only requested by a browse room selection; device, edit a
 test('decluttering keeps busy and recently changed devices visible outside the selected room',async()=>{
  const policy=await import('../home3d/display-policy.mjs');
  const appSource=fs.readFileSync(new URL('../home3d/app.mjs',import.meta.url),'utf8').replace(/^import[\s\S]*?;\n/gm,'').replace('export class Home3DApp','class Home3DApp');
- const appRealm=vm.createContext({matchMedia:()=>({matches:false}),arrangeDevicePins:policy.arrangeDevicePins,arrangeRoomLabels:policy.arrangeRoomLabels,unclutterLabels:policy.unclutterLabels,HomeLayout:{localToWorld:(_room,p)=>p}});vm.runInContext(appSource+'\nthis.App=Home3DApp;',appRealm);
+ const appRealm=vm.createContext({LabelPlanCache,pinState,planOverviewLabels,matchMedia:()=>({matches:false}),arrangeDevicePins:policy.arrangeDevicePins,arrangeRoomLabels:policy.arrangeRoomLabels,unclutterLabels:policy.unclutterLabels,HomeLayout:{localToWorld:(_room,p)=>p}});vm.runInContext(appSource+'\nthis.App=Home3DApp;',appRealm);
  const rows=[['same','a'],['unrelated','b'],['pending','b'],['changed','b']].map(([key,roomId],i)=>({placement:{entityId:'light.synthetic_'+key,roomId,x:100+i*170,z:0},room:{id:roomId},node:{dataset:{physical:'false',selected:'false',recentChange:String(key==='changed')},style:{},hidden:false,querySelector(){return null;}}}));
- const app=Object.assign(Object.create(appRealm.App.prototype),{edit:false,labels:false,selected:{type:'room',id:'a'},controlBusy:new Set(['light.synthetic_pending']),pinNodes:rows,labelNodes:[],layout:{devices:rows.map(r=>r.placement)},root:{querySelector:()=>null},el:()=>({clientWidth:800,clientHeight:600}),scene:{project:p=>({x:p.x,y:250,visible:true}),labelVisibility:()=>({deviceVisible:()=>true})}});
+ const app=Object.assign(Object.create(appRealm.App.prototype),{edit:false,labels:false,selected:{type:'room',id:'a'},controlBusy:new Set(['light.synthetic_pending']),pinNodes:rows,labelNodes:[],layout:{devices:rows.map(r=>r.placement)},root:{querySelector:()=>null},el:()=>({clientWidth:800,clientHeight:600}),catalog:{devices:rows.map(r=>({entity_id:r.placement.entityId,state:'off',available:true,attributes:{}}))},scene:{focusedRoomId:'a',viewFraming:'room',project:p=>({x:p.x,y:250,visible:true}),labelVisibility:()=>({deviceVisible:()=>true})}});
  app.projectLabels();assert.equal(rows[1].node.hidden,true);for(const i of[0,2,3])assert.equal(rows[i].node.hidden,false);
  app.selected=null;app.labels=true;app.projectLabels();assert.ok(rows.every(r=>!r.node.hidden),'the explicit device-marker view must remain available');
 });

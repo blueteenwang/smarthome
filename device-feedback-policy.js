@@ -14,13 +14,16 @@
   let retryKind=record.retryKind==='read'?'read':record.retryKind==='action'&&record.phase==='error'?'action':null;
   if(ongoing)retryKind=null;
   if(stale&&retryKind==='action')retryKind='read';
-  let text=String(record.message||'').slice(0,240);
+  const displayState=record.phase==='error'?'error':'waiting';
+  const stateLabel=record.phase==='pending'?'正在发送':record.phase==='accepted'?'等待确认':record.phase==='error'?'操作未完成':'结果待确认';
+  const fallback={pending:'正在发送设备指令',accepted:'设备已受理，等待状态回报',warning:'结果尚未确认，请先核对设备状态',error:'操作未完成，请检查设备后重试'};
+  let text=String(record.message||fallback[record.phase]||'').slice(0,240);
   if(record.phase==='accepted'&&!ongoing&&!stale&&device?.entity_id.startsWith('cover.')&&['opening','closing'].includes(device.state)){
    const door=['door','garage','gate','window','damper','awning'].includes(device.attributes?.device_class);
    const airer=device.coverSemantics?.kind==='airer';
    text=(airer?(device.state==='opening'?'正在上升':'正在下降'):device.state==='opening'?'正在打开':door?'正在关闭':'正在合拢')+'，等待设备回报结果';
   }
-  return {id:record.id,name:device?.attributes?.friendly_name||'设备',phase:record.phase,text,busy:ongoing,confirmed:false,retryKind,retryLabel:retryKind==='read'?'刷新状态':retryKind==='action'?'重试操作':null};
+  return {id:record.id,name:device?.attributes?.friendly_name||'设备',phase:record.phase,displayState,stateLabel,text,busy:ongoing,confirmed:false,retryKind,retryLabel:retryKind==='read'?'刷新状态':retryKind==='action'?'重试操作':null};
  }
  return Object.freeze({notice});
 });

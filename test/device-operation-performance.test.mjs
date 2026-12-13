@@ -1,3 +1,4 @@
+import {ApplianceModelScene} from '../home3d/appliance-model-scene.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,7 +7,7 @@ import {lightCircuitObservation} from '../home3d/light-circuit.mjs';
 const source=fs.readFileSync(new URL('../home3d/scene.mjs',import.meta.url),'utf8').replace(/^import[\s\S]*?;\n/gm,'').replace('export class HomeScene','class HomeScene');
 function fixture(){
  // This renderer fixture has no diffuser materials; scalar light ticks allocate nothing.
- const built=[],disposed=[],ctx=vm.createContext({HomeLayout:{},tickDeviceVisual:()=>false,lightCircuitObservation,resolveAirerLight:()=>null,deviceObject:(entity)=>{built.push(entity.entity_id);return {userData:{lampDisplay:{entity}},visible:true};},disposeTree:node=>disposed.push(node),console});
+ const built=[],disposed=[],ctx=vm.createContext({ApplianceModelScene,HomeLayout:{},tickDeviceVisual:()=>false,lightCircuitObservation,resolveAirerLight:()=>null,deviceObject:(entity)=>{built.push(entity.entity_id);return {userData:{lampDisplay:{entity}},visible:true};},disposeTree:node=>disposed.push(node),console});
  vm.runInContext(source+'\nglobalThis.Scene=HomeScene;globalThis.signature=deviceVisualSignature;',ctx);
  const scene=Object.assign(Object.create(ctx.Scene.prototype),{layout:{devices:Array.from({length:12},(_,i)=>({entityId:'light.demo_'+i,roomId:'demo'}))},roomLighting:{sync(){}},roomNodes:new Map([['demo',{add(){}}]]),deviceNodes:new Map(),deviceFingerprints:new Map(),devicePresentation:new Map(),edit:false,presentation:true});
  const catalog=()=>({devices:scene.layout.devices.map(p=>({entity_id:p.entityId,state:'off',available:true,attributes:{brightness:180},observationAt:100,stateObservation:{status:'confirmed',confirmedAt:100},last_updated:'first'}))});

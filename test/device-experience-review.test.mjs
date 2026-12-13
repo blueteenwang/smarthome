@@ -1,11 +1,14 @@
+import {ApplianceModelScene} from '../home3d/appliance-model-scene.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {devicePresentations} from '../home3d/device-presentation.mjs';
 import {applianceVisualState,createApplianceVisual,tickApplianceVisual} from '../home3d/device-visual-motion.mjs';
+import os from 'node:os';import path from 'node:path';import {pathToFileURL} from 'node:url';
+const objectsFile=path.resolve('home3d/objects.mjs'),objectsDir=fs.mkdtempSync(path.join(os.tmpdir(),'synthetic-perf-observation-'));fs.writeFileSync(path.join(objectsDir,'objects.mjs'),fs.readFileSync(objectsFile,'utf8').replace(/(from\s+["'])([^"']+)(["'])/g,(_m,a,s,b)=>a+(s.startsWith('/vendor/')?pathToFileURL(path.resolve('.'+s)).href:s.startsWith('.')?pathToFileURL(path.resolve(path.dirname(objectsFile),s)).href:s)+b));const {tickDeviceVisual}=await import(pathToFileURL(path.join(objectsDir,'objects.mjs')));test.after(()=>fs.rmSync(objectsDir,{recursive:true,force:true}));
 const sceneSource=fs.readFileSync(new URL('../home3d/scene.mjs',import.meta.url),'utf8').replace(/^import[\s\S]*?;\n/gm,'').replace('export class HomeScene','class HomeScene');
-const Scene=vm.runInNewContext(sceneSource+'\nHomeScene',{globalThis:{}});
+const Scene=vm.runInNewContext(sceneSource+'\nHomeScene',{ApplianceModelScene,tickDeviceVisual,globalThis:{}});
 const room={id:'synthetic-room',height:3,points:[{x:-5,z:-5},{x:5,z:-5},{x:5,z:5},{x:-5,z:5}],decor:{kind:'none'}};
 const entity=(domain='fan',patch={})=>({entity_id:domain+'.synthetic_device',state:domain==='fan'?'on':'cool',attributes:domain==='fan'?{percentage:50}:{hvac_action:'cooling'},stateObservation:{status:'fresh',confirmedAt:1000},...patch});
 const placement=(domain='fan',patch={})=>({entityId:domain+'.synthetic_device',roomId:room.id,x:0,z:0,y:1,rotation:0,inferredPosition:true,...patch});
@@ -41,11 +44,11 @@ test('HVAC operating mode alone never claims actual cooling or heating',()=>{
   assert.equal(applianceVisualState(entity('climate'),'climate',{now:1100}).working,true);
 });
 test('same-state observation refresh replaces appliance evidence without mesh replacement',()=>{
-  const previous=entity(),next=entity('fan',{stateObservation:{status:'fresh',confirmedAt:2000}}),display={entity:previous};
+  const previous=entity(),next=entity('fan',{stateObservation:{status:'fresh',confirmedAt:2000}}),visual=createApplianceVisual(previous,'fan',{now:1000}),display=visual.display;
   const object={userData:{applianceDisplay:display}},scene=Object.assign(Object.create(Scene.prototype),{deviceNodes:new Map([[next.entity_id,object]]),furnitureNodes:new Map()}),catalog={devices:[next]};
   Scene.prototype.refreshObservations.call(scene,catalog);assert.equal(display.entity,next);assert.equal(scene.deviceNodes.get(next.entity_id),object);
   assert.equal(applianceVisualState(display.entity,'fan',{now:62000,createdAt:1000}).working,true);
-  assert.equal(applianceVisualState(previous,'fan',{now:62000,createdAt:1000}).working,false);
+  assert.equal(applianceVisualState(previous,'fan',{now:62000,createdAt:1000}).working,false);release(visual);
 });
 test('inactive, reduced, hidden or stale visual cues stop without allocating replacement geometry',()=>{
   const input=entity(),visual=createApplianceVisual(input,'fan',{now:1000});

@@ -1,3 +1,5 @@
+import {ApplianceModelScene} from '../home3d/appliance-model-scene.mjs';
+import {LabelPlanCache} from '../home3d/label-plan-cache.mjs';
 import {resolveAirerLight} from '../home3d/airer-link.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -92,7 +94,7 @@ test('marker-only and simple television fallbacks never advertise a full physica
 
 function sceneClass(){
  const source=fs.readFileSync('home3d/scene.mjs','utf8').replace(/^import[\s\S]*?;\n/gm,'').replace('export class HomeScene','class HomeScene');
- const realm=vm.createContext({resolveAirerLight,HomeLayout:G,Map,JSON,deviceObject,disposeTree});vm.runInContext(source+'\nglobalThis.Scene=HomeScene;',realm);return realm.Scene;
+ const realm=vm.createContext({ApplianceModelScene,LabelPlanCache,resolveAirerLight,HomeLayout:G,Map,JSON,deviceObject,disposeTree});vm.runInContext(source+'\nglobalThis.Scene=HomeScene;',realm);return realm.Scene;
 }
 test('daily overview and editing expose a safe physical television while respecting marker downgrade and other device types',()=>{
  const Scene=sceneClass(),scene=Object.assign(Object.create(Scene.prototype),{edit:false,presentation:true});
@@ -106,7 +108,7 @@ test('daily overview and editing expose a safe physical television while respect
 
 function uiFixture({physical=true,visible=true,edit=false}={}){
  const source=fs.readFileSync('home3d/app.mjs','utf8').replace(/^import[\s\S]*?;\n/gm,'').replace('export class Home3DApp','class Home3DApp');
- const realm=vm.createContext({resolveAirerLight,HomeLayout:G,DeviceModel,DeviceChangeFeedback,roomPresence,document:{hidden:false},...policy,deviceVisualKind,matchMedia:()=>({matches:true}),visibleWorkspaceRects:()=>[],selectedAnchorGeometry:()=>null});
+ const realm=vm.createContext({ApplianceModelScene,LabelPlanCache,resolveAirerLight,HomeLayout:G,DeviceModel,DeviceChangeFeedback,roomPresence,document:{hidden:false},...policy,deviceVisualKind,matchMedia:()=>({matches:true}),visibleWorkspaceRects:()=>[],selectedAnchorGeometry:()=>null});
  vm.runInContext(source+'\nglobalThis.App=Home3DApp;',realm);
  const p=placement(),r=room(),caption={textContent:''},pin={dataset:{},attrs:{},style:{},classList:{toggle(){}},offsetWidth:176,querySelector:()=>caption,setAttribute(k,v){this.attrs[k]=v}};
  const app=Object.assign(Object.create(realm.App.prototype),{edit,labels:true,active:true,selected:{type:'device',id:p.entityId},layout:{rooms:[r],devices:[p]},catalog:{devices:[entity()],spaces:[]},controlBusy:new Set(),root:{querySelector:()=>null},scene:{project:()=>({x:150,y:250,visible:true}),deviceNodes:new Map([[p.entityId,{visible,userData:physical?{physicalDisplay:'television'}:{markerOnly:true}}]])},pinNodes:[{placement:p,room:r,node:pin}],labelNodes:[],el:()=>({clientWidth:390,clientHeight:600})});

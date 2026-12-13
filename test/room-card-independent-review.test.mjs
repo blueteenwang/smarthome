@@ -1,3 +1,4 @@
+import {spatialDeviceNavigationTarget} from '../home3d/spatial-device-navigation.mjs';
 import * as fridgeBinding from '../home3d/fridge-binding.mjs';
 import {syncFridgePanel} from '../home3d/fridge-panel.mjs';
 import test from 'node:test';
@@ -14,7 +15,7 @@ function fixture(){
  const doc={defaultView:{requestAnimationFrame(fn){frames.set(++next,fn);return next;},cancelAnimationFrame(id){frames.delete(id);}},createElement(tag){const n=node();if(tag==='div')n.parts={select:node(),small:node()};return n;}};
  function node(){return {dataset:{},hidden:false,attributes:{},ownerDocument:doc,setAttribute(k,v){this.attributes[k]=v;},before(e){nodes[e.className==='h3-room-card-heading'?'heading':'expand']=e;},querySelector(s){return this.parts?.[s]??null;},focus(){focus.push(this);}};}
  nodes.inspector=node();nodes.inspectorTitle=node();nodes.properties={scrollTop:175};nodes.closeInspector=node();nodes.immersive=node();nodes.scene={getBoundingClientRect:()=>({width:390,height:260})};nodes.inspector.querySelector=s=>s==='[data-room-sheet-expand]'?nodes.expand:s==='.h3-room-card-heading'?nodes.heading:null;
- const realm=vm.createContext({...fridgeBinding,syncFridgePanel,HomeLayout,DeviceModel:Model,devicesForRoom,console:{info(){}}});vm.runInContext(source+'\nthis.App=Home3DApp;',realm);
+ const realm=vm.createContext({spatialDeviceNavigationTarget,...fridgeBinding,syncFridgePanel,HomeLayout,DeviceModel:Model,devicesForRoom,console:{info(){}}});vm.runInContext(source+'\nthis.App=Home3DApp;',realm);
  const app=Object.assign(Object.create(realm.App.prototype),{active:true,selected:{type:'room',id:'a'},edit:false,layout:{rooms:[{id:'a',name:'演示空间甲'},{id:'b',name:'演示空间乙'}],devices:[]},catalog:{devices:[]},root:{ownerDocument:doc,dataset:{}},el:key=>nodes[key],scene:{resizeViewport:(...args)=>resizes.push(args)},inspectorToggle:{foldButton:node(),restoreButton:node()}});
  return {app,nodes,frames,resizes,focus,flush(){const q=[...frames.values()];frames.clear();q.forEach(fn=>fn());}};
 }

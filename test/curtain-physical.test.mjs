@@ -1,3 +1,4 @@
+import {ApplianceModelScene} from '../home3d/appliance-model-scene.mjs';
 import {resolveAirerLight} from '../home3d/airer-link.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -100,7 +101,7 @@ test('doors, gates and windows never become cloth curtains even when a cover sty
 
 function sceneClass(){
  const source=fs.readFileSync(path.join(root,'home3d/scene.mjs'),'utf8').replace(/^import[\s\S]*?;\n/gm,'').replace('export class HomeScene','class HomeScene');
- const context=vm.createContext({resolveAirerLight,HomeLayout:{},Map,JSON,deviceObject,disposeTree,tickDeviceVisual});
+ const context=vm.createContext({ApplianceModelScene,resolveAirerLight,HomeLayout:{},Map,JSON,deviceObject,disposeTree,tickDeviceVisual});
  vm.runInContext(source+'\nglobalThis.Scene=HomeScene;',context);return context.Scene;
 }
 test('actual HA refresh replaces curtain geometry, preserves the layout and disposes each old resource once',()=>{

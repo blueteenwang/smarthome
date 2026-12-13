@@ -1,3 +1,4 @@
+import {ApplianceModelScene} from '../home3d/appliance-model-scene.mjs';
 import {buildInteriorRoomVisibility,visibleInteriorRoomIds} from '../home3d/interior-room-visibility.mjs';
 import {isInDecorativeLightFixture} from '../home3d/decorative-light-fixtures.mjs';
 import {projectSharedWallOpenings,buildSharedWallPlan} from '../home3d/shared-wall-model.mjs';
@@ -12,7 +13,7 @@ import Model from '../home-layout-model.js';
 import {createWaypointNavigation} from '../home3d/spatial-waypoints.mjs';
 const strip=s=>s.replace(/^import[\s\S]*?;\n/gm,'').replaceAll('export ','');
 function fixture(rotation=0){
- const context=vm.createContext({buildInteriorRoomVisibility,visibleInteriorRoomIds,isInDecorativeLightFixture,THREE,HomeLayout:Model,projectSharedWallOpenings,buildSharedWallPlan,wallSectionMeshes,sharedOpeningShift,cutawayWallHeight,openingCutawayHeight,createWaypointNavigation,performance,document:{hidden:false},disposeTree(){},furnishingObject:()=>null,createRoomTrim:()=>null,devicePresentations:()=>new Map()});
+ const context=vm.createContext({ApplianceModelScene,buildInteriorRoomVisibility,visibleInteriorRoomIds,isInDecorativeLightFixture,THREE,HomeLayout:Model,projectSharedWallOpenings,buildSharedWallPlan,wallSectionMeshes,sharedOpeningShift,cutawayWallHeight,openingCutawayHeight,createWaypointNavigation,performance,document:{hidden:false},disposeTree(){},furnishingObject:()=>null,createRoomTrim:()=>null,devicePresentations:()=>new Map()});
  vm.runInContext(strip(fs.readFileSync(new URL('../home3d/model-placement.mjs',import.meta.url),'utf8')),context);
  vm.runInContext(strip(fs.readFileSync(new URL('../home3d/scene.mjs',import.meta.url),'utf8'))+'\nthis.Scene=HomeScene;',context);
  const room={id:'synthetic-room',name:'Synthetic room',spaceId:null,openings:[],x:8,z:-3,rotation,height:2.7,points:[{x:0,z:0},{x:4,z:0},{x:4,z:4},{x:0,z:4}],navigation:{points:[],exclusions:[]}},scene=new THREE.Scene();scene.background=new THREE.Color();scene.fog=new THREE.Fog(0,1,100);

@@ -55,7 +55,7 @@ export function placementOnFurniture({placement,entity,room,support,obstacles=[]
 // Re-read the live tree on each check: asynchronous GLB replacement must not
 // reuse the schematic model's old bounds or count hidden placeholder meshes.
 function visibleGeometry(node, object) {
-  if (!node.isMesh || !node.geometry || isInDecorativeLightFixture(node,object)) return false;
+  if (!node.isMesh || !node.geometry || node.userData?.applianceReportedScreen===true || isInDecorativeLightFixture(node,object)) return false;
   for (let current=node; current; current=current.parent) {
     if (!current.visible) return false;
     if (current===object) break;

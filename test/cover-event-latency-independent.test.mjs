@@ -1,3 +1,4 @@
+import {ApplianceModelScene} from '../home3d/appliance-model-scene.mjs';
 import * as laundryPolicy from '../home3d/laundry-groups.mjs';
 import {resolveAirerLight} from '../home3d/airer-link.mjs';
 import test from 'node:test';
@@ -19,7 +20,7 @@ function fixture(){
  const id='cover.synthetic_event_latency',stamp=Date.now()-1000;
  const make=(state,position,offset=0)=>({entity_id:id,state,last_updated:new Date(stamp+offset).toISOString(),attributes:{friendly_name:'Synthetic event curtain',current_position:position,supported_features:15}});
  const room={id:'synthetic-event-room',height:2.7,points:[{x:-3,z:-3},{x:3,z:-3},{x:3,z:3},{x:-3,z:3}]},placement={entityId:id,roomId:room.id,x:0,z:0,y:1.2,rotation:0},layout={rooms:[room],devices:[placement]},initial=make('opening',0);
- let modal=null,renders=0,frames=0;const document={hidden:false,activeElement:null,querySelector:selector=>['dialog[open]:not(#deviceBackdrop)','dialog[open]'].includes(selector)?['task','both'].includes(modal)?{}:null:selector==='#deviceBackdrop[open]'?['device','both'].includes(modal)?{}:null:null};let stream;const queued=new Map();const realm=vm.createContext({...laundryPolicy,resolveAirerLight,HomeLayout:G,...observation,document,requestAnimationFrame:callback=>{queued.set(++frames,callback);return frames;},cancelAnimationFrame:id=>queued.delete(id),deviceObject,tickDeviceVisual,disposeTree,EventSource:class{constructor(){stream=this}},Map,JSON});
+ let modal=null,renders=0,frames=0;const document={hidden:false,activeElement:null,querySelector:selector=>['dialog[open]:not(#deviceBackdrop)','dialog[open]'].includes(selector)?['task','both'].includes(modal)?{}:null:selector==='#deviceBackdrop[open]'?['device','both'].includes(modal)?{}:null:null};let stream;const queued=new Map();const realm=vm.createContext({ApplianceModelScene,...laundryPolicy,resolveAirerLight,HomeLayout:G,...observation,document,requestAnimationFrame:callback=>{queued.set(++frames,callback);return frames;},cancelAnimationFrame:id=>queued.delete(id),deviceObject,tickDeviceVisual,disposeTree,EventSource:class{constructor(){stream=this}},Map,JSON});
  vm.runInContext('(function(){'+strip(fs.readFileSync('home3d/scene.mjs','utf8'),'HomeScene')+'\nglobalThis.Scene=HomeScene;})()',realm);
  vm.runInContext('(function(){'+strip(fs.readFileSync('home3d/app.mjs','utf8'),'Home3DApp')+'\nglobalThis.App=Home3DApp;})()',realm);
  const roomNode=new THREE.Group(),initialSource=observation.observeCatalog({devices:[initial],spaces:[]}),initialDisplay=observation.displayCatalog(initialSource),node=deviceObject(initialDisplay.devices[0],placement);roomNode.add(node);

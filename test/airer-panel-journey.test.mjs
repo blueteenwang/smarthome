@@ -1,3 +1,4 @@
+import {spatialDeviceNavigationTarget} from '../home3d/spatial-device-navigation.mjs';
 import * as fridgeBinding from '../home3d/fridge-binding.mjs';
 import {syncFridgePanel} from '../home3d/fridge-panel.mjs';
 import * as laundryPolicy from '../home3d/laundry-groups.mjs';
@@ -14,7 +15,7 @@ import {airerControlModel,airerControlsMarkup,syncAirerControls} from '../home3d
 import {devicePanelMarkup,syncDevicePanelControls} from '../home3d/device-panel-controls.mjs';
 globalThis.HomeObjectAppearance=A;
 const source=fs.readFileSync(new URL('../home3d/app.mjs',import.meta.url),'utf8');
-const realm=vm.createContext({...fridgeBinding,syncFridgePanel,...laundryPolicy,HomeLayout:G,DeviceModel,resolvedDeviceModel,resolveAirerLight,airerControlModel,airerControlsMarkup,syncAirerControls,devicePanelMarkup,syncDevicePanelControls,console:{info(){}}});
+const realm=vm.createContext({spatialDeviceNavigationTarget,...fridgeBinding,syncFridgePanel,...laundryPolicy,HomeLayout:G,DeviceModel,resolvedDeviceModel,resolveAirerLight,airerControlModel,airerControlsMarkup,syncAirerControls,devicePanelMarkup,syncDevicePanelControls,console:{info(){}}});
 vm.runInContext(source.replace(/^import[\s\S]*?;\n/gm,'').replace('export class Home3DApp','class Home3DApp')+'\nglobalThis.App=Home3DApp;',realm);
 const bindStart=source.indexOf("    body.querySelectorAll('[data-device-action]').forEach(button=>button.onclick=()=>{");
 const bind=realm.App.prototype.bindInlineDeviceActions??(()=>{assert.ok(bindStart>=0);return vm.runInContext('(function(body){'+source.slice(bindStart,source.indexOf("    const devicePanel=",bindStart))+'})',realm);})();

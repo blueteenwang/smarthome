@@ -1,3 +1,6 @@
+import {LabelPlanCache} from '../home3d/label-plan-cache.mjs';
+import {planOverviewLabels} from '../home3d/overview-label-policy.mjs';
+import {pinState} from '../home3d/display-policy.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {arrangeDevicePins} from '../home3d/display-policy.mjs';
@@ -35,10 +38,11 @@ test('old selected detours cannot become sticky after the entity is no longer se
 test('actual app projection restores a hidden pin after selection from the room device list',async()=>{
  const fs=await import('node:fs'),vm=await import('node:vm');
  const policy=await import('../home3d/display-policy.mjs'),source=fs.readFileSync('home3d/app.mjs','utf8'),start=source.indexOf('  projectLabels() {'),end=source.indexOf('\n  select(selection)',start);
- const context=vm.createContext({arrangeDevicePins,arrangeRoomLabels:policy.arrangeRoomLabels,unclutterLabels:policy.unclutterLabels,selectedAnchorGeometry,visibleWorkspaceRects:()=>[],matchMedia:()=>({matches:true}),G:{localToWorld:(_,p)=>p}});
+ const context=vm.createContext({LabelPlanCache,pinState,planOverviewLabels,arrangeDevicePins,arrangeRoomLabels:policy.arrangeRoomLabels,unclutterLabels:policy.unclutterLabels,selectedAnchorGeometry,visibleWorkspaceRects:()=>[],matchMedia:()=>({matches:true}),G:{localToWorld:(_,p)=>p}});
  vm.runInContext('globalThis.View=class {'+source.slice(start,end)+'}',context);
  const labels={clientWidth:390,clientHeight:600},room={id:'synthetic-room'},app=Object.assign(new context.View(),{labels:true,edit:false,selected:null,labelNodes:[],scene:{presentation:true,project:()=>({x:195,y:200,visible:true})},root:{querySelector:()=>null},el:()=>labels});
  app.pinNodes=Array.from({length:30},(_,i)=>({placement:{entityId:'synthetic-'+i,name:'Synthetic lamp',x:0,z:0},room,node:{dataset:{selected:'false'},style:{},hidden:false,querySelector:()=>null}}));
+ app.catalog={devices:app.pinNodes.map(p=>({entity_id:p.placement.entityId,state:'off',available:true,attributes:{}}))};
  app.projectLabels();const entry=app.pinNodes.find(p=>p.node.hidden);assert.ok(entry);
  app.selected={type:'device',id:entry.placement.entityId};entry.node.dataset.selected='true';app.projectLabels();
  assert.equal(entry.node.hidden,false);assert.equal(app.pinNodes.length,30);assert.ok(Math.hypot(parseFloat(entry.node.style.left)-195,parseFloat(entry.node.style.top)-200)<=192);

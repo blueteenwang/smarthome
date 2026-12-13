@@ -1,3 +1,4 @@
+import {ApplianceModelScene} from '../home3d/appliance-model-scene.mjs';
 import {markPerformancePhase,markPerformanceDraw} from '../home3d/performance-segments.mjs';
 import {mobileRenderPolicy,shouldRefreshShadow} from '../home3d/mobile-render-policy.mjs';
 import test from 'node:test';
@@ -7,7 +8,7 @@ import vm from 'node:vm';
 import * as THREE from '../vendor/three/three.module.min.js';
 const source=fs.readFileSync(new URL('../home3d/scene.mjs',import.meta.url),'utf8');
 const document={hidden:false,querySelector:()=>null};
-const c=vm.createContext({markPerformancePhase,markPerformanceDraw,mobileRenderPolicy,shouldRefreshShadow,Date,Math,console,document,requestAnimationFrame:()=>1,globalThis:{HomeLayout:{},devicePixelRatio:2}});
+const c=vm.createContext({ApplianceModelScene,markPerformancePhase,markPerformanceDraw,mobileRenderPolicy,shouldRefreshShadow,Date,Math,console,document,requestAnimationFrame:()=>1,globalThis:{HomeLayout:{},devicePixelRatio:2}});
 vm.runInContext(source.slice(source.indexOf('function shadowPoseChanged')).replaceAll('export ','')+'\nthis.Home=HomeScene;this.budget=deviceRenderBudget;this.ratio=budgetPixelRatio;',c);
 const tablet=()=>c.budget({width:1024,height:768,touchPoints:5,coarse:false});
 test('touch tablets retain sharp rendering while bounding shadows and interaction cadence',()=>{

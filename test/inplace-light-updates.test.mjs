@@ -1,3 +1,4 @@
+import {ApplianceModelScene} from '../home3d/appliance-model-scene.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,7 +12,7 @@ const objectsSource=fs.readFileSync(new URL('../home3d/objects.mjs',import.meta.
 const tickSource=objectsSource.slice(objectsSource.indexOf('export function tickDeviceVisual'),objectsSource.indexOf('export function deviceObject')).replaceAll('export function ','function ');
 function fixture(){
  const counts={built:0,disposed:0,invalidated:0},room=new THREE.Group();
- const ctx=vm.createContext({HomeLayout:{},THREE,Date,syncDecorativeLight,syncLightDiffuser,lightCircuitObservation,resolveAirerLight:()=>null,appearanceColor:()=> '#ffd482',
+ const ctx=vm.createContext({ApplianceModelScene,HomeLayout:{},THREE,Date,syncDecorativeLight,syncLightDiffuser,lightCircuitObservation,resolveAirerLight:()=>null,appearanceColor:()=> '#ffd482',
   deviceObject(entity,placement){counts.built++;const material=new THREE.MeshStandardMaterial({color:0xffffff}),decorativeRoot=createDecorativeLight(THREE,placement.appearance.model,{entity,diffuserMaterial:material});const root=new THREE.Group();root.add(decorativeRoot);const locator=new THREE.Mesh(new THREE.RingGeometry(.2,.25,8),new THREE.MeshBasicMaterial({color:0x607180}));root.add(locator);root.userData={lampDisplay:{entity,material,decorativeRoot},groundLocator:locator};return root;},
   disposeTree(node){counts.disposed++;node.traverse(child=>{child.geometry?.dispose();child.material?.dispose();});}});
  vm.runInContext(tickSource+'\n'+sceneSource+'\nthis.Home=HomeScene;',ctx);

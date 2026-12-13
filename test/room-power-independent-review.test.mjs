@@ -1,3 +1,4 @@
+import {spatialDeviceNavigationTarget} from '../home3d/spatial-device-navigation.mjs';
 import * as fridgeBinding from '../home3d/fridge-binding.mjs';
 import {syncFridgePanel} from '../home3d/fridge-panel.mjs';
 import test from 'node:test';
@@ -9,7 +10,7 @@ function fixture(input,canPanel){
  const devices=[input],requests=[],results=[];let panel=true,refreshes=0,readHook=null;
  const document={addEventListener(){},body:{},activeElement:null};
  const window={DeviceModel:Model},sheet={ownerDocument:document,querySelector:()=>null,querySelectorAll:()=>[]};
- const context=vm.createContext({...fridgeBinding,syncFridgePanel,window,document,setTimeout,clearTimeout,setInterval,clearInterval,Date});
+ const context=vm.createContext({spatialDeviceNavigationTarget,...fridgeBinding,syncFridgePanel,window,document,setTimeout,clearTimeout,setInterval,clearInterval,Date});
  vm.runInContext(fs.readFileSync(new URL('../device-controls.js',import.meta.url),'utf8'),context);
  const controls=window.DeviceControls.create({getDevices:()=>devices,sheet,dialog:{open:false,addEventListener(){}},canPanelControl:id=>panel&&id===input.entity_id&&(!canPanel||canPanel(id)),wait:async()=>{},onToast(){},onResult:(...args)=>results.push(args),request:async(path,options)=>{requests.push({path,body:JSON.parse(options.body)});return {ok:true}},refresh:async()=>{refreshes++;if(readHook)await readHook();}});
  return {devices,requests,results,controls,setPanel:value=>panel=value,setReadHook:value=>readHook=value,get refreshes(){return refreshes}};
@@ -48,7 +49,7 @@ import {devicePanelMarkup} from '../home3d/device-panel-controls.mjs';
 import {feedbackMarkup} from '../home3d/device-action-feedback.mjs';
 function appFixture(){
  const source=fs.readFileSync(new URL('../home3d/app.mjs',import.meta.url),'utf8').replace(/^import[\s\S]*?;\n/gm,'').replace('export class Home3DApp','class Home3DApp');
- const events=[],realm=vm.createContext({...fridgeBinding,syncFridgePanel,HomeLayout,DeviceModel:Model,devicesForRoom,devicePanelMarkup,feedbackMarkup,console:{info(){}},window:{dispatchEvent:e=>events.push(e)},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}}});
+ const events=[],realm=vm.createContext({spatialDeviceNavigationTarget,...fridgeBinding,syncFridgePanel,HomeLayout,DeviceModel:Model,devicesForRoom,devicePanelMarkup,feedbackMarkup,console:{info(){}},window:{dispatchEvent:e=>events.push(e)},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}}});
  vm.runInContext(source+'\nglobalThis.App=Home3DApp;',realm);
  const a={...switcher(),attributes:{friendly_name:'同名示例灯'}},b={...switcher(),entity_id:'switch.synthetic_other',attributes:{friendly_name:'同名示例灯'}};
  const feedbackNode={dataset:{roomFeedback:a.entity_id},hidden:true,innerHTML:'',retry:{addEventListener(type,fn){this.listener=fn}},querySelector(){return this.innerHTML.includes('data-device-result-retry')?this.retry:null}};

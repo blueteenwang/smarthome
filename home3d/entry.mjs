@@ -8,7 +8,8 @@ async function sync() {
     loading = import("./app.mjs").then(({Home3DApp}) => {
       app = new Home3DApp({root,
         control: (device, intent, action) => window.dispatchEvent(new CustomEvent("homesense-home3d-control", {detail: {device, intent, action}})),
-        navigate: (next) => window.showView(next), onDevice: () => {},
+        navigate: (next) => window.showView(next),
+        onDevice: (device,source) => window.dispatchEvent(new CustomEvent('homesense-spatial-device-observed',{detail:{device,source}})),
       });
       globalThis.HomeNavigation?.bindSpatialApp(app);
       app.setActive(document.documentElement.dataset.view === "home3d");

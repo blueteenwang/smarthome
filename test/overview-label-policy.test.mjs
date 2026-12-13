@@ -1,0 +1,34 @@
+import test from 'node:test';import assert from 'node:assert/strict';import{planOverviewLabels,overviewLabelBudget}from'../home3d/overview-label-policy.mjs';
+const item=(id,type='room',extra={})=>({id,type,x:140,y:130,width:type==='room'?90:44,height:44,visible:true,...extra});
+test('responsive budgets are bounded and prioritize selected target while reserving a fitting room name',()=>{
+ const rows=[item('synthetic-quiet'),item('synthetic-active','room',{summary:{running:2}}),item('synthetic-alert','room',{summary:{attention:1}}),...Array.from({length:12},(_,i)=>item('light.synthetic_'+i,'device',{summary:{attention:1}})),item('light.synthetic_selected','device')],before=JSON.stringify(rows);
+ for(const [width,height]of [[390,640],[767,900],[1440,900],[844,300]]){const result=planOverviewLabels(rows,{width,height,selectedId:'light.synthetic_selected'});assert.ok(result.visibleIds.size<=result.budget);assert.ok(result.visibleIds.has('light.synthetic_selected'));assert.ok(result.items.some(r=>r.type==='room'&&r.visible));assert.equal(result.items.find(r=>r.id==='light.synthetic_selected').emphasis,'selected');}
+ assert.equal(JSON.stringify(rows),before);assert.equal(overviewLabelBudget(390,640),4);assert.equal(overviewLabelBudget(767,900),7);assert.equal(overviewLabelBudget(1440,900),10);assert.equal(overviewLabelBudget(844,300),3);
+});
+test('attention, unknown, running and lit rooms outrank ordinary names without treating unknown as quiet',()=>{
+ const rows=[item('synthetic-ordinary'),item('synthetic-lit','room',{summary:{lightOn:2}}),item('synthetic-running','room',{summary:{running:1}}),item('synthetic-unknown','room',{summary:{unknown:1}}),item('synthetic-attention','room',{summary:{attention:1}})];const result=planOverviewLabels(rows,{width:390,height:640});assert.ok(result.visibleIds.has('synthetic-attention'));assert.equal(result.items.find(r=>r.id==='synthetic-unknown').emphasis,'unknown');assert.ok(!result.visibleIds.has('synthetic-ordinary'));assert.ok(result.items.filter(r=>r.visible).every(r=>r.emphasis!=='muted'));
+});
+test('selected markers and room names avoid overlays and one another using finite positions; offscreen selection requests focus',()=>{
+ const rows=[item('synthetic-room','room',{x:320,y:100}),item('light.synthetic_selected','device',{x:230,y:100}),item('synthetic-other','room',{x:320,y:100}),item('light.synthetic_offscreen','device',{visible:false,selected:true})],blocked={left:280,right:390,top:0,bottom:160};const r=planOverviewLabels(rows,{width:390,height:500,selectedId:'light.synthetic_selected',blockedRects:[blocked]});assert.ok(r.visibleIds.has('light.synthetic_selected'));assert.ok(r.items.some(v=>v.visible&&v.type==='room'));assert.ok(r.focusRequiredIds.has('light.synthetic_offscreen'));
+ const shown=r.items.filter(i=>i.visible);for(let a=0;a<shown.length;a++){const i=shown[a],box={left:i.x-i.width/2,right:i.x+i.width/2,top:i.y-i.height/2,bottom:i.y+i.height/2};assert.ok(box.left>=8&&box.right<=382&&box.top>=8&&box.bottom<=492);assert.ok(box.right<=blocked.left||box.left>=blocked.right||box.bottom<=blocked.top||box.top>=blocked.bottom);for(let b=0;b<a;b++){const j=shown[b];assert.ok(Math.abs(i.x-j.x)>=(i.width+j.width)/2||Math.abs(i.y-j.y)>=(i.height+j.height)/2);}}
+});
+test('ordinary device markers stay in the full input set and explicit show-all preserves caller visibility and positions',()=>{
+ const rows=[item('synthetic-room'),...Array.from({length:20},(_,i)=>item('light.synthetic_'+i,'device',{x:30+i*5,y:80}))],normal=planOverviewLabels(rows,{width:390,height:600}),all=planOverviewLabels(rows,{width:390,height:600,showAllDeviceMarkers:true});assert.ok(!normal.items.find(i=>i.type==='device').visible);assert.equal(normal.items.length,rows.length);assert.equal(all.visibleIds.size,rows.length);for(let i=0;i<rows.length;i++){assert.equal(all.items[i].x,rows[i].x);assert.equal(all.items[i].y,rows[i].y);}assert.equal(all.bypass,true);
+});
+test('degenerate viewport never invents geometry or loses the selected focus escape',()=>{
+ const rows=[item('synthetic-room'),item('light.synthetic','device',{selected:true})];for(const width of [0,NaN,-1]){const r=planOverviewLabels(rows,{width,height:600});assert.equal(r.visibleIds.size,0);assert.ok(r.focusRequiredIds.has('light.synthetic'));}const small=planOverviewLabels([item('synthetic-room')],{width:300,height:400});assert.ok(small.visibleIds.has('synthetic-room'));assert.ok(small.deemphasizedIds.has('synthetic-room'));
+});
+
+test('device anchors retain the exact prior arrangement; policy hides a colliding marker instead of relocating it',()=>{
+ const rows=[item('synthetic-room','room',{x:80,y:240}),item('light.synthetic_free','device',{x:180,y:80,selected:true}),item('light.synthetic_blocked','device',{x:320,y:100,busy:true})],result=planOverviewLabels(rows,{width:390,height:600,blockedRects:[{left:280,top:0,right:390,bottom:160}]});
+ assert.ok(result.visibleIds.has('light.synthetic_free'));for(const row of result.items.filter(i=>i.type==='device')){const original=rows.find(r=>r.id===row.id);assert.equal(row.x,original.x);assert.equal(row.y,original.y);}assert.equal(result.items.find(i=>i.id==='light.synthetic_blocked').visible,false);
+ const blocked=planOverviewLabels([item('light.synthetic_selected','device',{x:320,y:100})],{width:390,height:600,selectedId:'light.synthetic_selected',blockedRects:[{left:280,top:0,right:390,bottom:160}]});assert.ok(blocked.focusRequiredIds.has('light.synthetic_selected'));assert.equal(blocked.items[0].x,320);assert.equal(blocked.items[0].y,100);
+});
+
+test('many generic unknown readings retain their status but cannot starve actual running or lit rooms',()=>{
+ const rows=[...Array.from({length:11},(_,i)=>item('synthetic_unknown_'+i,'room',{summary:{unknown:1},x:60+i%3*125,y:80+Math.floor(i/3)*100})),item('synthetic_running','room',{summary:{running:1},x:170,y:500}),item('synthetic_lit','room',{summary:{lightOn:1},x:300,y:500}),item('synthetic_alert','room',{summary:{attention:1},x:60,y:500})];const r=planOverviewLabels(rows,{width:390,height:700});assert.ok(r.visibleIds.has('synthetic_running'));assert.ok(r.visibleIds.has('synthetic_lit'));assert.ok(r.visibleIds.has('synthetic_alert'));assert.ok(r.items.filter(i=>i.id.startsWith('synthetic_unknown_')).every(i=>i.emphasis==='unknown'));assert.ok(r.visibleIds.size<=4);
+});
+
+test('an unrelated unknown sensor does not demote a room with observed activity, while explicit offline attention remains visible',()=>{
+ const rows=[item('synthetic_mixed_running','room',{summary:{running:1,unknown:8},x:70,y:100}),item('synthetic_mixed_lit','room',{summary:{lightOn:1,needsSync:8},x:200,y:100}),item('synthetic_offline','room',{summary:{running:1,offline:1},x:70,y:200})],r=planOverviewLabels(rows,{width:390,height:700});assert.equal(r.items[0].emphasis,'running');assert.equal(r.items[1].emphasis,'lit');assert.equal(r.items[2].emphasis,'attention');
+});

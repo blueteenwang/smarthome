@@ -1,3 +1,5 @@
+import {LabelPlanCache} from './label-plan-cache.mjs';
+import {planOverviewLabels} from './overview-label-policy.mjs';
 import {EditorToolbar} from './editor-toolbar.mjs';
 import {fridgeFurnitureRecord,fridgeBindingGroup,fridgeBindingCatalog,boundFridgeEntities} from './fridge-binding.mjs';
 import {fridgePanel,syncFridgePanel} from './fridge-panel.mjs';
@@ -912,7 +914,7 @@ export class Home3DApp {
       try {
       if(pending?.size){
         const current=new Map(this.catalog.devices.map(device=>[device.entity_id,device]));
-        for(const id of pending){const device=current.get(id);if(device)this.onDevice?.(device);}
+        for(const id of pending){const device=current.get(id);if(device)this.onDevice?.(device,{sourceRevision:this.catalogSource?.sourceRevision,sourceReady:this.catalog?.sourceReady===true&&this.catalog?.stateObservation?.status!=='stale'});}
         this.renderDeviceResult?.();
       }
       } finally {if(measuring){for(const [key,ms]of Object.entries(costs))scene.recordPerformanceWork(key,ms);scene.recordPerformanceWork('catalogProjectionMs',Math.max(0,scene.performanceClock()-started));}}
@@ -1406,16 +1408,19 @@ export class Home3DApp {
     const measurementStart=this.workspaceRectCache?.measurementCount||0;
     const gate=this.scene.labelVisibility?.();
     const labels=this.el("labels"),viewportWidth=labels.clientWidth,viewportHeight=labels.clientHeight;
-    const viewportKey=viewportWidth+":"+viewportHeight,narrow=matchMedia("(max-width:720px)").matches;
-    const positions = this.labelNodes.map(({ room, node, anchor }) => {
+    const viewportKey=viewportWidth+":"+viewportHeight,narrow=(this.labelMedia ||= matchMedia("(max-width:720px)")).matches;
+    const overview=!this.edit&&!this.scene.interiorView&&(this.scene.top||this.scene.viewFraming==='overview'||!this.scene.focusedRoomId);
+    const positions = this.labelNodes.map(record => {
+      const {room,node,anchor}=record;
+      if(!Object.hasOwn(record,'badge'))record.badge=node.querySelector?.('[data-presence-badge]');
       if(node.h3MeasuredText!==node.textContent){node.h3MeasuredText=node.textContent;node.h3MeasuredWidth=0;}
       if(node.h3MeasureViewport!==viewportKey){node.h3MeasureViewport=viewportKey;node.h3MeasuredWidth=0;}
       if(!node.h3MeasuredWidth&&!node.hidden){const width=node.offsetWidth;if(width>0)node.h3MeasuredWidth=width;}
       const p = anchor || G.localToWorld(room, G.interior(room.points));
-      const point={...p,y:.2},projected=this.scene.project(point),badge=node.querySelector?.('[data-presence-badge]');
+      const point={...p,y:.2},projected=this.scene.project(point),badge=record.badge;
       const hasStatus=Boolean(node.dataset.focusContext!=='other'&&badge&&!badge.hidden&&badge.textContent);
       return {
-        id: room.id,
+        id: room.id,type:'room',summary:this.roomSummaries?.get(room.id)?.devices,
         node,
         ...projected,
         visible:projected.visible&&Boolean(this.edit||hasStatus||(gate?.roomVisible(room.id,point)??true)),
@@ -1423,35 +1428,46 @@ export class Home3DApp {
         height:this.edit?24:44,
       };
     });
+    const focused=this.selected?.type==='room'?this.selected.id:this.selected?.type==='device'?this.layout?.devices?.find(d=>d.entityId===this.selected.id)?.roomId:null;
     const rawPins = (this.pinNodes || []).map(pin=>{
       const {placement,room,node}=pin,physical=node.dataset.physical==='true',base=physical?44:narrow?44:40;
-      const selected=node.dataset.selected==='true',expanded=selected||node.dataset.recentChange==='true',label=node.querySelector?.('.h3-device-name')?.textContent||placement.name||'';
+      if(!Object.hasOwn(pin,'caption'))pin.caption=node.querySelector?.('.h3-device-name');
+      const selected=node.dataset.selected==='true',expanded=selected||node.dataset.recentChange==='true',label=pin.caption?.textContent||placement.name||'';
       if(pin.widthLabel!==label||pin.widthViewport!==viewportKey){pin.widthLabel=label;pin.widthViewport=viewportKey;pin.widthCache=0;}
       if(expanded&&!pin.widthCache&&node.dataset.compact!=='true'&&!node.hidden){const width=node.offsetWidth;if(width>0)pin.widthCache=width;}
       const live=placement.entityId.startsWith('vacuum.')&&!this.edit?this.scene.devicePosition?.(placement.entityId):null;
       const point={...(live||G.localToWorld(room,placement)),y:physical?Math.max(.25,placement.y||.25):.25},projected=this.scene.project(point);
-      const focused=this.selected?.type==='room'?this.selected.id:this.selected?.type==='device'?this.layout?.devices?.find(d=>d.entityId===this.selected.id)?.roomId:null;
       const relevant=this.labels||focused===room.id||selected||node.dataset.recentChange==='true'||this.controlBusy?.has(placement.entityId);
-      return {id:placement.entityId,node,...projected,
-        visible:projected.visible&&Boolean(this.edit||relevant&&(gate?.deviceVisible(placement.entityId,room.id,point)??true)),
+      const state=node.dataset.state,busy=this.controlBusy?.has(placement.entityId);
+      return {id:placement.entityId,type:'device',selected,busy,summary:state==='unavailable'?{unknown:1}:node.dataset.recentChange==='true'?{running:1}:{},node,...projected,
+        visible:projected.visible&&!(!this.edit&&this.scene.viewFraming==='device'&&this.scene.focusedDeviceId===placement.entityId&&this.scene.deviceNodes?.get(placement.entityId)?.userData?.applianceModelScreen)&&Boolean(this.edit||relevant&&(gate?.deviceVisible(placement.entityId,room.id,point)??true)),
         width:physical?base:expanded?(pin.widthCache||176):base,height:base};
     });
     const host=this.root?.querySelector?.('.h3-stage-shell');
     const blockedRects=host?visibleWorkspaceRects(host,this.workspaceRectCache ||= {}):[];
-    const pins = !this.edit
-      ? arrangeDevicePins(rawPins, viewportWidth, viewportHeight,{blockedRects,selectedId:this.selected?.type==='device'?this.selected.id:null,previousPositions:this.pinScreenPositions||[]})
-      : rawPins;
+    const {pins,projected,visible}=(this.labelPlanCache ||= new LabelPlanCache()).get({rooms:positions,pins:rawPins,blockedRects,width:viewportWidth,height:viewportHeight,overview,edit:this.edit,showAll:this.labels,selectedId:this.selected?.id||null},()=>{
+      const pins = !this.edit
+        ? arrangeDevicePins(rawPins, viewportWidth, viewportHeight,{blockedRects,selectedId:this.selected?.type==='device'?this.selected.id:null,previousPositions:this.pinScreenPositions||[]})
+        : rawPins;
+      let projected = [
+        ...pins,
+        ...(!this.edit
+          ? arrangeRoomLabels(positions, pins).map(p=>({...p,height:44}))
+          : positions),
+      ];
+      const roomNodes=new Set(positions.map(room=>room.node));
+      for(const p of projected)if(roomNodes.has(p.node)&&blockedRects.some(b=>p.x+p.width/2>b.left&&p.x-p.width/2<b.right&&p.y+(this.edit?12:22)>b.top&&p.y-(this.edit?12:22)<b.bottom))p.visible=false;
+      let visible;
+      if(overview&&!this.labels){
+        const plan=planOverviewLabels(projected,{width:viewportWidth,height:viewportHeight,selectedId:this.selected?.id||null,blockedRects});
+        projected=plan.items;visible=plan.visibleIds;
+      }else visible=unclutterLabels(projected,this.selected?.id||null);
+      return {pins,projected,visible};
+    });
     this.pinScreenPositions=pins;
     const pinIds=new Set(rawPins.map(pin=>pin.id));
     for(const pin of pins)if(pinIds.has(pin.id)){const compact=String(!!pin.compact),width=pin.compact?pin.width+'px':'';if(pin.node.dataset.compact!==compact)pin.node.dataset.compact=compact;if(pin.node.style.width!==width)pin.node.style.width=width;}
-    const projected = [
-      ...pins,
-      ...(!this.edit
-        ? arrangeRoomLabels(positions, pins).map(p=>({...p,height:44}))
-        : positions),
-    ];
-    for(const p of projected)if(!p.placement&&positions.some(room=>room.node===p.node)&&blockedRects.some(b=>p.x+p.width/2>b.left&&p.x-p.width/2<b.right&&p.y+(this.edit?12:22)>b.top&&p.y-(this.edit?12:22)<b.bottom))p.visible=false;
-    const visible = unclutterLabels(projected, this.selected?.id || null);
+    for(const item of projected){const emphasis=overview&&!this.labels?(item.emphasis||'muted'):'normal';if(item.node.dataset.overviewEmphasis!==emphasis)item.node.dataset.overviewEmphasis=emphasis;}
     for (const p of projected) {
       const hidden=!visible.has(p.id),left=p.x+"px",top=p.y+"px";
       if(p.node.hidden!==hidden)p.node.hidden=hidden;
@@ -1704,8 +1720,9 @@ export class Home3DApp {
       Promise.resolve(this.experience?.openCameraDevice(id,{roomId:placement?.roomId})).catch(()=>this.status('摄像头画面暂时无法打开，请重试。',true));
       return;
     }
-    if(!this.edit&&laundryGroups(this.catalog.devices).some(group=>group.kind==='laundry'&&group.members.some(member=>member.entity_id===id)))return;
     if(!this.edit&&this.scene?.deviceNodes?.get(id)?.userData?.televisionDisplay)return this.locateDevice(id);
+    if(!this.edit)this.focusDeviceOperation?.(id);
+    if(!this.edit&&laundryGroups(this.catalog.devices).some(group=>group.kind==='laundry'&&group.members.some(member=>member.entity_id===id)))return;
     if (!this.edit && globalThis.DeviceModel.primaryIntent(d) === 'toggle') return this.openControl(id,{quick:true});
   }
   renderDeviceResult() {
@@ -1714,12 +1731,16 @@ export class Home3DApp {
     if(!this.deviceResult)return;
     const selectedId=!this.edit&&this.selected?.type==='device'?this.selected.id:null;
     const group=selectedId&&laundryGroups(this.catalog.devices).find(g=>g.members.some(d=>d.entity_id===selectedId));
-    const selection=this.edit?null:operationFeedbackSelection(this.deviceFeedback,this.catalog.devices,{selectedIds:group?group.members.map(device=>device.entity_id):selectedId?[selectedId]:[]});
+    // A currently visible room/furniture row already owns its operation notice.
+    // Keep the detached strip for other devices and for after that panel closes.
+    const panel=this.el('inspector'),body=this.el('properties');
+    const inlineIds=new Set(panel&&!panel.hidden?[...this.root?.querySelectorAll?.('[data-room-feedback]')||[]].filter(node=>!node.hidden&&!node.closest?.('[hidden]')).map(node=>node.dataset.roomFeedback):[]);
+    const records=inlineIds.size?new Map([...this.deviceFeedback].filter(([id])=>!inlineIds.has(id))):this.deviceFeedback;
+    const selection=this.edit?null:operationFeedbackSelection(records,this.catalog.devices,{selectedIds:group?group.members.map(device=>device.entity_id):selectedId?[selectedId]:[]});
     const id=selection?.record?.id,markup=operationFeedbackMarkup(selection);
     this.deviceResult.dataset.detached=String(Boolean(selection?.detached));
     this.deviceResult.hidden=!markup;
     if(!markup){this.deviceResult.replaceChildren();return;}
-    const panel=this.el('inspector'),body=this.el('properties');
     const inline=panel&&!panel.hidden&&body&&!selection?.detached;
     this.deviceResult.dataset.inline=String(!!inline);
     if(inline){
@@ -1733,7 +1754,7 @@ export class Home3DApp {
     this.deviceResult.innerHTML=markup;
     this.deviceResult.querySelector('[data-device-result-open]')?.addEventListener('click',()=>{
       if(this.edit||this.busy||this.experience?.overlayEditor?.active||!this.catalog.devices.some(device=>device.entity_id===id))return;
-      this.select({type:'device',id});
+      if(this.select({type:'device',id})!==false)this.focusDeviceOperation?.(id);
     });
     this.deviceResult.querySelector('[data-device-result-retry]')?.addEventListener('click',()=>{
       if(this.edit||this.busy||this.experience?.overlayEditor?.active)return;
@@ -1757,8 +1778,8 @@ export class Home3DApp {
   inlineDeviceActions(d,{panel=false,laundryRaw=false,compact=false}={}) {
     if(this.edit || !d)return '';
     const airer=this.airerControls(d);if(airer)return airerControlsMarkup(airer);
-    if(!laundryRaw){const group=laundryGroups(this.catalog.devices).find(g=>g.members.some(member=>member.entity_id===d.entity_id));if(group){const controls=[laundryPowerMember(group)].flat().filter(Boolean);if(panel&&!controls.length&&group.kind!=='laundry')return devicePanelMarkup(d,{model:globalThis.DeviceModel,busy:this.controlBusy.has(d.entity_id),presentation:'full'});return controls.map(device=>panel?devicePanelMarkup(device,{model:globalThis.DeviceModel,busy:this.controlBusy.has(device.entity_id),presentation:group.kind==='laundry'?'compact':'full'}):this.inlineDeviceActions(device,{laundryRaw:true,compact})).join('');}}
-    if(panel)return devicePanelMarkup(d,{model:globalThis.DeviceModel,busy:this.controlBusy.has(d.entity_id),presentation:'full'});
+    if(!laundryRaw){const group=laundryGroups(this.catalog.devices).find(g=>g.members.some(member=>member.entity_id===d.entity_id));if(group){const controls=[laundryPowerMember(group)].flat().filter(Boolean);if(panel&&!controls.length&&group.kind!=='laundry')return devicePanelMarkup(d,{model:globalThis.DeviceModel,busy:this.controlBusy.has(d.entity_id),presentation:'full',operation:this.deviceFeedback?.get(d.entity_id)});return controls.map(device=>panel?devicePanelMarkup(device,{model:globalThis.DeviceModel,busy:this.controlBusy.has(device.entity_id),presentation:group.kind==='laundry'?'compact':'full',operation:this.deviceFeedback?.get(device.entity_id)}):this.inlineDeviceActions(device,{laundryRaw:true,compact})).join('');}}
+    if(panel)return devicePanelMarkup(d,{model:globalThis.DeviceModel,busy:this.controlBusy.has(d.entity_id),presentation:'full',operation:this.deviceFeedback?.get(d.entity_id)});
     const actions=globalThis.DeviceModel.inlineActions(d).slice(0,compact?3:undefined),busy=this.controlBusy.has(d.entity_id);
     return actions.length ? `<div class="device-inline-actions" role="group" aria-label="${esc(globalThis.DeviceModel.describe(d).name+' 快捷操作')}">${actions.map(a=>`<button type="button" data-device-action="${esc(a.key)}" data-device-id="${esc(d.entity_id)}" ${a.value===undefined?'':`data-device-value="${esc(JSON.stringify(a.value))}"`} ${a.disabled||busy&&a.key!=='stop'?'disabled':''}>${esc(a.label)}</button>`).join('')}</div>` : '';
   }
@@ -1793,7 +1814,7 @@ export class Home3DApp {
       const current=device?this.airerControls(device):null;
       if(!syncAirerControls(section,current)){section.outerHTML=airerControlsMarkup(current);this.bindInlineDeviceActions(this.root);}
     });
-    this.root.querySelectorAll('[data-panel-controls]').forEach(panel=>syncDevicePanelControls(panel,{device:deviceFor(panel.dataset.deviceId),model:panel.closest?.('.h3-room-power')?this.roomPowerModel():globalThis.DeviceModel,busy:this.controlBusy.has(panel.dataset.deviceId)}));
+    this.root.querySelectorAll('[data-panel-controls]').forEach(panel=>syncDevicePanelControls(panel,{device:deviceFor(panel.dataset.deviceId),model:panel.closest?.('.h3-room-power')?this.roomPowerModel():globalThis.DeviceModel,busy:this.controlBusy.has(panel.dataset.deviceId),operation:this.deviceFeedback?.get(panel.dataset.deviceId)}));
     this.root.querySelectorAll('[data-laundry-panel]').forEach(panel=>syncLaundryPanel(panel,{getDevice:deviceFor,model:globalThis.DeviceModel}));
     this.root.querySelectorAll('[data-fridge-panel]').forEach(panel=>syncFridgePanel(panel,{group:fridgeGroup,members:fridgeGroup?.members||[],model:globalThis.DeviceModel}));
     this.syncRoomPowerIcons();
@@ -1819,7 +1840,7 @@ export class Home3DApp {
   }
   roomPowerMarkup(device) {
     if(this.edit||!device||! /^(light|switch)\./.test(device.entity_id))return '';
-    return `<div class="h3-room-power">${devicePanelMarkup(device,{model:this.roomPowerModel(),busy:this.controlBusy.has(device.entity_id)})}</div>`;
+    return `<div class="h3-room-power">${devicePanelMarkup(device,{model:this.roomPowerModel(),busy:this.controlBusy.has(device.entity_id),operation:this.deviceFeedback?.get(device.entity_id)})}</div>`;
   }
   renderRoomDeviceFeedback() {
     if(!this.root?.querySelectorAll)return;
@@ -1827,8 +1848,7 @@ export class Home3DApp {
       const id=node.dataset.roomFeedback,device=this.catalog.devices.find(device=>device.entity_id===id);
       const result=(this.roomOwnsDevice(id)||this.furnitureOwnsLight?.(id)||this.furnitureOwnsAppliance?.(id))&&this.deviceFeedback?.get(id);
       const visibleResult=result?.phase==='accepted'&&result.settled!==false?{...result,message:'设备尚未确认结果，请刷新状态'}:result;
-      let markup=visibleResult?feedbackMarkup(visibleResult,device,{operation:true}):'';
-      if(result?.phase==='confirmed'&&Date.now()-result.at<6000&&device?.available!==false&&device?.stateObservation?.status!=='stale'&&!['unknown','unavailable'].includes(device?.state))markup='<div class="h3-device-action-feedback" data-phase="confirmed" role="status" aria-live="polite"><span><span>设备已确认</span></span></div>';
+      const markup=visibleResult?feedbackMarkup(visibleResult,device,{operation:true,recentConfirmation:true}):'';
       node.hidden=!markup;
       if(node.innerHTML!==markup){
         node.innerHTML=markup;
@@ -1870,6 +1890,14 @@ export class Home3DApp {
     else this.status('设备尚未定位，仍可在此查看状态与使用已提供的控制。');
     return true;
   }
+  focusDeviceOperation(id) {
+    if(!this.active||this.edit||this.busy||this.familyTransition||this.experience?.overlayEditor?.active)return false;
+    const target=spatialDeviceNavigationTarget(this.catalog,this.layout,id);
+    if(!target?.focusId)return false;
+    if(this.scene?.viewFraming==='device'&&this.scene?.focusedDeviceId===target.focusId)return true;
+    // Navigation cannot block or replace the original capability-checked command.
+    return this.locateDevice?.(target.focusId,{announce:false})===true;
+  }
   openControl(id, { quick = false, action, panelAction } = {}) {
     if(this.familyNavigationBound&&this.familyTransition)return false;
     if(panelAction&&['room','furniture'].includes(this.selected?.type)&&!this.furnitureOwnsAppliance(id)&&(panelAction.key!=='power'||panelAction.value!==undefined))return false;
@@ -1886,14 +1914,15 @@ export class Home3DApp {
     if(id.startsWith("camera.")&&!action&&!panelAction)return this.activateDevice(id);
     console.info('[DeviceControl] '+JSON.stringify({step:'pin_click',domain:id.split('.')[0],quick}));
     if(panelAction){
-      if(globalThis.DeviceModel.panelActionAllowed?.(d,panelAction.key,panelAction.value))this.control(d,'panel-action',{key:panelAction.key,value:panelAction.value});
+      if(globalThis.DeviceModel.panelActionAllowed?.(d,panelAction.key,panelAction.value)){this.focusDeviceOperation?.(id);this.control(d,'panel-action',{key:panelAction.key,value:panelAction.value});}
       return;
     }
     if(action){
       const allowed=globalThis.DeviceModel.inlineActions(d).some(a=>!a.disabled&&a.key===action.key&&JSON.stringify(a.value)===JSON.stringify(action.value));
-      if(allowed||globalThis.DeviceModel.quickActionAllowed?.(d,action.key,action.value))this.control(d,'action',{key:action.key,value:action.value});
+      if(allowed||globalThis.DeviceModel.quickActionAllowed?.(d,action.key,action.value)){this.focusDeviceOperation?.(id);this.control(d,'action',{key:action.key,value:action.value});}
       return;
     }
+    if(quick&&globalThis.DeviceModel.primaryIntent(d)==='toggle')this.focusDeviceOperation?.(id);
     this.control(d, quick && globalThis.DeviceModel.primaryIntent(d) === 'toggle' ? 'toggle' : 'details');
   }
   viewButtons(top) {
@@ -2158,7 +2187,7 @@ export class Home3DApp {
         if(fridgeFurnitureRecord(this.layout,s))html+='<div data-fridge-binding></div>';
         html+=`<button type="button" data-decorative-lights>编辑装饰灯${item.decorativeLights?.length?`（${item.decorativeLights.length}盏自定义）`:""}</button>`;
       } else {
-        if(fridge)html+=fridgePanel(fridge,{model:globalThis.DeviceModel,controls:d=>devicePanelMarkup(d,{busy:this.controlBusy.has(d.entity_id)})});
+        if(fridge)html+='<button type="button" data-locate-appliance>查看机身状态</button>'+fridgePanel(fridge,{model:globalThis.DeviceModel,controls:d=>devicePanelMarkup(d,{busy:this.controlBusy.has(d.entity_id),operation:this.deviceFeedback?.get(d.entity_id)})});
         else if(fridgeFurnitureRecord(this.layout,s))html+='<p>尚未关联 HA 设备，可编辑此冰箱完成关联。</p>';
         for(const id of furnitureLightIds(item)){const linked=this.catalog.devices.find(d=>d.entity_id===id),allowed=lightBindingCandidate(linked);html+=`<section class="h3-furniture-light-circuit"><strong>${item.appearance?.type==='mirror_cabinet'?'镜灯':item.appearance?.type==='wallpanel'?'背景灯':'柜灯'}${furnitureLightIds(item).length>1?' · '+esc(linked?deviceDisplayName(linked):id):''}</strong><p data-room-device-state="${esc(id)}" data-room-device-placement-status="">${esc(linked?globalThis.DeviceModel.describe(linked).value:'暂不可用')}</p>${allowed?this.roomPowerMarkup(linked):''}<div data-room-feedback="${esc(id)}" hidden></div><button data-linked-furniture-light="${esc(id)}" ${allowed?'':'disabled'}>更多灯光设置</button>${allowed?'':'<p class="muted">关联设备暂不可用或需检查，可编辑此家具修复关联。</p>'}</section>`;}
       }
@@ -2304,6 +2333,12 @@ export class Home3DApp {
       },
       reset:()=>{this.clearLightPreview();this.property('lighting',null);},
     });
+    const applianceLocate=body.querySelector('[data-locate-appliance]');if(applianceLocate)applianceLocate.onclick=()=>{
+      if(!this.active||this.edit||this.selected?.type!=='furniture')return;
+      if(globalThis.matchMedia?.('(max-width: 720px)').matches)this.inspectorToggle?.fold();
+      const host=this.el('scene'),stage=this.root.querySelector('.h3-stage-shell'),point=workspaceFocusPoint(host.clientWidth,host.clientHeight,visibleWorkspaceRects(stage));
+      if(point)this.scene?.focusDevice(this.selected.id,{screenPoint:point,furniture:true});
+    };
     const fridgeBinding=body.querySelector('[data-fridge-binding]'),fridgeRecord=fridgeFurnitureRecord(this.layout,s);
     if(fridgeBinding&&fridgeRecord){
       const picker=createBindingPicker({document,getContext:()=>({catalog:fridgeBindingCatalog(this.catalog),layout:this.layout,roomId:fridgeRecord.room.id,recommends:d=>d.recommended===true}),currentId:fridgeRecord.item.haDeviceId||'',label:'关联 HA 冰箱',onChange:id=>{if(!this.edit||this.selected?.id!==s.id)return;if(this.pendingProperties&&!this.applyProperties())return;this.property('haDeviceId',id||null);}});
@@ -2396,7 +2431,7 @@ export class Home3DApp {
       const item=this.scene?.furnitureData?.(s.id),id=button.dataset.linkedFurnitureLight,device=this.catalog.devices.find(d=>d.entity_id===id);
       if(item&&furnitureLightIds(item).includes(id)&&lightBindingCandidate(device))this.openControl(id);
     });
-    body.querySelectorAll('[data-panel-controls]').forEach(devicePanel=>{devicePanel.homeSenseCanControl=()=>this.controlsDevice(devicePanel.dataset.deviceId);bindDevicePanelControls(devicePanel,{model:devicePanel.closest?.('.h3-room-power')?this.roomPowerModel():globalThis.DeviceModel,getDevice:()=>this.controlsDevice(devicePanel.dataset.deviceId)?this.catalog.devices.find(d=>d.entity_id===devicePanel.dataset.deviceId):null,isBusy:id=>this.controlBusy.has(id),execute:(key,value)=>this.openControl(devicePanel.dataset.deviceId,{panelAction:{key,value}})});});
+    body.querySelectorAll('[data-panel-controls]').forEach(devicePanel=>{devicePanel.homeSenseCanControl=()=>this.controlsDevice(devicePanel.dataset.deviceId);bindDevicePanelControls(devicePanel,{model:devicePanel.closest?.('.h3-room-power')?this.roomPowerModel():globalThis.DeviceModel,getDevice:()=>this.controlsDevice(devicePanel.dataset.deviceId)?this.catalog.devices.find(d=>d.entity_id===devicePanel.dataset.deviceId):null,isBusy:id=>this.controlBusy.has(id),getOperation:()=>this.deviceFeedback?.get(devicePanel.dataset.deviceId),refresh:()=>{const id=devicePanel.dataset.deviceId;if(!devicePanel.isConnected||!this.controlsDevice(id)||this.controlBusy.has(id))return;window.dispatchEvent(new CustomEvent('homesense-device-state-refresh',{detail:{id}}));},execute:(key,value)=>this.openControl(devicePanel.dataset.deviceId,{panelAction:{key,value}})});});
     body.querySelectorAll('[data-room-device-details]').forEach(button=>button.onclick=()=>{if(!ownsDetailButton(button)||this.edit||!this.controlsDevice(button.dataset.roomDeviceDetails))return;this.showSpatialDevice(button.dataset.roomDeviceDetails);});
     const observationCurrent=button=>this.active!==false&&!this.edit&&!this.busy&&s.type==='device'&&this.selected?.type==='device'&&this.selected.id===s.id&&body.contains(button);
     body.querySelectorAll('[data-observation-camera]').forEach(button=>button.onclick=()=>{if(observationCurrent(button)&&s.id.startsWith('camera.'))this.activateDevice(s.id);});
@@ -2559,19 +2594,20 @@ export class Home3DApp {
           }),
       );
   }
-  locateDevice(id) {
+  locateDevice(id,{announce=true}={}) {
     if(!this.active||this.busy||!this.scene?.focusDevice)return false;
     if(this.experience?.overlayEditor?.active&&!this.experience.overlayEditor.canLeave())return false;
     this.rotationControl?.abort();
     if(this.pendingProperties&&!this.applyProperties())return false;
     const placement=this.visibleDevices().find(p=>p.entityId===id);
     if(!placement){this.status('设备尚未放入当前布局，请先进入编辑放置设备。',true);return false;}
+    if(announce&&!this.edit&&this.scene.deviceNodes?.get(id)?.userData?.applianceModelScreen&&globalThis.matchMedia?.('(max-width: 720px)').matches)this.inspectorToggle?.fold();
     const host=this.el('scene'),stage=this.root.querySelector('.h3-stage-shell');
     const point=workspaceFocusPoint(host.clientWidth,host.clientHeight,visibleWorkspaceRects(stage));
     if(!point){this.status('请先收起属性或空间面板，留出查看设备的位置。',true);return false;}
     if(!this.scene.focusDevice(id,{screenPoint:point})){this.status('当前位置暂时无法定位，请重新选择设备。',true);return false;}
     if(!this.edit&&this.scene.deviceNodes?.get(id)?.userData?.televisionDisplay)this.viewButtons(false);
-    this.status(placement.inferredPosition?'已定位到位置示意，可进入布局编辑校准。':'已定位到设备；仅移动视角，设备位置未改变。');
+    if(announce)this.status(placement.inferredPosition?'已定位到位置示意，可进入布局编辑校准。':'已定位到设备；仅移动视角，设备位置未改变。');
     return true;
   }
   prepareRotation() {
@@ -3820,6 +3856,7 @@ export class Home3DApp {
       if(result.phase==='confirmed')setTimeout(()=>{if(this.active&&this.deviceFeedback.get(detail.id)===result)this.renderDeviceResult();},6100);
       if(this.deviceFeedback.size>100)this.deviceFeedback.delete(this.deviceFeedback.keys().next().value);
       if(!this.active)return;
+      this.updateInlineStates();
       this.renderDeviceResult();
     });
     window.addEventListener("homesense-tv-play",event=>{

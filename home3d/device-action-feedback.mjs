@@ -7,7 +7,7 @@ export function actionFeedback(result,device,options={}) {
   if(options.recentConfirmation&&result.phase==='confirmed'){
     const now=options.now??Date.now();
     if(Number.isFinite(result.at)&&result.at<=now&&now-result.at<6000&&device.available!==false&&device.stateObservation?.status!=='stale'&&!['unknown','unavailable'].includes(device.state))
-      return {id:result.id,name:device.attributes?.friendly_name||'设备',phase:'confirmed',text:'设备已确认',busy:false,confirmed:true,retryKind:null};
+      return {id:result.id,name:device.attributes?.friendly_name||'设备',phase:'confirmed',displayState:'confirmed',stateLabel:result.message==='设备状态已刷新'?'已更新':'已确认',text:result.message==='设备状态已刷新'?'设备状态已刷新':'设备已确认',busy:false,confirmed:true,retryKind:null};
   }
   return globalThis.DeviceFeedbackPolicy.notice(result,device,options.operation?{...options,delayMs:0}:options);
 }
@@ -15,7 +15,8 @@ export function actionFeedback(result,device,options={}) {
 export function feedbackMarkup(result,device,options={}) {
   const view=actionFeedback(result,device,options);
   if(!view)return '';
-  return `<div class="h3-device-action-feedback" data-phase="${view.phase}" role="status" aria-live="polite"><span><strong>${escape(view.name)}</strong><span>${escape(view.text)}</span></span>${options.viewOnly?`<button type="button" data-device-result-open="${escape(view.id)}" aria-label="${escape('查看'+view.name+'操作结果')}">查看设备</button>`:view.retryKind?`<button type="button" data-device-result-retry="${escape(view.id)}" aria-label="${escape(view.name+' · '+view.retryLabel)}">${view.retryLabel}</button>`:''}</div>`;
+  const glyph={confirmed:'✓',waiting:'…',error:'!'}[view.displayState]||'…';
+  return `<div class="h3-device-action-feedback" data-phase="${view.phase}" data-feedback-state="${view.displayState}" role="status" aria-live="polite" aria-atomic="true"><span><strong>${escape(view.name)}</strong><span class="h3-feedback-state"><i class="h3-feedback-glyph" aria-hidden="true">${glyph}</i>${escape(view.stateLabel)}</span><span>${escape(view.text)}</span></span>${options.viewOnly?`<button type="button" data-device-result-open="${escape(view.id)}" aria-label="${escape('查看'+view.name+'操作结果')}">查看设备</button>`:view.retryKind?`<button type="button" data-device-result-retry="${escape(view.id)}" aria-label="${escape(view.name+' · '+view.retryLabel)}">${view.retryLabel}</button>`:''}</div>`;
 }
 
 // A single operation strip survives selection changes; it never dispatches controls.

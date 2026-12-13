@@ -1,3 +1,4 @@
+import {ApplianceModelScene} from '../home3d/appliance-model-scene.mjs';
 import {buildInteriorRoomVisibility,visibleInteriorRoomIds} from '../home3d/interior-room-visibility.mjs';
 import {projectSharedWallOpenings,buildSharedWallPlan} from '../home3d/shared-wall-model.mjs';
 import {wallSectionMeshes,sharedOpeningShift} from '../home3d/shared-wall-render.mjs';
@@ -22,7 +23,7 @@ function disposeSyntheticTree(object){
 function screenDevice(e,p,_simple,options={}){
  const screen=createTelevisionScreen(e,options),group=new THREE.Group();group.add(screen.mesh);group.userData.televisionDisplay=screen.display;group.userData.physicalDisplay='television';group.position.set(p.x,p.y,p.z);return group;
 }
-const context=vm.createContext({buildInteriorRoomVisibility,visibleInteriorRoomIds,projectSharedWallOpenings,buildSharedWallPlan,wallSectionMeshes,sharedOpeningShift,cutawayWallHeight,openingCutawayHeight,resolveAirerLight,THREE,URL,HomeLayout,devicePresentations,createRoomTrim,WindowDaylight,disposeTree:disposeSyntheticTree,deviceObject:screenDevice,furnishingObject:()=>null,location:{href:'http://synthetic.localhost/',origin:'http://synthetic.localhost'},setTelevisionPreviewTexture,televisionScreenState,
+const context=vm.createContext({ApplianceModelScene,buildInteriorRoomVisibility,visibleInteriorRoomIds,projectSharedWallOpenings,buildSharedWallPlan,wallSectionMeshes,sharedOpeningShift,cutawayWallHeight,openingCutawayHeight,resolveAirerLight,THREE,URL,HomeLayout,devicePresentations,createRoomTrim,WindowDaylight,disposeTree:disposeSyntheticTree,deviceObject:screenDevice,furnishingObject:()=>null,location:{href:'http://synthetic.localhost/',origin:'http://synthetic.localhost'},setTelevisionPreviewTexture,televisionScreenState,
  requestAnimationFrame:callback=>{requests.push(callback);return 1;},cancelAnimationFrame(){},performance,
  document:{hidden:false,querySelector:()=>null},tickDeviceVisual:(object,delta,options)=>{object.userData.options=options;const display=object.userData.televisionDisplay;if(display)tickTelevisionScreen(display,delta,options);},
 });

@@ -117,3 +117,10 @@ test('only short portrait relinquishes the sticky property footer while preservi
  assert.match(css,/#home3d-root \.h3-editor-actions button \{[^}]*min-height:44px/);
  const app=fs.readFileSync(new URL('../home3d/app.mjs',import.meta.url),'utf8');assert.match(app,/if\(this.familyNavigationBound!==true\)this.syncEditorToolbar\(this.edit\)/);assert.match(app,/this.syncEditorToolbar\(false,\{preserveOpen:this.edit\}\)/);
 });
+
+test('visible room row owns one notice; closing its panel restores the unresolved detached notice without a command',()=>{
+ const f=fixture(),row={hidden:false,dataset:{roomFeedback:f.first.entity_id},closest:()=>null};f.app.root.querySelectorAll=()=>[row];f.app.selected={type:'room',id:'synthetic-room'};f.app.deviceFeedback.set(f.first.entity_id,{id:f.first.entity_id,phase:'warning',message:'Await status',retryKind:'read',at:Date.now()});f.app.renderDeviceResult();assert.equal(f.result.hidden,true);f.app.el('inspector').hidden=true;f.app.renderDeviceResult();assert.equal(f.result.hidden,false);assert.match(f.result.innerHTML,/查看设备/);assert.doesNotMatch(f.result.innerHTML,/data-device-result-retry/);assert.equal(f.dispatched.length,0);
+});
+test('a room-local notice never swallows another devices unresolved operation',()=>{
+ const f=fixture();f.app.root.querySelectorAll=()=>[{hidden:false,dataset:{roomFeedback:f.first.entity_id},closest:()=>null}];f.app.selected={type:'room',id:'synthetic-room'};for(const d of [f.first,f.second])f.app.deviceFeedback.set(d.entity_id,{id:d.entity_id,phase:'warning',message:'Await status',retryKind:'read',at:Date.now()});f.app.renderDeviceResult();assert.equal(f.result.hidden,false);assert.match(f.result.innerHTML,/light.synthetic_b/);assert.doesNotMatch(f.result.innerHTML,/light.synthetic_a/);
+});

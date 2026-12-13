@@ -84,7 +84,7 @@ test('equal geometry preserves node identity and performs no DOM writes; clear i
   overlay.clear(); overlay.update(null); overlay.update({...geometry, width: Infinity});
   assert.equal(host.ownerDocument.writes, cleared);
   overlay.update(geometry);
-  assert.notEqual(overlay.svg.children[0], line);
+  assert.equal(overlay.svg.children[0], line);
   assert.equal(overlay.svg.children.length, 2);
   geometry.point.x++;
   overlay.update(geometry);

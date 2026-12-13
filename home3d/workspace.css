@@ -2687,3 +2687,31 @@ html[data-view="home3d"] #view-home3d>.section-switch button{font-size:13px;padd
 @media(max-width:900px) and (max-height:700px) and (orientation:portrait) {
   #home3d-root[data-edit="true"] .h3-editor-actions {position:static}
 }
+
+/* Overview presents a few useful states; full device markers remain opt-in. */
+#home3d-root .h3-room-label[data-overview-emphasis="muted"] {background:#20262bd9;border-color:#ffffff14;box-shadow:none;font-weight:500}
+#home3d-root .h3-room-label[data-overview-emphasis="lit"] {border-color:#e6c27e88;box-shadow:0 0 0 1px #e6c27e14}
+#home3d-root .h3-room-label[data-overview-emphasis="running"] {border-color:#78d7be88}
+#home3d-root .h3-room-label:is([data-overview-emphasis="attention"],[data-overview-emphasis="unknown"]) {border-color:#d7aa6c99}
+#home3d-root .h3-device-action-feedback .h3-feedback-state {display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+#home3d-root .h3-device-action-feedback .h3-feedback-glyph {display:inline-grid;place-items:center;flex:0 0 20px;width:20px;height:20px;border-radius:50%;background:#ffffff0b;font-size:13px;line-height:1;font-style:normal}
+#home3d-root .h3-device-action-feedback[data-feedback-state="confirmed"] .h3-feedback-state {color:var(--h3-accent)}
+#home3d-root .h3-device-action-feedback[data-feedback-state="waiting"] .h3-feedback-state {color:#efd09b}
+#home3d-root .h3-device-action-feedback[data-feedback-state="error"] .h3-feedback-state {color:var(--danger,#ff968d)}
+
+@media(max-width:720px){
+  #home3d-root .h3-space-view-menu{left:auto;right:0;max-width:calc(100vw - 32px)}
+}
+
+/* Reported values stay separate from a draft or an unconfirmed command goal. */
+#home3d-root .h3-panel-range-label {align-items:flex-start;gap:12px;min-width:0}
+#home3d-root .h3-panel-range-label label {flex:0 1 auto;min-width:0}
+#home3d-root .h3-panel-range-label output {flex:1 1 auto;min-width:0;max-width:74%;white-space:normal;overflow-wrap:anywhere;text-align:right;line-height:1.65;font-variant-numeric:tabular-nums}
+#home3d-root .h3-panel-operation {margin:0;padding:9px 11px;border-left:2px solid #d9b878;border-radius:0 9px 9px 0;background:#d9b8780c;color:var(--h3-text);font-size:12px;line-height:1.65;overflow-wrap:anywhere}
+#home3d-root .h3-panel-receipt {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0;color:var(--h3-muted);font-size:12px;line-height:1.6}
+#home3d-root [data-panel-refresh],#home3d-root [data-panel-cancel] {min-width:44px;min-height:44px;padding:8px 12px;font-size:12px;white-space:normal}
+#home3d-root [data-panel-cancel] {justify-self:end;margin:3px 0 0;color:var(--h3-muted);background:transparent}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="fan"] {gap:10px;--device-panel-accent:#91d8c5}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="fan"] .h3-panel-primary {grid-template-columns:repeat(2,minmax(0,1fr))}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="fan"] .h3-panel-primary [data-panel-action] {min-height:54px;min-width:44px;padding:10px 8px;white-space:normal}
+#home3d-root .h3-panel-device-controls[data-presentation="full"][data-domain="fan"] .h3-panel-primary [data-panel-action]:only-child {grid-column:1/-1}

@@ -53,6 +53,11 @@
    const info=notice(record,id),node=sheet.querySelector('[data-device-feedback]');
    if(node){node.textContent=info?.text||'';node.dataset.phase=info?.phase||'';node.hidden=!info;}
   }
+  function operationGoal(command,value){
+   const scalar=value=>typeof value==='string'||typeof value==='boolean'||typeof value==='number'&&Number.isFinite(value);
+   const expected=Object.values(command.expected||{});
+   return {goalLabel:String(command.label||'').slice(0,120),goalValue:scalar(value)?value:expected.length===1&&scalar(expected[0])?expected[0]:undefined};
+  }
   function emit(id,text,kind,detail={}){
    const previous=results.get(id)||{};
    const record={...previous,settled:true,...detail,id,message:text,phase:kind,at:now()};
@@ -171,7 +176,7 @@
    operationEpoch.set(id,(operationEpoch.get(id)||0)+1);
    trace('request',{traceId,domain:command.domain,service:command.service});
    const focused=sheet.ownerDocument.activeElement;const focusKey=focused?.dataset.range||focused?.dataset.action||focused?.dataset.select;
-   busy.add(id);onBusy(id,true);emit(id,'正在发送 · '+command.label,'pending',{startedAt:started,settled:false,requestId:traceId,actionKey:key,value,controlIntent,retryKind:null});if(ownsDrawer()){lock(model.describe(d).available);feedback('正在发送 · '+command.label,'pending')}
+   busy.add(id);onBusy(id,true);emit(id,'正在发送 · '+command.label,'pending',{startedAt:started,settled:false,requestId:traceId,actionKey:key,value,controlIntent,...operationGoal(command,value),retryKind:null});if(ownsDrawer()){lock(model.describe(d).available);feedback('正在发送 · '+command.label,'pending')}
    let accepted=false,confirmation=null,analyticsOutcome=null;
    try{
     const result=await bounded(signal=>{
@@ -265,10 +270,12 @@
   function quickAction(id,key,value){return guardedAction(id,key,value);}
   function panelAction(id,key,value){return guardedAction(id,key,value,true);}
 
-  async function refreshResult(id){
+  async function refreshResult(id,{allowInitial=false}={}){
    const context=contextScope;
    const pending=unconfirmed.get(id),previous=results.get(id),drawerRevision=revision;
-   if(!device(id)||!previous)return;
+   const drawerOwned=dialog.open&&selected===id;
+   const ownsReadScope=()=>!allowInitial||(drawerOwned?dialog.open&&selected===id&&revision===drawerRevision:panelContext(id));
+   if(!device(id)||!previous&&!allowInitial||!ownsReadScope())return;
    if(busy.has(id))return;
    operationEpoch.set(id,(operationEpoch.get(id)||0)+1);
    const confirmation=verificationScope();verificationScopes.set(id,confirmation);
@@ -276,8 +283,9 @@
    emit(id,'正在刷新设备状态','pending',{startedAt:now(),settled:false,retryKind:null});
    if(dialog.open&&selected===id&&revision===drawerRevision){feedback('正在刷新设备状态','pending');lock(model.describe(device(id)).available);}
    try{
-    await bounded(signal=>refreshObserved(id,{signal}),confirmation,context);
+    await bounded(signal=>{if(!ownsReadScope())throw Object.assign(Error('状态刷新上下文已结束'),{verificationInterrupted:true});return refreshObserved(id,{signal});},confirmation,context);
     if(!currentContext(context))return;
+    if(!ownsReadScope()){emit(id,'状态刷新已取消；当前设备状态待确认','warning',{retryKind:null});return;}
     const current=device(id);
     if(!current||current.stateObservation?.status==='stale'||current.available===false||['unknown','unavailable'].includes(current.state))throw Error('状态仍不可用');
     const confirmed=pending&&matches(id,pending);
@@ -288,6 +296,20 @@
    }catch(error){if(!currentContext(context)||error?.verificationInterrupted)return;const text='暂时无法确认设备状态，请稍后刷新';emit(id,text,'warning',{retryKind:'read'});if(dialog.open&&selected===id&&revision===drawerRevision){feedback(text,'warning');render();}}
    finally{if(!currentContext(context))return;if(verificationScopes.get(id)===confirmation)verificationScopes.delete(id);busy.delete(id);onBusy(id,false);if(selected===id&&device(id))lock(model.describe(device(id)).available);drainStop(id);}
   }
+  function reconcileObservation(id){
+   const context=contextScope,command=unconfirmed.get(id),record=results.get(id),current=device(id);
+   if(!currentContext(context)||!command||!record||busy.has(id)||record.settled!==true||!['accepted','warning'].includes(record.phase))return false;
+   const observation=current?.stateObservation,raw=observation?.confirmedAt;
+   const confirmedAt=typeof raw==='number'?raw:typeof raw==='string'&&raw.trim()?Date.parse(raw):NaN;
+   if(observation?.status!=='fresh'||current.available===false||['unknown','unavailable'].includes(current.state)||!Number.isFinite(confirmedAt)||!Number.isFinite(record.startedAt)||confirmedAt<record.startedAt||confirmedAt>now()||!model.confirms(current,command))return false;
+   unconfirmed.delete(id);if(selected===id)lastCommand=null;
+   if(analyticsUnconfirmed.has(id)){analyticsCall('verify',analyticsUnconfirmed.get(id),{outcome:'confirmed',verification:'confirmed'});analyticsUnconfirmed.delete(id);}
+   recoverAnalyticsFailure(id,command);
+   emit(id,finalText(id,command,true),'confirmed',{retryKind:null});
+   if(dialog.open&&selected===id){projectFeedback(results.get(id),id);render();}
+   return true;
+  }
+  function refreshState(id){return refreshResult(id,{allowInitial:true});}
   function retry(id){
    const current=results.get(id);if(!current||busy.has(id))return;
    if(current.retryKind==='read')return refreshResult(id);
@@ -312,7 +334,7 @@
    const oldBusy=[...busy];busy.clear();for(const id of oldBusy)onBusy(id,false);
    media?.close();if(dialog.open)root.HomeUI.close(dialog);
   });
-  return {open,toggle,quickAction,panelAction,retry,refreshResult,result:id=>{const record=results.get(id);return record?{...record,value:Array.isArray(record.value)?[...record.value]:record.value}:null},icon,describe:model.describe,isBusy:id=>busy.has(id)};
+  return {open,toggle,quickAction,panelAction,retry,refreshResult,refreshState,reconcileObservation,result:id=>{const record=results.get(id);return record?{...record,value:Array.isArray(record.value)?[...record.value]:record.value}:null},icon,describe:model.describe,isBusy:id=>busy.has(id)};
  }
  root.DeviceControls={create,icon,reportedFacts};
 })(window);

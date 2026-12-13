@@ -1,3 +1,4 @@
+import {ApplianceModelScene} from '../home3d/appliance-model-scene.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -42,7 +43,7 @@ test('actual duct device keeps pose and axes, excludes airflow and locator from 
 });
 
 test('real scene observation refresh updates central display evidence in place and tick honors off stale reduced and hidden states',()=>{
-  const context=vm.createContext({HomeLayout:G,THREE,...O,...M,footprintInRoom,footprintsOverlap});
+  const context=vm.createContext({ApplianceModelScene,HomeLayout:G,THREE,...O,...M,footprintInRoom,footprintsOverlap});
   vm.runInContext(fs.readFileSync(path.join(root,'home3d/scene.mjs'),'utf8').replace(/^import[\s\S]*?;\n/gm,'').replace('export class HomeScene','class HomeScene')+'\nglobalThis.Scene=HomeScene;',context);
   const e=entity(),node=O.deviceObject(e,placement(),false,{now}),scene=Object.create(context.Scene.prototype),display=node.userData.centralAirDisplay,before=resources(node);
   scene.deviceNodes=new Map([[e.entity_id,node]]);

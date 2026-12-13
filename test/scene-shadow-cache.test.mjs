@@ -1,3 +1,4 @@
+import {ApplianceModelScene} from '../home3d/appliance-model-scene.mjs';
 import {markPerformancePhase,markPerformanceDraw} from '../home3d/performance-segments.mjs';
 import {mobileRenderPolicy,shouldRefreshShadow} from '../home3d/mobile-render-policy.mjs';
 import {updateWallSectionCaps} from '../home3d/shared-wall-render.mjs';
@@ -6,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const source=fs.readFileSync(new URL('../home3d/scene.mjs',import.meta.url),'utf8');
-const c=vm.createContext({markPerformancePhase,markPerformanceDraw,mobileRenderPolicy,shouldRefreshShadow,Date,Math,console,updateWallSectionCaps,globalThis:{HomeLayout:{}}});
+const c=vm.createContext({ApplianceModelScene,markPerformancePhase,markPerformanceDraw,mobileRenderPolicy,shouldRefreshShadow,Date,Math,console,updateWallSectionCaps,globalThis:{HomeLayout:{}}});
 vm.runInContext(source.slice(source.indexOf('function shadowPoseChanged')).replaceAll('export ','')+'\nthis.ShadowScene=HomeScene;this.poseChanged=shadowPoseChanged;',c);
 const pose=()=>({visible:true,position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},userData:{},children:[],parent:{visible:true}});
 function scene(){const s=Object.create(c.ShadowScene.prototype);Object.assign(s,{renderer:{shadowMap:{}},deviceNodes:new Map(),furnitureNodes:new Map(),cameraActors:{rows:new Map(),group:{visible:true}}});return s;}
